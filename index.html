@@ -172,6 +172,193 @@
       .lg\:grid-cols-\[1fr_340px\] { grid-template-columns: minmax(0, 1fr) 340px; }
       .lg\:h-\[540px\] { height: 540px; }
     }
+
+    /* =====================================================================
+       Exhibition layer: principles, museum labels, bloom, immersive, tour
+       ===================================================================== */
+    :root {
+      --serif: "Noto Serif KR", "Nanum Myeongjo", "AppleMyungjo", "Batang", "Times New Roman", Georgia, serif;
+      --p-harmony: #38bdf8;
+      --p-emergence: #34d399;
+      --p-geometry: #a78bfa;
+      --p-chaos: #fb7185;
+      --p-order: #fbbf24;
+    }
+    html.light {
+      --p-harmony: #0284c7;
+      --p-emergence: #059669;
+      --p-geometry: #7c3aed;
+      --p-chaos: #e11d48;
+      --p-order: #b45309;
+    }
+    body {
+      background:
+        radial-gradient(1200px 500px at 15% -10%, color-mix(in srgb, var(--p-geometry) 10%, transparent), transparent 70%),
+        radial-gradient(900px 420px at 95% 0%, color-mix(in srgb, var(--p-harmony) 9%, transparent), transparent 70%),
+        var(--background);
+      background-attachment: fixed;
+    }
+    h1 { font-family: var(--serif); font-weight: 700; letter-spacing: -0.01em; }
+
+    .header-epigraph { margin: 0; }
+    .header-epigraph blockquote {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 0.875rem;
+      line-height: 1.6;
+      color: var(--foreground);
+      opacity: 0.88;
+    }
+    .header-epigraph figcaption { margin-top: 0.25rem; font-size: 0.75rem; color: var(--muted-foreground); }
+
+    .principles-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
+    .principles-lead { font-size: 0.75rem; color: var(--muted-foreground); margin-right: 0.25rem; }
+    .principle-chip {
+      display: inline-flex; align-items: center; gap: 0.375rem;
+      padding: 0.2rem 0.6rem; border-radius: 9999px;
+      font-size: 0.75rem; cursor: pointer;
+      border: 1px solid var(--border); color: var(--foreground);
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+    .principle-chip i, .p-dot {
+      width: 0.5rem; height: 0.5rem; border-radius: 9999px; display: inline-block;
+      background: var(--pc); box-shadow: 0 0 8px var(--pc);
+    }
+    .principle-chip:hover { background: var(--secondary); }
+    .principle-chip[aria-pressed="true"] {
+      border-color: var(--pc);
+      background: color-mix(in srgb, var(--pc) 16%, transparent);
+    }
+    [data-principle="harmony"] { --pc: var(--p-harmony); }
+    [data-principle="emergence"] { --pc: var(--p-emergence); }
+    [data-principle="geometry"] { --pc: var(--p-geometry); }
+    [data-principle="chaos"] { --pc: var(--p-chaos); }
+    [data-principle="order"] { --pc: var(--p-order); }
+
+    .tab-btn { position: relative; transition: opacity 200ms ease, background-color 150ms ease; }
+    .tab-btn .tab-dots { display: inline-flex; gap: 3px; margin-left: 0.4rem; vertical-align: middle; }
+    .tab-btn .tab-dots .p-dot { width: 5px; height: 5px; box-shadow: none; }
+    .tab-btn.is-dimmed { opacity: 0.32; }
+
+    /* Canvas stage */
+    #canvas-container { isolation: isolate; }
+    #canvas-container.stage-enter #main-canvas { animation: stageIn 900ms cubic-bezier(.2,.7,.2,1); }
+    @keyframes stageIn {
+      from { opacity: 0; filter: blur(8px) saturate(0.6); transform: scale(1.015); }
+      to   { opacity: 1; filter: none; transform: none; }
+    }
+    #bloom-canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none;
+      filter: blur(14px) saturate(1.35);
+      mix-blend-mode: screen;
+      opacity: 0.6;
+      transition: opacity 400ms ease;
+    }
+    #bloom-canvas.is-off { opacity: 0; }
+    #tour-progress {
+      position: absolute; left: 0; right: 0; top: 0; height: 2px;
+      pointer-events: none; opacity: 0; transition: opacity 300ms ease;
+    }
+    #tour-progress span {
+      display: block; height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--p-harmony), var(--p-geometry), var(--p-chaos));
+    }
+    #tour-progress.is-on { opacity: 1; }
+
+    .stage-footer {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 0.5rem; padding: 0.55rem 1rem;
+      border-top: 1px solid var(--border);
+    }
+    .stage-label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; font-size: 0.75rem; color: var(--muted-foreground); }
+    .label-number { font-family: var(--serif); font-size: 0.95rem; color: var(--foreground); font-weight: 700; }
+    .label-origin { font-style: italic; }
+    .label-principles { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; }
+    .p-tag {
+      display: inline-flex; align-items: center; gap: 0.3rem;
+      padding: 0.05rem 0.5rem; border-radius: 9999px;
+      border: 1px solid color-mix(in srgb, var(--pc) 45%, transparent);
+      color: var(--foreground); font-size: 0.7rem;
+    }
+    .p-tag .p-dot { width: 6px; height: 6px; }
+    .stage-tools { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+    .tool-btn {
+      padding: 0.3rem 0.6rem; border-radius: 0.375rem; font-size: 0.75rem; cursor: pointer;
+      border: 1px solid var(--border); background: var(--background); color: var(--foreground);
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+    .tool-btn:hover { background: var(--secondary); }
+    .tool-btn[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); }
+    .tool-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Placard */
+    .placard-epigraph { margin: 0; padding-left: 0.75rem; border-left: 2px solid var(--pc, var(--primary)); }
+    .placard-epigraph blockquote { margin: 0; font-family: var(--serif); font-size: 0.9rem; line-height: 1.65; color: var(--foreground); }
+    .placard-epigraph figcaption { margin-top: 0.3rem; font-size: 0.72rem; color: var(--muted-foreground); }
+    .ledger {
+      display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: stretch; gap: 0.4rem;
+    }
+    .ledger-cell { padding: 0.5rem 0.6rem; border-radius: 0.5rem; border: 1px solid var(--border); background: var(--background); }
+    .ledger-k { font-size: 0.68rem; color: var(--muted-foreground); letter-spacing: 0.02em; }
+    .ledger-v { margin-top: 0.15rem; font-size: 0.8rem; font-weight: 600; color: var(--foreground); line-height: 1.35; }
+    .ledger-arrow { align-self: center; color: var(--pc, var(--primary)); font-size: 1rem; }
+
+    .site-footer {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem;
+      padding-top: 0.75rem; border-top: 1px solid var(--border);
+      font-size: 0.72rem; color: var(--muted-foreground);
+    }
+    kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.68rem;
+      padding: 0.05rem 0.35rem; margin-right: 0.15rem; border-radius: 0.25rem;
+      border: 1px solid var(--border); background: var(--card); color: var(--foreground);
+    }
+
+    /* Immersive (감상 모드) */
+    #immersive-caption, #btn-exit-immersive { display: none; }
+    body.immersive { overflow: hidden; }
+    body.immersive #stage {
+      position: fixed; inset: 0; z-index: 50; border: 0; border-radius: 0;
+      background: var(--background);
+    }
+    body.immersive #stage > :first-child,
+    body.immersive .stage-footer { display: none; }
+    body.immersive #canvas-container { height: 100vh !important; height: 100dvh !important; }
+    body.immersive #canvas-hint,
+    body.immersive #canvas-metrics { opacity: 0; transition: opacity 600ms ease; }
+    body.immersive.show-ui #canvas-hint,
+    body.immersive.show-ui #canvas-metrics { opacity: 1; }
+    body.immersive #btn-exit-immersive {
+      display: block; position: absolute; top: 0.75rem; left: 0.75rem; z-index: 3;
+      padding: 0.35rem 0.7rem; border-radius: 0.375rem; font-size: 0.75rem; cursor: pointer;
+      background: var(--card-translucent); border: 1px solid var(--border); color: var(--foreground);
+      opacity: 0; transition: opacity 600ms ease;
+    }
+    body.immersive.show-ui #btn-exit-immersive { opacity: 1; }
+    body.immersive #immersive-caption {
+      display: block; position: absolute; left: 2rem; bottom: 3.5rem; z-index: 2;
+      max-width: min(36rem, calc(100% - 4rem));
+      pointer-events: none;
+      opacity: 0; transform: translateY(10px);
+      transition: opacity 1200ms ease, transform 1200ms ease;
+      text-shadow: 0 1px 12px var(--background), 0 0 2px var(--background);
+    }
+    body.immersive #immersive-caption.is-visible { opacity: 1; transform: none; }
+    .ic-number { font-size: 0.75rem; letter-spacing: 0.2em; color: var(--muted-foreground); text-transform: uppercase; }
+    .ic-title { margin-top: 0.3rem; font-family: var(--serif); font-weight: 700; font-size: clamp(1.4rem, 3.2vw, 2.4rem); line-height: 1.2; color: var(--foreground); }
+    .ic-origin { margin-top: 0.35rem; font-style: italic; font-size: 0.85rem; color: var(--muted-foreground); }
+    .ic-epigraph { margin-top: 0.9rem; font-family: var(--serif); font-size: 0.95rem; line-height: 1.7; color: var(--foreground); opacity: 0.9; }
+    .ic-epigraph small { display: block; margin-top: 0.25rem; font-family: inherit; font-size: 0.75rem; color: var(--muted-foreground); }
+    @media (max-width: 639px) {
+      body.immersive #immersive-caption { left: 1rem; bottom: 2.75rem; max-width: calc(100% - 2rem); }
+      .ledger { grid-template-columns: minmax(0,1fr); }
+      .ledger-arrow { transform: rotate(90deg); justify-self: center; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #canvas-container.stage-enter #main-canvas { animation: none; }
+      body.immersive #immersive-caption { transition: none; }
+    }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
@@ -189,10 +376,21 @@
           알고리즘의 미학
         </h1>
       </div>
-      <p class="text-xs sm:text-sm text-[var(--muted-foreground)] max-w-md">
-        단순한 규칙이 만들어내는 조화, 창발, 기하학, 카오스, 그리고 질서를 직접 만지고 조절하며 경험해 보세요.
-      </p>
+      <figure class="header-epigraph max-w-md">
+        <blockquote>“아름다움은 첫 번째 시험이다. 추한 수학이 영원히 머물 자리는 이 세상에 없다.”</blockquote>
+        <figcaption>— G. H. 하디, 『어느 수학자의 변명』(1940)</figcaption>
+      </figure>
     </header>
+
+    <!-- Five Principles of Beauty (click to highlight matching works) -->
+    <div class="principles-bar" role="group" aria-label="아름다움의 다섯 가지 원리">
+      <span class="principles-lead">단순한 규칙에서 피어나는 다섯 가지 아름다움</span>
+      <button type="button" class="principle-chip" data-principle="harmony"><i></i>조화</button>
+      <button type="button" class="principle-chip" data-principle="emergence"><i></i>창발</button>
+      <button type="button" class="principle-chip" data-principle="geometry"><i></i>기하학</button>
+      <button type="button" class="principle-chip" data-principle="chaos"><i></i>카오스</button>
+      <button type="button" class="principle-chip" data-principle="order"><i></i>질서</button>
+    </div>
 
     <!-- Navigation Tabs (scrollable 1-row strip on mobile, tidy wrapping grid on desktop) -->
     <nav class="tab-strip flex sm:flex-wrap items-center gap-1.5 overflow-x-auto sm:overflow-visible whitespace-nowrap pb-1" role="tablist" aria-label="알고리즘 전시관">
@@ -238,7 +436,7 @@
     <main class="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 items-start">
 
       <!-- Left: Interactive Canvas Stage -->
-      <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden flex flex-col min-w-0">
+      <section id="stage" class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden flex flex-col min-w-0">
         <!-- Stage Top Bar -->
         <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--border)]">
           <div class="min-w-0">
@@ -261,10 +459,37 @@
         <!-- Canvas Wrapper -->
         <div id="canvas-container" class="relative w-full h-[380px] sm:h-[480px] lg:h-[540px] overflow-hidden">
           <canvas id="main-canvas" class="w-full h-full"></canvas>
+          <!-- Bloom layer: a blurred, screen-blended echo of the artwork -->
+          <canvas id="bloom-canvas" aria-hidden="true"></canvas>
+          <!-- Gallery tour progress -->
+          <div id="tour-progress" aria-hidden="true"><span></span></div>
           <!-- Floating interaction hint -->
           <div id="canvas-hint" class="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-md text-xs bg-[var(--card)]/85 text-[var(--muted-foreground)] border border-[var(--border)] backdrop-blur-sm"></div>
           <!-- Live telemetry badge -->
           <div id="canvas-metrics" class="pointer-events-none absolute top-3 right-3 px-2.5 py-1 rounded-md text-xs font-mono kbd-pill bg-[var(--card)]/85 text-[var(--foreground)] border border-[var(--border)] backdrop-blur-sm"></div>
+          <!-- Museum caption shown in immersive mode -->
+          <div id="immersive-caption" aria-live="polite">
+            <div class="ic-number"></div>
+            <div class="ic-title"></div>
+            <div class="ic-origin"></div>
+            <div class="ic-epigraph"></div>
+          </div>
+          <button id="btn-exit-immersive" type="button" title="감상 모드 종료 (Esc)">✕ 감상 종료</button>
+        </div>
+
+        <!-- Stage Footer: museum label + gallery tools -->
+        <div class="stage-footer">
+          <div class="stage-label min-w-0">
+            <span id="label-number" class="label-number"></span>
+            <span id="label-origin" class="label-origin"></span>
+            <span id="label-principles" class="label-principles"></span>
+          </div>
+          <div class="stage-tools">
+            <button id="btn-bloom" type="button" class="tool-btn" aria-pressed="true" title="빛 번짐 효과 (B)">✦ 빛 번짐</button>
+            <button id="btn-tour" type="button" class="tool-btn" aria-pressed="false" title="12개 작품을 자동으로 순회 감상 (T)">▶ 전시 투어</button>
+            <button id="btn-immersive" type="button" class="tool-btn" title="UI를 숨기고 전체 화면으로 감상 (F)">⛶ 감상 모드</button>
+            <button id="btn-save" type="button" class="tool-btn" title="지금 이 순간을 PNG 작품으로 저장 (S)">↓ 작품 저장</button>
+          </div>
         </div>
       </section>
 
@@ -282,6 +507,22 @@
         <!-- Beauty Essay / Essence Card -->
         <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
           <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">왜 아름다운가?</div>
+          <figure id="beauty-epigraph" class="placard-epigraph" hidden>
+            <blockquote></blockquote>
+            <figcaption></figcaption>
+          </figure>
+          <!-- Simplicity → Complexity ledger -->
+          <div class="ledger" aria-label="단순한 규칙에서 피어나는 복잡성">
+            <div class="ledger-cell">
+              <div class="ledger-k">씨앗 · 단순한 규칙</div>
+              <div id="ledger-seed" class="ledger-v"></div>
+            </div>
+            <div class="ledger-arrow" aria-hidden="true">→</div>
+            <div class="ledger-cell">
+              <div class="ledger-k">개화 · 피어나는 것</div>
+              <div id="ledger-bloom" class="ledger-v"></div>
+            </div>
+          </div>
           <p id="beauty-desc" class="text-xs sm:text-sm leading-relaxed text-[var(--foreground)]"></p>
           <div id="beauty-formula" class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono text-xs text-[var(--code-foreground)] overflow-x-auto whitespace-nowrap"></div>
           <div id="beauty-tip" class="text-xs text-[var(--muted-foreground)] leading-relaxed pt-1"></div>
@@ -289,6 +530,17 @@
       </aside>
 
     </main>
+
+    <footer class="site-footer">
+      <span>단축키</span>
+      <span><kbd>←</kbd><kbd>→</kbd> 작품 이동</span>
+      <span><kbd>Space</kbd> 재생/정지</span>
+      <span><kbd>R</kbd> 초기화</span>
+      <span><kbd>F</kbd> 감상 모드</span>
+      <span><kbd>T</kbd> 전시 투어</span>
+      <span><kbd>B</kbd> 빛 번짐</span>
+      <span><kbd>S</kbd> 작품 저장</span>
+    </footer>
   </div>
 
 <script>
@@ -3951,18 +4203,217 @@
     mst: mstExhibit
   };
   const initialized = {};
+  const TAB_ORDER = Object.keys(exhibits);
 
-  function setActiveTab(name) {
+  // =========================================================================
+  // Museum Metadata — creators, principles, real epigraphs, seed → bloom
+  // =========================================================================
+  const PRINCIPLE_NAMES = { harmony: '조화', emergence: '창발', geometry: '기하학', chaos: '카오스', order: '질서' };
+  const museum = {
+    fourier: {
+      origin: 'Joseph Fourier · 1822',
+      principles: ['harmony', 'geometry'],
+      seed: '일정한 속도로 도는 원 K개',
+      bloom: '세상의 모든 닫힌 곡선',
+      epigraph: { text: '자연에 대한 깊은 탐구는 수학적 발견의 가장 풍요로운 원천이다.', by: '조제프 푸리에, 『열의 해석적 이론』(1822)' }
+    },
+    boids: {
+      origin: 'Craig Reynolds · 1986',
+      principles: ['emergence'],
+      seed: '가까운 이웃만 보는 규칙 3개',
+      bloom: '지휘자 없는 살아 있는 군무',
+      epigraph: null
+    },
+    astar: {
+      origin: 'Hart · Nilsson · Raphael · 1968',
+      principles: ['order', 'geometry'],
+      seed: 'f = g + h, 단 한 줄의 평가식',
+      bloom: '목표를 향해 휘어지는 탐색 파동',
+      epigraph: { text: '단순함은 신뢰성의 전제 조건이다.', by: '에츠허르 W. 데이크스트라, EWD 498 (1975)' }
+    },
+    turing: {
+      origin: 'Alan Turing 1952 · Gray & Scott 1983',
+      principles: ['emergence', 'harmony'],
+      seed: '두 물질의 반응·확산 방정식',
+      bloom: '산호, 지문, 스스로 분열하는 세포',
+      epigraph: { text: '서로 반응하며 조직 속으로 확산하는 화학 물질들, 즉 모르포겐의 계는 형태 발생의 주요 현상을 설명하기에 충분하다.', by: '앨런 튜링, 「형태 발생의 화학적 기초」(1952)' }
+    },
+    sorting: {
+      origin: 'von Neumann 1945 · Hoare 1959 · Williams 1964',
+      principles: ['order', 'harmony'],
+      seed: '두 원소의 비교와 교환',
+      bloom: '완벽한 무지개 고리와 선율',
+      epigraph: null
+    },
+    voronoi: {
+      origin: 'Georgy Voronoi 1908 · Stuart Lloyd 1957',
+      principles: ['geometry', 'order'],
+      seed: '“가장 가까운 씨앗에게 속한다”',
+      bloom: '벌집과 결정의 균형 잡힌 모자이크',
+      epigraph: null
+    },
+    fractal: {
+      origin: 'Gaston Julia 1918 · Benoît Mandelbrot 1980',
+      principles: ['geometry', 'chaos'],
+      seed: 'z ← z² + c',
+      bloom: '끝없이 확대되는 자기유사 우주',
+      epigraph: { text: '구름은 구가 아니고, 산은 원뿔이 아니며, 해안선은 원이 아니다.', by: '브누아 망델브로, 『자연의 프랙탈 기하학』(1982)' }
+    },
+    life: {
+      origin: 'John H. Conway · 1970',
+      principles: ['emergence', 'chaos'],
+      seed: '탄생·생존 규칙 단 두 줄',
+      bloom: '글라이더, 무한 증식기, 튜링 완전한 우주',
+      epigraph: null
+    },
+    wfc: {
+      origin: 'Maxim Gumin · 2016',
+      principles: ['order', 'emergence'],
+      seed: '이웃 타일끼리의 연결 제약',
+      bloom: '어긋남 하나 없는 미궁과 회로',
+      epigraph: null
+    },
+    lsystem: {
+      origin: 'Aristid Lindenmayer · 1968',
+      principles: ['geometry', 'emergence'],
+      seed: '몇 글자의 문자열 치환 문법',
+      bloom: '나무, 눈송이, 평면을 채우는 곡선',
+      epigraph: { text: 'The Algorithmic Beauty of Plants — 식물의 알고리즘적 아름다움', by: '프루신키에비치 & 린덴마이어의 책 제목 (1990)' }
+    },
+    pendulum: {
+      origin: 'Henri Poincaré 1908 · Edward Lorenz 1963',
+      principles: ['chaos'],
+      seed: '뉴턴의 운동 방정식 + 0.025°',
+      bloom: '예측할 수 없는 무지개 리본',
+      epigraph: { text: '초기 조건의 아주 작은 차이가 최종 현상에서는 매우 큰 차이를 낳는 일이 일어날 수 있다.', by: '앙리 푸앵카레, 『과학과 방법』(1908)' }
+    },
+    mst: {
+      origin: 'Borůvka 1926 · Kruskal 1956 · Prim 1957',
+      principles: ['order', 'geometry'],
+      seed: '“매 순간 가장 짧은 간선 하나”',
+      bloom: '전 우주의 최소 비용 트리',
+      epigraph: null
+    }
+  };
+
+  const labelNumber = document.getElementById('label-number');
+  const labelOrigin = document.getElementById('label-origin');
+  const labelPrinciples = document.getElementById('label-principles');
+  const beautyEpigraph = document.getElementById('beauty-epigraph');
+  const ledgerSeed = document.getElementById('ledger-seed');
+  const ledgerBloom = document.getElementById('ledger-bloom');
+  const beautyCard = beautyDesc.parentElement;
+  const tabStrip = document.querySelector('.tab-strip');
+  const icNumber = document.querySelector('#immersive-caption .ic-number');
+  const icTitle = document.querySelector('#immersive-caption .ic-title');
+  const icOrigin = document.querySelector('#immersive-caption .ic-origin');
+  const icEpigraph = document.querySelector('#immersive-caption .ic-epigraph');
+  const immersiveCaption = document.getElementById('immersive-caption');
+
+  const exhibitNumber = (name) => String(TAB_ORDER.indexOf(name) + 1).padStart(2, '0');
+
+  function principleTag(p) {
+    return el('span', { class: 'p-tag', 'data-principle': p }, [el('span', { class: 'p-dot' }), PRINCIPLE_NAMES[p]]);
+  }
+
+  // Principle dots on every tab
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    const meta = museum[btn.dataset.tab];
+    if (!meta) return;
+    const dots = el('span', { class: 'tab-dots', 'aria-hidden': 'true' },
+      meta.principles.map(p => el('span', { class: 'p-dot', 'data-principle': p })));
+    btn.appendChild(dots);
+    btn.title = meta.principles.map(p => PRINCIPLE_NAMES[p]).join(' · ') + ' — ' + meta.origin;
+  });
+
+  // Principle filter (highlights works sharing a principle; tour follows it)
+  let activePrinciple = null;
+  function applyPrincipleFilter() {
+    document.querySelectorAll('.principle-chip').forEach(chip => {
+      chip.setAttribute('aria-pressed', String(chip.dataset.principle === activePrinciple));
+    });
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      const meta = museum[btn.dataset.tab];
+      const match = !activePrinciple || (meta && meta.principles.includes(activePrinciple));
+      btn.classList.toggle('is-dimmed', !match);
+    });
+  }
+  document.querySelectorAll('.principle-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      activePrinciple = activePrinciple === chip.dataset.principle ? null : chip.dataset.principle;
+      applyPrincipleFilter();
+      const meta = museum[activeTab];
+      if (activePrinciple && !meta.principles.includes(activePrinciple)) {
+        const first = TAB_ORDER.find(t => museum[t].principles.includes(activePrinciple));
+        if (first) setActiveTab(first);
+      }
+    });
+  });
+
+  function tourList() {
+    if (!activePrinciple) return TAB_ORDER;
+    const list = TAB_ORDER.filter(t => museum[t].principles.includes(activePrinciple));
+    return list.length ? list : TAB_ORDER;
+  }
+
+  function goTo(delta) {
+    const list = tourList();
+    let i = list.indexOf(activeTab);
+    if (i < 0) i = delta > 0 ? -1 : 0;
+    const next = list[(i + delta + list.length) % list.length];
+    setActiveTab(next, { fromNav: true });
+  }
+
+  function updatePlacard(name) {
+    const mod = exhibits[name];
+    const meta = museum[name];
+    labelNumber.textContent = 'No. ' + exhibitNumber(name);
+    labelOrigin.textContent = meta.origin;
+    labelPrinciples.replaceChildren(...meta.principles.map(principleTag));
+
+    beautyCard.style.setProperty('--pc', `var(--p-${meta.principles[0]})`);
+    if (meta.epigraph) {
+      beautyEpigraph.hidden = false;
+      beautyEpigraph.querySelector('blockquote').textContent = '“' + meta.epigraph.text + '”';
+      beautyEpigraph.querySelector('figcaption').textContent = '— ' + meta.epigraph.by;
+    } else {
+      beautyEpigraph.hidden = true;
+    }
+    ledgerSeed.textContent = meta.seed;
+    ledgerBloom.textContent = meta.bloom;
+
+    icNumber.textContent = 'No. ' + exhibitNumber(name) + ' · ' + meta.principles.map(p => PRINCIPLE_NAMES[p]).join(' · ');
+    icTitle.textContent = mod.title;
+    icOrigin.textContent = meta.origin;
+    if (meta.epigraph) {
+      icEpigraph.replaceChildren('“' + meta.epigraph.text + '”', el('small', { text: '— ' + meta.epigraph.by }));
+    } else {
+      icEpigraph.textContent = mod.subtitle;
+    }
+  }
+
+  function playEnterTransition() {
+    container.classList.remove('stage-enter');
+    void container.offsetWidth; // restart animation
+    container.classList.add('stage-enter');
+  }
+
+  function setActiveTab(name, opts = {}) {
+    const changed = name !== activeTab;
     activeTab = name;
     document.querySelectorAll('.tab-btn').forEach(btn => {
       const isSelected = btn.dataset.tab === name;
       btn.setAttribute('aria-selected', String(isSelected));
       if (isSelected) {
         btn.className = 'tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border border-transparent bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer';
+        if (opts.fromNav && tabStrip.scrollWidth > tabStrip.clientWidth) {
+          btn.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+        }
       } else {
         btn.className = 'tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer';
       }
     });
+    applyPrincipleFilter();
 
     const mod = exhibits[name];
     stageTitle.textContent = mod.title;
@@ -3971,23 +4422,36 @@
     beautyDesc.textContent = mod.desc;
     beautyFormula.textContent = mod.formula;
     beautyTip.textContent = mod.tip;
+    updatePlacard(name);
 
     if (!initialized[name]) {
       mod.init();
       initialized[name] = true;
     }
     mod.buildControls();
+    if (opts.freshStart && mod.reset) mod.reset();
     mod.render();
+
+    if (changed || opts.boot) playEnterTransition();
+    if (immersive) showCaption();
+    tourElapsed = 0;
+
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('tab', name);
+      history.replaceState(null, '', url);
+    } catch (_) { /* file:// or sandboxed — ignore */ }
   }
 
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => setActiveTab(btn.dataset.tab));
   });
 
-  btnPlay.addEventListener('click', () => {
-    isPlaying = !isPlaying;
+  function setPlaying(v) {
+    isPlaying = v;
     btnPlay.textContent = isPlaying ? '일시정지' : '재생';
-  });
+  }
+  btnPlay.addEventListener('click', () => setPlaying(!isPlaying));
 
   btnReset.addEventListener('click', () => {
     const mod = exhibits[activeTab];
@@ -3998,6 +4462,7 @@
   // Pointer Events routed to active exhibit
   canvas.addEventListener('pointerdown', (e) => {
     canvas.setPointerCapture(e.pointerId);
+    tourElapsed = 0; // give the visitor time with the piece they touched
     const mod = exhibits[activeTab];
     if (mod && mod.onPointerDown) mod.onPointerDown(getCanvasPos(e));
   });
@@ -4014,21 +4479,232 @@
     if (mod && mod.onPointerUp) mod.onPointerUp();
   });
 
+  // =========================================================================
+  // Bloom — a quarter-resolution echo of the canvas, blurred and screen-
+  // blended by CSS on top of the artwork. It never feeds back into the
+  // exhibit's own pixels, so trails and accumulation stay untouched.
+  // =========================================================================
+  const bloomCanvas = document.getElementById('bloom-canvas');
+  const bctx = bloomCanvas.getContext('2d');
+  const btnBloom = document.getElementById('btn-bloom');
+  const BLOOM_SCALE = 0.25;
+  let lightTheme = isLightTheme();
+  let bloomEnabled = true;
+  try { if (localStorage.getItem('boa-bloom') === 'off') bloomEnabled = false; } catch (_) {}
+
+  const bloomActive = () => bloomEnabled && !lightTheme;
+
+  function resizeBloom() {
+    bloomCanvas.width = Math.max(1, Math.round(W * BLOOM_SCALE));
+    bloomCanvas.height = Math.max(1, Math.round(H * BLOOM_SCALE));
+  }
+
+  function syncBloomUI() {
+    bloomCanvas.classList.toggle('is-off', !bloomActive());
+    btnBloom.setAttribute('aria-pressed', String(bloomEnabled));
+    btnBloom.disabled = lightTheme;
+    btnBloom.title = lightTheme ? '빛 번짐은 다크 테마에서만 표현됩니다' : '빛 번짐 효과 (B)';
+  }
+
+  function renderBloom() {
+    if (!bloomActive()) return;
+    const bw = bloomCanvas.width, bh = bloomCanvas.height;
+    bctx.clearRect(0, 0, bw, bh);
+    bctx.filter = 'brightness(0.9) contrast(1.9)'; // crush dark tones, keep the light
+    bctx.drawImage(canvas, 0, 0, bw, bh);
+    bctx.filter = 'none';
+  }
+
+  function toggleBloom() {
+    if (lightTheme) return;
+    bloomEnabled = !bloomEnabled;
+    try { localStorage.setItem('boa-bloom', bloomEnabled ? 'on' : 'off'); } catch (_) {}
+    syncBloomUI();
+  }
+  btnBloom.addEventListener('click', toggleBloom);
+
+  // =========================================================================
+  // Immersive mode (감상 모드) — the artwork alone, with a museum caption
+  // =========================================================================
+  const btnImmersive = document.getElementById('btn-immersive');
+  const btnExitImmersive = document.getElementById('btn-exit-immersive');
+  let immersive = false;
+  let captionTimer = null;
+  let uiTimer = null;
+
+  function showCaption() {
+    immersiveCaption.classList.remove('is-visible');
+    void immersiveCaption.offsetWidth;
+    immersiveCaption.classList.add('is-visible');
+    clearTimeout(captionTimer);
+    captionTimer = setTimeout(() => immersiveCaption.classList.remove('is-visible'), 7000);
+  }
+
+  function pokeUI() {
+    if (!immersive) return;
+    document.body.classList.add('show-ui');
+    clearTimeout(uiTimer);
+    uiTimer = setTimeout(() => document.body.classList.remove('show-ui'), 2500);
+  }
+
+  function setImmersive(on) {
+    if (on === immersive) return;
+    immersive = on;
+    document.body.classList.toggle('immersive', on);
+    if (on) {
+      const root = document.documentElement;
+      if (root.requestFullscreen && !document.fullscreenElement) {
+        root.requestFullscreen().catch(() => {});
+      }
+      showCaption();
+      pokeUI();
+    } else {
+      document.body.classList.remove('show-ui');
+      immersiveCaption.classList.remove('is-visible');
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+  }
+  btnImmersive.addEventListener('click', () => setImmersive(true));
+  btnExitImmersive.addEventListener('click', () => setImmersive(false));
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && immersive) setImmersive(false);
+  });
+  container.addEventListener('pointermove', pokeUI);
+
+  // =========================================================================
+  // Gallery tour (전시 투어) — walks through the works, each from a fresh start
+  // =========================================================================
+  const btnTour = document.getElementById('btn-tour');
+  const tourProgress = document.getElementById('tour-progress');
+  const tourBar = tourProgress.firstElementChild;
+  const TOUR_MS = 24000;
+  let touring = false;
+  let tourElapsed = 0;
+
+  function setTour(on) {
+    touring = on;
+    tourElapsed = 0;
+    btnTour.setAttribute('aria-pressed', String(on));
+    btnTour.textContent = on ? '■ 투어 정지' : '▶ 전시 투어';
+    tourProgress.classList.toggle('is-on', on);
+    tourBar.style.width = '0%';
+    if (on && !isPlaying) setPlaying(true);
+  }
+  btnTour.addEventListener('click', () => setTour(!touring));
+
+  function advanceTour(dt) {
+    if (!touring) return;
+    if (isPlaying) tourElapsed += dt;
+    tourBar.style.width = Math.min(100, (tourElapsed / TOUR_MS) * 100).toFixed(2) + '%';
+    if (tourElapsed >= TOUR_MS) {
+      const list = tourList();
+      const i = list.indexOf(activeTab);
+      setActiveTab(list[(i + 1) % list.length], { fromNav: true, freshStart: true });
+    }
+  }
+
+  // =========================================================================
+  // Save artwork (작품 저장) — the current frame, bloom and a quiet signature
+  // =========================================================================
+  const btnSave = document.getElementById('btn-save');
+  function saveArtwork() {
+    const out = document.createElement('canvas');
+    out.width = canvas.width;
+    out.height = canvas.height;
+    const o = out.getContext('2d');
+    o.drawImage(canvas, 0, 0);
+    if (bloomActive()) {
+      o.save();
+      o.globalCompositeOperation = 'screen';
+      o.globalAlpha = 0.6;
+      o.filter = `blur(${Math.round(14 * DPR)}px) saturate(1.35)`;
+      o.drawImage(bloomCanvas, 0, 0, out.width, out.height);
+      o.restore();
+    }
+    const pal = getPalette();
+    const meta = museum[activeTab];
+    o.save();
+    o.scale(DPR, DPR);
+    o.textAlign = 'right';
+    o.textBaseline = 'alphabetic';
+    o.globalAlpha = 0.75;
+    o.fillStyle = pal.text;
+    o.font = '600 13px "Noto Serif KR", "Nanum Myeongjo", "AppleMyungjo", Georgia, serif';
+    o.fillText(`No. ${exhibitNumber(activeTab)}  ${exhibits[activeTab].title}`, W - 16, H - 30);
+    o.fillStyle = pal.muted;
+    o.font = '11px -apple-system, "Segoe UI", "Noto Sans KR", sans-serif';
+    o.fillText(`${meta.origin}  ·  알고리즘의 미학 — The Beauty of Algorithms`, W - 16, H - 14);
+    o.restore();
+
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15);
+    out.toBlob((blob) => {
+      if (!blob) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `beauty-of-algorithms-${exhibitNumber(activeTab)}-${activeTab}-${stamp}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      const prev = '↓ 작품 저장';
+      btnSave.textContent = '✓ 저장됨';
+      setTimeout(() => { btnSave.textContent = prev; }, 1600);
+    }, 'image/png');
+  }
+  btnSave.addEventListener('click', saveArtwork);
+
+  // =========================================================================
+  // Keyboard — walk the gallery without touching the mouse
+  // =========================================================================
+  document.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const t = e.target;
+    const tag = t && t.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+    switch (e.key) {
+      case 'ArrowRight': goTo(1); break;
+      case 'ArrowLeft': goTo(-1); break;
+      case ' ':
+        if (tag === 'BUTTON') return;
+        setPlaying(!isPlaying);
+        break;
+      case 'f': case 'F': setImmersive(!immersive); break;
+      case 'Escape': if (!immersive) return; setImmersive(false); break;
+      case 't': case 'T': setTour(!touring); break;
+      case 'b': case 'B': toggleBloom(); break;
+      case 's': case 'S': saveArtwork(); break;
+      case 'r': case 'R': btnReset.click(); break;
+      default: return;
+    }
+    e.preventDefault();
+    pokeUI();
+  });
+
   // Resize & Theme Sync
-  const ro = new ResizeObserver(() => resizeCanvas());
+  const ro = new ResizeObserver(() => { resizeCanvas(); resizeBloom(); });
   ro.observe(container);
   window.addEventListener('themechange', () => {
+    lightTheme = isLightTheme();
+    syncBloomUI();
     const mod = exhibits[activeTab];
     if (mod && mod.onThemeChange) mod.onThemeChange();
     if (mod && mod.render) mod.render();
   });
 
-  function loop() {
+  let lastFrame = performance.now();
+  function loop(now) {
+    now = now || performance.now();
+    const dt = Math.min(100, now - lastFrame);
+    lastFrame = now;
     const mod = exhibits[activeTab];
     if (mod) {
       if (isPlaying && mod.update) mod.update();
       if (mod.render) mod.render();
+      renderBloom();
     }
+    advanceTour(dt);
     rafId = requestAnimationFrame(loop);
   }
 
@@ -4045,8 +4721,10 @@
   // Boot (supports ?tab=<id> for direct deep links)
   const urlTab = new URLSearchParams(window.location.search).get('tab');
   resizeCanvas();
-  setActiveTab(urlTab && exhibits[urlTab] ? urlTab : 'fourier');
-  loop();
+  resizeBloom();
+  syncBloomUI();
+  setActiveTab(urlTab && exhibits[urlTab] ? urlTab : 'fourier', { boot: true });
+  rafId = requestAnimationFrame(loop);
 })();
 </script>
 </body>
