@@ -1,12 +1,17 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>알고리즘의 미학 — The Beauty of Algorithms</title>
-  <meta name="description" content="세상에서 가장 아름다운 12가지 알고리즘을 직접 만지고 조절하며 경험하는 인터랙티브 전시관 (푸리에 원궤적, 보이드, A*, 튜링 패턴, 정렬, 보로노이, 만델브로트, 생명 게임, WFC, L-시스템, 이중 진자, 최소 신장 트리)" />
-  <meta property="og:title" content="알고리즘의 미학 — The Beauty of Algorithms" />
-  <meta property="og:description" content="단순한 규칙이 만들어내는 조화, 창발, 기하학, 카오스, 그리고 질서를 경험하는 12대 알고리즘 인터랙티브 전시관" />
+  <title>The Beauty of Algorithms — 알고리즘의 미학</title>
+  <meta name="description" content="An interactive exhibition of twelve of the most beautiful algorithms — Fourier epicycles, Boids, A*, Turing patterns, sorting, Voronoi, Mandelbrot, Game of Life, WFC, L-systems, double pendulum and minimum spanning trees. Available in English and Korean." />
+  <meta property="og:title" content="The Beauty of Algorithms — 알고리즘의 미학" />
+  <meta property="og:description" content="Harmony, emergence, geometry, chaos and order grown from simple rules — an interactive exhibition of twelve algorithms." />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#070b14" />
   <style>
     :root {
       --background: #070b14;
@@ -200,6 +205,8 @@
     }
     h1 { font-family: var(--serif); font-weight: 700; letter-spacing: -0.01em; }
 
+    h1.brand { display: flex; align-items: center; gap: 0.6rem; }
+    .brand-mark { width: 1.9rem; height: 1.9rem; border-radius: 0.45rem; flex-shrink: 0; box-shadow: 0 0 18px color-mix(in srgb, var(--p-geometry) 35%, transparent); }
     .header-epigraph { margin: 0; }
     .header-epigraph blockquote {
       margin: 0;
@@ -292,6 +299,19 @@
     .tool-btn[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); }
     .tool-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
+    .lang-switch {
+      display: inline-flex; margin-left: 0.5rem; padding: 2px; gap: 2px;
+      border: 1px solid var(--border); border-radius: 9999px; background: var(--card);
+      text-transform: none; letter-spacing: 0;
+    }
+    .lang-switch button {
+      padding: 0.1rem 0.55rem; border-radius: 9999px; font-size: 0.7rem; line-height: 1.2rem;
+      cursor: pointer; color: var(--muted-foreground);
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+    .lang-switch button:hover { color: var(--foreground); }
+    .lang-switch button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+
     /* Placard */
     .placard-epigraph { margin: 0; padding-left: 0.75rem; border-left: 2px solid var(--pc, var(--primary)); }
     .placard-epigraph blockquote { margin: 0; font-family: var(--serif); font-size: 0.9rem; line-height: 1.65; color: var(--foreground); }
@@ -371,65 +391,44 @@
           <span>Interactive Exhibition</span>
           <span>·</span>
           <span>12 Masterpieces</span>
+          <div class="lang-switch" role="group" aria-label="Language / 언어">
+            <button type="button" data-lang="en" aria-pressed="true" title="English (L)">EN</button>
+            <button type="button" data-lang="ko" aria-pressed="false" title="한국어 (L)">한국어</button>
+          </div>
         </div>
-        <h1 class="text-xl sm:text-2xl font-semibold tracking-tight mt-0.5 text-[var(--foreground)]">
-          알고리즘의 미학
-        </h1>
+        <h1 class="text-xl sm:text-2xl font-semibold tracking-tight mt-0.5 text-[var(--foreground)] brand">
+          <img class="brand-mark" src="icons/icon.svg" alt="" width="30" height="30" /><span data-i18n>알고리즘의 미학</span></h1>
       </div>
       <figure class="header-epigraph max-w-md">
-        <blockquote>“아름다움은 첫 번째 시험이다. 추한 수학이 영원히 머물 자리는 이 세상에 없다.”</blockquote>
-        <figcaption>— G. H. 하디, 『어느 수학자의 변명』(1940)</figcaption>
+        <blockquote data-i18n>“아름다움은 첫 번째 시험이다. 추한 수학이 영원히 머물 자리는 이 세상에 없다.”</blockquote>
+        <figcaption data-i18n>— G. H. 하디, 『어느 수학자의 변명』(1940)</figcaption>
       </figure>
     </header>
 
     <!-- Five Principles of Beauty (click to highlight matching works) -->
-    <div class="principles-bar" role="group" aria-label="아름다움의 다섯 가지 원리">
-      <span class="principles-lead">단순한 규칙에서 피어나는 다섯 가지 아름다움</span>
-      <button type="button" class="principle-chip" data-principle="harmony"><i></i>조화</button>
-      <button type="button" class="principle-chip" data-principle="emergence"><i></i>창발</button>
-      <button type="button" class="principle-chip" data-principle="geometry"><i></i>기하학</button>
-      <button type="button" class="principle-chip" data-principle="chaos"><i></i>카오스</button>
-      <button type="button" class="principle-chip" data-principle="order"><i></i>질서</button>
+    <div class="principles-bar" role="group" aria-label="아름다움의 다섯 가지 원리" data-i18n-aria>
+      <span class="principles-lead" data-i18n>단순한 규칙에서 피어나는 다섯 가지 아름다움</span>
+      <button type="button" class="principle-chip" data-principle="harmony"><i></i><span data-i18n>조화</span></button>
+      <button type="button" class="principle-chip" data-principle="emergence"><i></i><span data-i18n>창발</span></button>
+      <button type="button" class="principle-chip" data-principle="geometry"><i></i><span data-i18n>기하학</span></button>
+      <button type="button" class="principle-chip" data-principle="chaos"><i></i><span data-i18n>카오스</span></button>
+      <button type="button" class="principle-chip" data-principle="order"><i></i><span data-i18n>질서</span></button>
     </div>
 
     <!-- Navigation Tabs (scrollable 1-row strip on mobile, tidy wrapping grid on desktop) -->
-    <nav class="tab-strip flex sm:flex-wrap items-center gap-1.5 overflow-x-auto sm:overflow-visible whitespace-nowrap pb-1" role="tablist" aria-label="알고리즘 전시관">
-      <button data-tab="fourier" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer">
-        01. 푸리에 원궤적
-      </button>
-      <button data-tab="boids" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer">
-        02. 보이드 군집
-      </button>
-      <button data-tab="astar" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer">
-        03. A* 탐색 파동
-      </button>
-      <button data-tab="turing" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer">
-        04. 튜링 반응-확산
-      </button>
-      <button data-tab="sorting" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer">
-        05. 정렬의 선율
-      </button>
-      <button data-tab="voronoi" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer">
-        06. 보로노이 & 로이드
-      </button>
-      <button data-tab="fractal" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer">
-        07. 만델브로트 & 줄리아
-      </button>
-      <button data-tab="life" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer">
-        08. 콘웨이 생명 게임
-      </button>
-      <button data-tab="wfc" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer">
-        09. 파동 함수 붕괴
-      </button>
-      <button data-tab="lsystem" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer">
-        10. L-시스템 프랙탈
-      </button>
-      <button data-tab="pendulum" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer">
-        11. 이중진자 나비효과
-      </button>
-      <button data-tab="mst" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer">
-        12. 최소 신장 트리
-      </button>
+    <nav class="tab-strip flex sm:flex-wrap items-center gap-1.5 overflow-x-auto sm:overflow-visible whitespace-nowrap pb-1" role="tablist" aria-label="알고리즘 전시관" data-i18n-aria>
+      <button data-tab="fourier" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>01. 푸리에 원궤적</span></button>
+      <button data-tab="boids" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>02. 보이드 군집</span></button>
+      <button data-tab="astar" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>03. A* 탐색 파동</span></button>
+      <button data-tab="turing" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>04. 튜링 반응-확산</span></button>
+      <button data-tab="sorting" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>05. 정렬의 선율</span></button>
+      <button data-tab="voronoi" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>06. 보로노이 & 로이드</span></button>
+      <button data-tab="fractal" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>07. 만델브로트 & 줄리아</span></button>
+      <button data-tab="life" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>08. 콘웨이 생명 게임</span></button>
+      <button data-tab="wfc" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>09. 파동 함수 붕괴</span></button>
+      <button data-tab="lsystem" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>10. L-시스템 프랙탈</span></button>
+      <button data-tab="pendulum" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>11. 이중진자 나비효과</span></button>
+      <button data-tab="mst" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>12. 최소 신장 트리</span></button>
     </nav>
 
     <!-- Main Stage + Inspector -->
@@ -444,15 +443,9 @@
             <p id="stage-subtitle" class="text-xs text-[var(--muted-foreground)] truncate"></p>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button id="btn-theme" type="button" title="라이트/다크 테마 전환" class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition-opacity cursor-pointer">
-              라이트 모드
-            </button>
-            <button id="btn-play" type="button" class="px-3 py-1.5 rounded-md text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity cursor-pointer">
-              일시정지
-            </button>
-            <button id="btn-reset" type="button" class="px-3 py-1.5 rounded-md text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition-opacity cursor-pointer">
-              초기화
-            </button>
+            <button id="btn-theme" type="button" title="라이트/다크 테마 전환" data-i18n-title class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition-opacity cursor-pointer">라이트 모드</button>
+            <button id="btn-play" type="button" class="px-3 py-1.5 rounded-md text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity cursor-pointer">일시정지</button>
+            <button id="btn-reset" type="button" data-i18n class="px-3 py-1.5 rounded-md text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition-opacity cursor-pointer">초기화</button>
           </div>
         </div>
 
@@ -474,7 +467,7 @@
             <div class="ic-origin"></div>
             <div class="ic-epigraph"></div>
           </div>
-          <button id="btn-exit-immersive" type="button" title="감상 모드 종료 (Esc)">✕ 감상 종료</button>
+          <button id="btn-exit-immersive" type="button" data-i18n title="감상 모드 종료 (Esc)" data-i18n-title>✕ 감상 종료</button>
         </div>
 
         <!-- Stage Footer: museum label + gallery tools -->
@@ -485,10 +478,10 @@
             <span id="label-principles" class="label-principles"></span>
           </div>
           <div class="stage-tools">
-            <button id="btn-bloom" type="button" class="tool-btn" aria-pressed="true" title="빛 번짐 효과 (B)">✦ 빛 번짐</button>
-            <button id="btn-tour" type="button" class="tool-btn" aria-pressed="false" title="12개 작품을 자동으로 순회 감상 (T)">▶ 전시 투어</button>
-            <button id="btn-immersive" type="button" class="tool-btn" title="UI를 숨기고 전체 화면으로 감상 (F)">⛶ 감상 모드</button>
-            <button id="btn-save" type="button" class="tool-btn" title="지금 이 순간을 PNG 작품으로 저장 (S)">↓ 작품 저장</button>
+            <button id="btn-bloom" type="button" data-i18n class="tool-btn" aria-pressed="true" title="빛 번짐 효과 (B)" data-i18n-title>✦ 빛 번짐</button>
+            <button id="btn-tour" type="button" class="tool-btn" aria-pressed="false" title="12개 작품을 자동으로 순회 감상 (T)" data-i18n-title>▶ 전시 투어</button>
+            <button id="btn-immersive" type="button" data-i18n class="tool-btn" title="UI를 숨기고 전체 화면으로 감상 (F)" data-i18n-title>⛶ 감상 모드</button>
+            <button id="btn-save" type="button" class="tool-btn" title="지금 이 순간을 PNG 작품으로 저장 (S)" data-i18n-title>↓ 작품 저장</button>
           </div>
         </div>
       </section>
@@ -498,7 +491,7 @@
         <!-- Controls Card -->
         <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5">
           <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
-            <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">실시간 제어</span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]" data-i18n>실시간 제어</span>
             <span id="control-badge" class="text-xs font-mono text-[var(--muted-foreground)]"></span>
           </div>
           <div id="controls-panel" class="space-y-3.5 text-xs"></div>
@@ -506,20 +499,20 @@
 
         <!-- Beauty Essay / Essence Card -->
         <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
-          <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">왜 아름다운가?</div>
+          <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]" data-i18n>왜 아름다운가?</div>
           <figure id="beauty-epigraph" class="placard-epigraph" hidden>
             <blockquote></blockquote>
             <figcaption></figcaption>
           </figure>
           <!-- Simplicity → Complexity ledger -->
-          <div class="ledger" aria-label="단순한 규칙에서 피어나는 복잡성">
+          <div class="ledger" aria-label="단순한 규칙에서 피어나는 복잡성" data-i18n-aria>
             <div class="ledger-cell">
-              <div class="ledger-k">씨앗 · 단순한 규칙</div>
+              <div class="ledger-k" data-i18n>씨앗 · 단순한 규칙</div>
               <div id="ledger-seed" class="ledger-v"></div>
             </div>
             <div class="ledger-arrow" aria-hidden="true">→</div>
             <div class="ledger-cell">
-              <div class="ledger-k">개화 · 피어나는 것</div>
+              <div class="ledger-k" data-i18n>개화 · 피어나는 것</div>
               <div id="ledger-bloom" class="ledger-v"></div>
             </div>
           </div>
@@ -532,14 +525,15 @@
     </main>
 
     <footer class="site-footer">
-      <span>단축키</span>
-      <span><kbd>←</kbd><kbd>→</kbd> 작품 이동</span>
-      <span><kbd>Space</kbd> 재생/정지</span>
-      <span><kbd>R</kbd> 초기화</span>
-      <span><kbd>F</kbd> 감상 모드</span>
-      <span><kbd>T</kbd> 전시 투어</span>
-      <span><kbd>B</kbd> 빛 번짐</span>
-      <span><kbd>S</kbd> 작품 저장</span>
+      <span data-i18n>단축키</span>
+      <span><kbd>←</kbd><kbd>→</kbd> <span data-i18n>작품 이동</span></span>
+      <span><kbd>Space</kbd> <span data-i18n>재생/정지</span></span>
+      <span><kbd>R</kbd> <span data-i18n>초기화</span></span>
+      <span><kbd>F</kbd> <span data-i18n>감상 모드</span></span>
+      <span><kbd>T</kbd> <span data-i18n>전시 투어</span></span>
+      <span><kbd>B</kbd> <span data-i18n>빛 번짐</span></span>
+      <span><kbd>S</kbd> <span data-i18n>작품 저장</span></span>
+      <span><kbd>L</kbd> <span data-i18n>한/영 전환</span></span>
     </footer>
   </div>
 
@@ -569,6 +563,308 @@
   let isPlaying = true;
   let activeTab = 'fourier';
   let rafId = null;
+
+  // =========================================================================
+  // i18n — English by default, Korean on request (?lang=ko, the EN/한국어
+  // switch, or the L key). Source strings are Korean; I18N_EN maps them to
+  // English, so every exhibit keeps its original text and _t() picks the
+  // language at render time.
+  // =========================================================================
+  const I18N_EN = {
+    "알고리즘의 미학": "The Beauty of Algorithms",
+    "“아름다움은 첫 번째 시험이다. 추한 수학이 영원히 머물 자리는 이 세상에 없다.”": "“Beauty is the first test: there is no permanent place in the world for ugly mathematics.”",
+    "— G. H. 하디, 『어느 수학자의 변명』(1940)": "— G. H. Hardy, A Mathematician’s Apology (1940)",
+    "아름다움의 다섯 가지 원리": "Five principles of beauty",
+    "단순한 규칙에서 피어나는 다섯 가지 아름다움": "Five kinds of beauty that bloom from simple rules",
+    "조화": "Harmony",
+    "창발": "Emergence",
+    "기하학": "Geometry",
+    "카오스": "Chaos",
+    "질서": "Order",
+    "알고리즘 전시관": "Algorithm exhibition",
+    "01. 푸리에 원궤적": "01. Fourier Epicycles",
+    "02. 보이드 군집": "02. Boids Flocking",
+    "03. A* 탐색 파동": "03. A* Search Wave",
+    "04. 튜링 반응-확산": "04. Turing Patterns",
+    "05. 정렬의 선율": "05. Symphony of Sorting",
+    "06. 보로노이 & 로이드": "06. Voronoi & Lloyd",
+    "07. 만델브로트 & 줄리아": "07. Mandelbrot & Julia",
+    "08. 콘웨이 생명 게임": "08. Game of Life",
+    "09. 파동 함수 붕괴": "09. Wave Function Collapse",
+    "10. L-시스템 프랙탈": "10. L-System Fractals",
+    "11. 이중진자 나비효과": "11. Double Pendulum",
+    "12. 최소 신장 트리": "12. Minimum Spanning Tree",
+    "라이트/다크 테마 전환": "Toggle light / dark theme",
+    "초기화": "Reset",
+    "✕ 감상 종료": "✕ Exit",
+    "감상 모드 종료 (Esc)": "Exit immersive mode (Esc)",
+    "✦ 빛 번짐": "✦ Bloom",
+    "빛 번짐 효과 (B)": "Bloom glow effect (B)",
+    "12개 작품을 자동으로 순회 감상 (T)": "Walk through all 12 works automatically (T)",
+    "⛶ 감상 모드": "⛶ Immersive",
+    "UI를 숨기고 전체 화면으로 감상 (F)": "Hide the UI and view full screen (F)",
+    "지금 이 순간을 PNG 작품으로 저장 (S)": "Save this very moment as a PNG artwork (S)",
+    "실시간 제어": "Live Controls",
+    "왜 아름다운가?": "Why is it beautiful?",
+    "단순한 규칙에서 피어나는 복잡성": "Complexity blooming from a simple rule",
+    "씨앗 · 단순한 규칙": "Seed · the simple rule",
+    "개화 · 피어나는 것": "Bloom · what grows from it",
+    "단축키": "Shortcuts",
+    "작품 이동": "Prev / next work",
+    "재생/정지": "Play / pause",
+    "감상 모드": "Immersive",
+    "전시 투어": "Gallery tour",
+    "빛 번짐": "Bloom",
+    "작품 저장": "Save artwork",
+    "한/영 전환": "English / 한국어",
+    "곡선 프리셋 (또는 캔버스에 직접 그리기)": "Curve presets (or draw on the canvas)",
+    "하트": "Heart",
+    "별": "Star",
+    "매듭": "Trefoil",
+    "무한대 ∞": "Infinity ∞",
+    "나비": "Butterfly",
+    "사용할 회전 원 개수 (K)": "Rotating circles used (K)",
+    "회전 속도": "Rotation speed",
+    "원 궤도 및 벡터 팔 표시": "Show orbits & vector arms",
+    "원본 실루엣 가이드 표시": "Show original silhouette guide",
+    "상위 주파수 진폭 스펙트럼": "Top frequency amplitude spectrum",
+    "푸리에 변환과 원궤적 (Fourier Epicycles)": "Fourier Transform & Epicycles",
+    "모든 닫힌 곡선은 서로 다른 속도로 도는 원들의 합주입니다": "Every closed curve is a chorus of circles spinning at different speeds",
+    "캔버스에 마우스나 손가락으로 원하는 도형을 직접 그려보세요!": "Draw any shape on the canvas with your mouse or finger!",
+    "장 바티스트 조제프 푸리에는 아무리 복잡해 보이는 곡선이나 파동도 단순한 사인·코사인(회전하는 원)의 합으로 완벽히 분해할 수 있음을 밝혔습니다. 단 5~10개의 원만으로도 도형의 본질적인 윤곽이 드러나는 모습은 수학이 가진 압축의 미학을 보여줍니다.": "Joseph Fourier showed that any curve or wave, however complex it looks, can be decomposed exactly into a sum of simple sines and cosines — rotating circles. That just 5–10 circles already reveal the essential outline of a shape shows the beauty of mathematical compression.",
+    "팁: \"회전 원 개수(K)\" 슬라이더를 3개에서 60개까지 천천히 올려보세요. 적은 원들이 전체 형태를 잡고, 작은 원들이 디테일을 조각합니다.": "Tip: slowly raise the “Rotating circles used (K)” slider from 3 to 60. The few large circles capture the overall form; the many small ones sculpt the details.",
+    "군집 성향 프리셋": "Flock presets",
+    "자연 군집": "Natural flock",
+    "정렬 비행": "Schooling",
+    "강한 응집": "Tight cohesion",
+    "분산 혼돈": "Scattered chaos",
+    "분리 (Separation — 충돌 회피)": "Separation — avoid crowding",
+    "정렬 (Alignment — 방향 맞춤)": "Alignment — match heading",
+    "응집 (Cohesion — 중심으로 모임)": "Cohesion — steer to the center",
+    "시야 반경 (Perception)": "Perception radius",
+    "커서 상호작용": "Cursor interaction",
+    "포식자 (밀어내기)": "Predator (repel)",
+    "먹이 (끌어당기기)": "Prey (attract)",
+    "개체 시야 & 3가지 힘 벡터 보기": "Show a boid’s view & its 3 force vectors",
+    "보이드 군집 알고리즘 (Craig Reynolds’ Boids)": "Craig Reynolds’ Boids — Emergent Flocking",
+    "리더 없이 단 3개의 국소 규칙만으로 창발하는 생명의 춤": "A dance of life emerging from just three local rules, with no leader",
+    "캔버스를 누르고 움직여 군집을 유인하거나 흩어보세요 (색상 화살표: 빨강=분리, 파랑=정렬, 초록=응집)": "Press and drag on the canvas to lure or scatter the flock (arrows: red = separation, blue = alignment, green = cohesion)",
+    "새 떼나 물고기 떼에는 지휘자가 없습니다. 1986년 크레이그 레이놀즈는 각 개체가 오직 가까운 이웃만 보고 \"부딪히지 말고(분리), 같은 방향으로(정렬), 무리의 중심으로(응집)\" 움직이기만 해도, 거시적으로 살아 숨 쉬는 거대한 지성(창발, Emergence)이 탄생함을 증명했습니다.": "A flock of birds or a school of fish has no conductor. In 1986 Craig Reynolds showed that if each individual only looks at its nearest neighbours and moves to “not collide (separation), head the same way (alignment), and stay near the group’s center (cohesion)”, a living, breathing collective intelligence emerges at the large scale.",
+    "팁: 정렬(Alignment)을 0으로 내리면 웅성거리는 벌떼가 되고, 응집(Cohesion)을 0으로 내리면 흩어지는 입자가 됩니다.": "Tip: set Alignment to 0 and they become a buzzing swarm of bees; set Cohesion to 0 and they drift apart like loose particles.",
+    "탐색 성격 비교 (가중치 w)": "Search character (weight w)",
+    "다익스트라 (w=0)": "Dijkstra (w=0)",
+    "A* 최적 (w=1)": "A* optimal (w=1)",
+    "탐욕 탐색 (w=2.5)": "Greedy (w=2.5)",
+    "휴리스틱 직관 가중치 (w)": "Heuristic intuition weight (w)",
+    "지형 프리셋": "Terrain presets",
+    "함정 장벽": "Trap wall",
+    "미로 생성": "Maze",
+    "섬 장애물": "Islands",
+    "빈 공간": "Empty",
+    "파동 전파 속도": "Wave propagation speed",
+    "현재 지형에서 탐색 파동 다시 재생": "Replay the search wave on this terrain",
+    "차단됨": "blocked",
+    "탐색 중": "searching",
+    "A* 최단 경로 탐색 (A* Search Wavefront)": "A* Shortest-Path Search Wavefront",
+    "지나온 확신 g(n)과 목표를 향한 직관 h(n)의 완벽한 균형": "A perfect balance between the certainty of the past g(n) and intuition toward the goal h(n)",
+    "빈 칸을 드래그해 벽을 그리거나, S(출발) / G(도착) 원을 끌어 옮겨보세요": "Drag on empty cells to draw walls, or drag the S (start) / G (goal) circles to move them",
+    "다익스트라 알고리즘(w=0)은 모든 방향으로 완벽한 원형 파동을 퍼뜨려 최단 경로를 보장하지만 많은 영역을 탐색합니다. A*(w=1)는 목표까지의 추정 거리 h(n)를 더해, 최단 경로 보장을 단 1%도 잃지 않으면서도 레이저처럼 목표를 향해 탐색 파동을 집중시킵니다.": "Dijkstra’s algorithm (w=0) spreads a perfectly circular wave in every direction, guaranteeing the shortest path but exploring a lot of ground. A* (w=1) adds the estimated distance to the goal h(n), focusing the search wave like a laser toward the target without giving up even 1% of the shortest-path guarantee.",
+    "팁: \"함정 장벽\"에서 w=0(다익스트라), w=1(A*), w=2.5(탐욕 탐색)를 차례로 눌러 방문 칸 수와 경로 길이를 비교해 보세요.": "Tip: on “Trap wall”, press w=0 (Dijkstra), w=1 (A*) and w=2.5 (Greedy) in turn and compare the number of visited cells and the path length.",
+    "자연 패턴 프리셋": "Natural pattern presets",
+    "산호": "Coral",
+    "세포분열": "Mitosis",
+    "지문 미로": "Fingerprint maze",
+    "표범 점": "Leopard spots",
+    "파동": "Waves",
+    "색상 팔레트": "Color palette",
+    "심해 발광": "Bioluminescence",
+    "산호초": "Coral reef",
+    "수묵화": "Ink wash",
+    "오로라": "Aurora",
+    "공급률 (Feed rate F)": "Feed rate (F)",
+    "소멸률 (Kill rate k)": "Kill rate (k)",
+    "반응 속도": "Reaction speed",
+    "튜링 반응-확산 (Gray-Scott Reaction-Diffusion)": "Turing Patterns (Gray–Scott Reaction–Diffusion)",
+    "단 두 개의 화학 물질 방정식이 스스로 조각하는 생명체의 무늬": "The patterns of living things, sculpted by the equations of just two chemicals",
+    "캔버스 위를 문질러 화학 물질(V)의 씨앗을 뿌려보세요!": "Rub the canvas to sow seeds of chemical V!",
+    "1952년 앨런 튜링은 표범의 점, 얼룩말의 줄무늬, 산호초의 주름 같은 자연의 패턴이 유전자 설계도가 아니라, 두 화학 물질의 \"반응과 확산\"이라는 지극히 단순한 미분방정식에서 스스로 자라난다는 사실을 발견했습니다.": "In 1952 Alan Turing discovered that nature’s patterns — leopard spots, zebra stripes, the folds of a coral reef — need not come from a genetic blueprint: they can grow by themselves from a remarkably simple pair of differential equations describing two chemicals that “react and diffuse”.",
+    "팁: \"세포분열\" 프리셋에서 씨앗을 톡 찍으면 하나의 점이 아메바처럼 스스로 분열하며 증식하는 장면을 볼 수 있습니다.": "Tip: on the “Mitosis” preset, tap a single seed and watch one dot split and multiply on its own like an amoeba.",
+    "정렬 알고리즘 선택": "Sorting algorithm",
+    "퀵 정렬": "Quicksort",
+    "병합 정렬": "Merge sort",
+    "힙 정렬": "Heapsort",
+    "기수 정렬": "Radix sort",
+    "시각화 방식": "Visualization",
+    "방사형 색상환": "Radial color wheel",
+    "스펙트럼 막대": "Spectrum bars",
+    "원소 개수 (N)": "Elements (N)",
+    "연주 속도": "Tempo",
+    "펜타토닉 사운드 (소리 켜기)": "Pentatonic sound (turn on audio)",
+    "정렬의 선율 (Symphony of Sorting)": "Symphony of Sorting",
+    "무질서한 별자리가 분할과 정복을 거쳐 완벽한 무지개 고리로 피어납니다": "A disordered constellation blooms into a perfect rainbow ring through divide and conquer",
+    "방사형 색상환에서는 제자리를 찾은 원소일수록 바깥쪽 완벽한 원으로 펼쳐집니다": "On the radial wheel, elements that have found their place unfold onto the perfect outer circle",
+    "정렬 알고리즘은 저마다 고유한 리듬을 가집니다. 퀵 정렬은 피벗을 기준으로 공간을 번개처럼 가르고, 병합 정렬은 작은 질서들을 대칭적으로 합치며, 기수 정렬은 비교조차 하지 않고 자릿수의 파동으로 전체를 한꺼번에 정렬합니다.": "Every sorting algorithm has its own rhythm. Quicksort splits space like lightning around a pivot, merge sort symmetrically joins small pockets of order, and radix sort never even compares — it sorts everything at once in waves of digits.",
+    "팁: \"펜타토닉 사운드\"를 켜고 퀵 정렬과 기수 정렬의 리듬 차이를 눈과 귀로 동시에 느껴보세요.": "Tip: turn on “Pentatonic sound” and feel the difference in rhythm between quicksort and radix sort with your eyes and ears at once.",
+    "표현 스타일": "Rendering style",
+    "스테인드글라스": "Stained glass",
+    "면적 히트맵": "Area heatmap",
+    "기하학 선화": "Geometric line art",
+    "씨앗 점 개수 (N)": "Seed points (N)",
+    "자동 로이드 이완 (Lloyd’s Relaxation)": "Automatic Lloyd’s relaxation",
+    "쌍대 들로네 삼각분할 표시": "Show dual Delaunay triangulation",
+    "무게중심 이동 벡터 표시": "Show centroid displacement vectors",
+    "로이드 이완 1단계 즉시 적용": "Apply one step of Lloyd’s relaxation",
+    "보로노이 다이어그램 & 로이드 이완 (Voronoi & Lloyd)": "Voronoi Diagrams & Lloyd’s Relaxation",
+    "기린의 무늬와 잠자리 날개처럼, 혼돈이 스스로 결정 구조로 정렬되는 기하학": "Like a giraffe’s coat or a dragonfly’s wing — geometry in which chaos arranges itself into crystal",
+    "빈 곳을 클릭해 새 씨앗을 추가하거나, 점을 끌어 움직여 보로노이와 들로네의 쌍대 관계를 관찰하세요": "Click an empty spot to add a seed, or drag points to watch the duality between Voronoi and Delaunay",
+    "보로노이 다이어그램은 평면의 모든 지점을 가장 가까운 씨앗에 배정해 공간을 나눕니다. 여기에 각 씨앗을 자기 영역의 무게중심으로 옮기는 \"로이드 이완\"을 반복하면, 무질서한 점들이 자연 속 벌집과 결정처럼 완벽한 균형을 찾아갑니다.": "A Voronoi diagram divides the plane by assigning every point to its nearest seed. Repeat “Lloyd’s relaxation” — moving each seed to the centroid of its own cell — and disordered points find the perfect balance of honeycombs and crystals in nature.",
+    "팁: \"자동 로이드 이완\"을 켜둔 채 점을 한쪽 구석으로 몰아보세요. 셀들이 서로 밀어내며 우아하게 재정렬됩니다.": "Tip: keep “Automatic Lloyd’s relaxation” on and herd the points into one corner. The cells push each other apart and gracefully rearrange.",
+    "탐험 모드": "Exploration mode",
+    "만델브로트 (확대 탐험)": "Mandelbrot (zoom & explore)",
+    "줄리아 집합 (실시간 변형)": "Julia set (live morph)",
+    "색상 스펙트럼": "Color spectrum",
+    "심해 오로라": "Deep-sea aurora",
+    "황금 화염": "Golden flame",
+    "일렉트릭": "Electric",
+    "수묵 흑백": "Ink monochrome",
+    "최대 반복 횟수 (정밀도)": "Max iterations (precision)",
+    "명소 좌표 바로가기": "Famous locations",
+    "전체 지도": "Full map",
+    "해마 계곡": "Seahorse Valley",
+    "코끼리 계곡": "Elephant Valley",
+    "나선 은하": "Spiral galaxy",
+    "미니 브로트": "Mini-brot",
+    "축소하기 (Zoom Out 2.4×)": "Zoom out (2.4×)",
+    "복소 상수 c 자동 궤도 유영": "Auto-orbit the complex constant c",
+    "만델브로트 & 줄리아 집합 (Complex Fractals)": "Mandelbrot & Julia Sets (Complex Fractals)",
+    "단 한 줄의 복소수 방정식 속에 숨겨진 끝없는 자기유사 우주": "An endless self-similar universe hidden inside a single line of complex arithmetic",
+    "만델브로트 모드: 원하는 지점을 클릭해 확대 · 줄리아 모드: 드래그하여 복소 상수 c를 실시간 변형": "Mandelbrot mode: click anywhere to zoom in · Julia mode: drag to morph the complex constant c in real time",
+    "z ← z² + c 라는 믿기 어려울 만큼 단순한 점화식이 발산하는지 수렴하는지만 판별했을 뿐인데, 아무리 확대해도 끝없이 새로운 해마·나선·미니 우주가 펼쳐집니다. 만델브로트 집합의 경계 위 모든 점은 각각 고유한 줄리아 프랙탈의 지도 역할을 합니다.": "All we ask is whether the absurdly simple recurrence z ← z² + c diverges or not — yet no matter how far you zoom, new seahorses, spirals and miniature universes keep unfolding. Every point on the Mandelbrot set’s boundary is a map to its own unique Julia fractal.",
+    "팁: \"줄리아 집합\" 모드로 전환해 자동 유영을 감상하거나, 만델브로트의 \"해마 계곡\"을 여러 번 클릭해 무한 확대해 보세요.": "Tip: switch to “Julia set” mode and enjoy the auto-orbit, or click “Seahorse Valley” in the Mandelbrot set again and again to zoom endlessly.",
+    "전설적인 패턴 프리셋": "Legendary patterns",
+    "고스퍼 글라이더 건": "Gosper glider gun",
+    "펄사 (주기 3)": "Pulsar (period 3)",
+    "R-펜토미노": "R-pentomino",
+    "우주선 함대": "Spaceship fleet",
+    "무작위 수프": "Random soup",
+    "클릭 브러시": "Click brush",
+    "글라이더 발사": "Fire gliders",
+    "세포 직접 그리기": "Draw cells",
+    "세대 진행 속도": "Generations per second",
+    "격자 모두 비우기": "Clear the grid",
+    "콘웨이의 생명 게임 (Conway’s Game of Life)": "Conway’s Game of Life",
+    "탄생과 죽음의 규칙 단 두 줄로 우주선과 컴퓨터까지 창조하는 세포 자동자": "A cellular automaton whose two rules of birth and death create spaceships and even computers",
+    "캔버스를 클릭해 글라이더를 발사하거나, 세포 브러시로 생명체를 직접 그려보세요": "Click the canvas to fire gliders, or draw living cells with the cell brush",
+    "1970년 존 콘웨이가 고안한 이 격자 세계의 법칙은 단 두 줄입니다. \"이웃이 3개면 탄생하고, 2~3개면 생존하며, 그 외에는 죽는다.\" 그럼에도 이 단순한 세계는 스스로 복제하고 이동하는 글라이더와 튜링 완전한 논리 회로까지 품고 있습니다.": "The laws of this grid world, devised by John Conway in 1970, fit in two lines: “A cell is born with exactly 3 neighbours, survives with 2 or 3, and dies otherwise.” Yet this simple world holds gliders that travel on their own and even Turing-complete logic circuits.",
+    "팁: \"R-펜토미노\"는 단 5개의 세포로 시작하지만 무려 1,103세대 동안 폭발적으로 진화하며 글라이더들을 쏟아냅니다.": "Tip: the “R-pentomino” starts with just 5 cells, yet it evolves explosively for 1,103 generations, spewing out gliders.",
+    "타일 렌더링 스타일": "Tile rendering style",
+    "트루셰 아치": "Truchet arcs",
+    "네온 회로": "Neon circuit",
+    "고대 미궁": "Ancient labyrinth",
+    "붕괴 전파 속도": "Collapse speed",
+    "최소 엔트로피 1칸 붕괴하기": "Collapse 1 minimum-entropy cell",
+    "파동 함수 붕괴 (Wave Function Collapse)": "Wave Function Collapse",
+    "양자 중첩처럼 남아 있던 가능성들이 엔트로피를 따라 스스로 조화를 찾아내는 과정": "Possibilities held in quantum-like superposition find harmony by following entropy",
+    "아직 확정되지 않은 숫자 칸(남은 가능성 수)을 클릭해 직접 붕괴시키고 제약 파동을 일으켜 보세요": "Click an undecided cell (the number is how many options remain) to collapse it yourself and launch a wave of constraints",
+    "모든 칸은 처음에 12가지 가능한 타일이 중첩된 상태로 시작합니다. 매 순간 가장 불확실성(엔트로피)이 낮은 칸을 하나 확정하면, 그 제약이 이웃 칸들로 연쇄 전파되며 단 하나의 어긋남 없이 전체 회로와 미궁이 결정처럼 완성됩니다.": "Every cell begins as a superposition of 12 possible tiles. Each moment, the cell with the lowest uncertainty (entropy) is fixed, and its constraints cascade through the neighbours until the whole circuit or labyrinth crystallises without a single mismatch.",
+    "팁: 일시정지 후 \"최소 엔트로피 1칸 붕괴하기\"를 누르거나 원하는 칸을 클릭해, 제약이 도미노처럼 퍼지는 모습을 천천히 관찰해 보세요.": "Tip: pause, then press “Collapse 1 minimum-entropy cell” or click any cell, and slowly watch the constraints spread like dominoes.",
+    "프랙탈 문법 프리셋": "Grammar presets",
+    "드래곤 커브": "Dragon curve",
+    "힐베르트 곡선": "Hilbert curve",
+    "프랙탈 나무": "Fractal tree",
+    "코흐 눈송이": "Koch snowflake",
+    "시에르핀스키": "Sierpiński",
+    "재귀 세대 (Depth)": "Recursion depth",
+    "회전 각도 (Angle Morph)": "Turn angle (angle morph)",
+    "성장 애니메이션 속도": "Growth animation speed",
+    "0%부터 다시 펼쳐 그리기": "Redraw from 0%",
+    "L-시스템 프랙탈 (Lindenmayer Systems)": "L-System Fractals (Lindenmayer Systems)",
+    "단 한 줄의 문자열 치환 규칙이 나무, 눈송이, 공간충전곡선으로 피어납니다": "A single line of string-rewriting rules blooms into trees, snowflakes and space-filling curves",
+    "회전 각도(Angle) 슬라이더를 천천히 움직여 프랙탈 기하학이 실시간으로 변신하는 모습을 보세요": "Slowly move the turn angle slider and watch the fractal geometry transform in real time",
+    "생물학자 아리스티드 린덴마이어가 식물의 성장을 모델링하기 위해 만든 L-시스템은, 문자를 규칙에 따라 반복 치환한 뒤 거북이 그래픽으로 해석합니다. 단 몇 글자의 문법만으로 1차원 선이 2차원 평면을 빈틈없이 채우는 힐베르트 곡선과 우아한 나무가 탄생합니다.": "The L-system, created by biologist Aristid Lindenmayer to model the growth of plants, rewrites symbols by rules over and over, then reads the result as turtle graphics. With a grammar of just a few characters, a one-dimensional line becomes a Hilbert curve that fills the plane without gaps, or a graceful tree.",
+    "팁: \"드래곤 커브\"에서 각도를 90°에서 60°나 120°로 바꾸거나, \"힐베르트 곡선\"의 세대를 1→6까지 올려보세요.": "Tip: on “Dragon curve”, change the angle from 90° to 60° or 120°, or raise the “Hilbert curve” depth from 1 to 6.",
+    "동시 투하 진자 개수": "Pendulums dropped together",
+    "초기 각도 오차 (나비효과 씨앗)": "Initial angle offset (the butterfly’s seed)",
+    "진자 막대 표시 (끄면 순수 궤적)": "Show pendulum rods (off = pure trails)",
+    "초기 에너지 위치": "Starting energy",
+    "고에너지 카오스": "High-energy chaos",
+    "수평 낙하": "Horizontal drop",
+    "거의 수직 도립": "Nearly upright",
+    "이중 진자 나비효과 (RK4 Deterministic Chaos)": "Double Pendulum Butterfly Effect (RK4 Deterministic Chaos)",
+    "0.025°의 미세한 차이가 수 초 만에 완전히 다른 우주로 갈라지는 결정론적 혼돈": "Deterministic chaos: a 0.025° difference splits into entirely different universes within seconds",
+    "캔버스의 원하는 방향을 클릭하면 그 각도에서 18개의 무지개 진자를 동시에 떨어뜨립니다": "Click anywhere on the canvas to drop 18 rainbow pendulums together from that angle",
+    "4차 룬게-쿠타(RK4) 수치적분으로 시뮬레이션한 18개의 이중 진자는 완벽히 동일한 물리 법칙을 따르며, 초기 각도만 0.025° 다릅니다. 처음 몇 초간은 한 몸처럼 흔들리다가, 임계 순간이 지나면 눈부신 무지개 리본으로 폭발하며 예측 불가능한 카오스의 아름다움을 드러냅니다.": "Integrated with the 4th-order Runge–Kutta method (RK4), these 18 double pendulums obey exactly the same physics and differ only by 0.025° in their starting angle. For the first few seconds they swing as one body; past a critical moment they burst into a dazzling rainbow ribbon, revealing the beauty of unpredictable chaos.",
+    "팁: \"거의 수직 도립\"을 선택해 보세요. 잠깐의 완벽한 일체감 뒤에 가장 극적인 나비효과가 펼쳐집니다.": "Tip: choose “Nearly upright”. After a brief moment of perfect unity comes the most dramatic butterfly effect.",
+    "연결 알고리즘 비교": "Algorithm",
+    "프림 (Prim — 씨앗 성장)": "Prim — grows from a seed",
+    "크루스칼 (Kruskal — 전역 병합)": "Kruskal — merges globally",
+    "별자리 배치": "Constellation layout",
+    "은하 산포": "Scattered galaxy",
+    "3개 성단": "3 clusters",
+    "유기적 고리": "Organic ring",
+    "정점(별) 개수": "Vertices (stars)",
+    "연결 애니메이션 속도": "Connection speed",
+    "현재 별자리에서 다시 연결하기": "Reconnect this constellation",
+    "최소 신장 트리 (Prim & Kruskal MST)": "Minimum Spanning Trees — Prim & Kruskal",
+    "매 순간 가장 짧은 선택만 했는데도 우주 전체의 최소 비용 최적해가 되는 탐욕의 기적": "The greedy miracle: always taking the shortest step yields the minimum-cost optimum for the whole universe",
+    "캔버스를 클릭해 새 별(정점)을 추가하고, 프림과 크루스칼이 같은 최적 트리에 도달하는 과정을 비교해 보세요": "Click the canvas to add a new star (vertex), and compare how Prim and Kruskal reach the same optimal tree",
+    "모든 별을 단 하나의 사이클도 없이 최소 길이로 연결하는 문제에서, \"매 순간 가장 짧은 간선만 고른다\"는 단순한 탐욕 전략이 놀랍게도 전역 최적해를 보장합니다. 프림은 한 점에서 결정처럼 자라나고, 크루스칼은 전역에서 작은 섬들을 병합하며 결국 똑같은 총 비용에 도달합니다.": "To connect every star with minimum total length and no cycles, the simple greedy strategy “always pick the shortest edge” is — remarkably — guaranteed to be globally optimal. Prim grows like a crystal from one point, Kruskal merges small islands across the whole sky, and both arrive at exactly the same total cost.",
+    "팁: \"3개 성단\" 배치에서 프림과 크루스칼을 번갈아 재생해 보세요. 연결 순서는 완전히 다르지만 최종 총 길이는 소수점까지 일치합니다!": "Tip: on the “3 clusters” layout, alternate between Prim and Kruskal. The order of connections is completely different, yet the final total length matches to the decimal.",
+    "일정한 속도로 도는 원 K개": "K circles, each turning at a steady speed",
+    "세상의 모든 닫힌 곡선": "Every closed curve in the world",
+    "자연에 대한 깊은 탐구는 수학적 발견의 가장 풍요로운 원천이다.": "The profound study of nature is the most fertile source of mathematical discoveries.",
+    "조제프 푸리에, 『열의 해석적 이론』(1822)": "Joseph Fourier, The Analytical Theory of Heat (1822)",
+    "가까운 이웃만 보는 규칙 3개": "3 rules that only look at nearby neighbours",
+    "지휘자 없는 살아 있는 군무": "A living dance with no conductor",
+    "f = g + h, 단 한 줄의 평가식": "f = g + h — a one-line evaluation",
+    "목표를 향해 휘어지는 탐색 파동": "A search wave that bends toward its goal",
+    "단순함은 신뢰성의 전제 조건이다.": "Simplicity is prerequisite for reliability.",
+    "에츠허르 W. 데이크스트라, EWD 498 (1975)": "Edsger W. Dijkstra, EWD 498 (1975)",
+    "두 물질의 반응·확산 방정식": "Reaction–diffusion equations of two chemicals",
+    "산호, 지문, 스스로 분열하는 세포": "Coral, fingerprints, cells that divide themselves",
+    "서로 반응하며 조직 속으로 확산하는 화학 물질들, 즉 모르포겐의 계는 형태 발생의 주요 현상을 설명하기에 충분하다.": "It is suggested that a system of chemical substances, called morphogens, reacting together and diffusing through a tissue, is adequate to account for the main phenomena of morphogenesis.",
+    "앨런 튜링, 「형태 발생의 화학적 기초」(1952)": "Alan Turing, “The Chemical Basis of Morphogenesis” (1952)",
+    "두 원소의 비교와 교환": "Compare two elements, then swap",
+    "완벽한 무지개 고리와 선율": "A perfect rainbow ring — and a melody",
+    "“가장 가까운 씨앗에게 속한다”": "“Each point belongs to its nearest seed”",
+    "벌집과 결정의 균형 잡힌 모자이크": "A balanced mosaic of honeycombs and crystals",
+    "끝없이 확대되는 자기유사 우주": "A self-similar universe that zooms forever",
+    "구름은 구가 아니고, 산은 원뿔이 아니며, 해안선은 원이 아니다.": "Clouds are not spheres, mountains are not cones, coastlines are not circles, and bark is not smooth, nor does lightning travel in a straight line.",
+    "브누아 망델브로, 『자연의 프랙탈 기하학』(1982)": "Benoît B. Mandelbrot, The Fractal Geometry of Nature (1982)",
+    "탄생·생존 규칙 단 두 줄": "Just two lines of birth and survival",
+    "글라이더, 무한 증식기, 튜링 완전한 우주": "Gliders, guns, a Turing-complete universe",
+    "이웃 타일끼리의 연결 제약": "Connection constraints between neighbouring tiles",
+    "어긋남 하나 없는 미궁과 회로": "Labyrinths and circuits without a single mismatch",
+    "몇 글자의 문자열 치환 문법": "A rewriting grammar of a few characters",
+    "나무, 눈송이, 평면을 채우는 곡선": "Trees, snowflakes, curves that fill the plane",
+    "The Algorithmic Beauty of Plants — 식물의 알고리즘적 아름다움": "The Algorithmic Beauty of Plants",
+    "프루신키에비치 & 린덴마이어의 책 제목 (1990)": "Book title by Przemysław Prusinkiewicz & Aristid Lindenmayer (1990)",
+    "뉴턴의 운동 방정식 + 0.025°": "Newton’s equations of motion + 0.025°",
+    "예측할 수 없는 무지개 리본": "Rainbow ribbons no one can predict",
+    "초기 조건의 아주 작은 차이가 최종 현상에서는 매우 큰 차이를 낳는 일이 일어날 수 있다.": "It may happen that small differences in the initial conditions produce very great ones in the final phenomena.",
+    "앙리 푸앵카레, 『과학과 방법』(1908)": "Henri Poincaré, Science and Method (1908)",
+    "“매 순간 가장 짧은 간선 하나”": "“Always take the single shortest edge”",
+    "전 우주의 최소 비용 트리": "The minimum-cost tree of the whole universe",
+    "일시정지": "Pause",
+    "재생": "Play",
+    "빛 번짐은 다크 테마에서만 표현됩니다": "Bloom is only rendered in the dark theme",
+    "■ 투어 정지": "■ Stop tour",
+    "▶ 전시 투어": "▶ Gallery tour",
+    "✓ 저장됨": "✓ Saved",
+    "↓ 작품 저장": "↓ Save artwork",
+    "다크 모드": "Dark mode",
+    "라이트 모드": "Light mode"
+  };
+  const LANGS = ['en', 'ko'];
+  let lang = 'en';
+  try {
+    const q = new URLSearchParams(window.location.search).get('lang');
+    const stored = localStorage.getItem('boa-lang');
+    if (LANGS.includes(q)) lang = q;
+    else if (LANGS.includes(stored)) lang = stored;
+  } catch (_) { /* storage blocked — stay with English */ }
+  const _t = (ko) => (lang === 'ko' || typeof ko !== 'string') ? ko : (I18N_EN[ko] ?? ko);
+  const tr = (ko, en) => (lang === 'ko' ? ko : en);
 
   function isLightTheme() {
     if (document.documentElement.classList.contains('light')) return true;
@@ -640,7 +936,7 @@
     const node = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) {
       if (k === 'class') node.className = v;
-      else if (k === 'text') node.textContent = v;
+      else if (k === 'text') node.textContent = _t(v);
       else if (k.startsWith('on')) node.addEventListener(k.slice(2).toLowerCase(), v);
       else node.setAttribute(k, v);
     }
@@ -668,7 +964,7 @@
     });
     const wrap = el('div', { class: 'space-y-1' }, [
       el('div', { class: 'flex items-center justify-between gap-2' }, [
-        el('label', { class: 'text-[var(--muted-foreground)]', text: label }),
+        el('label', { class: 'text-[var(--muted-foreground)]', text: _t(label) }),
         valSpan
       ]),
       input
@@ -686,7 +982,7 @@
     input.checked = checked;
     input.addEventListener('change', () => onChange(input.checked));
     const wrap = el('label', { class: 'flex items-center justify-between gap-2 cursor-pointer py-0.5' }, [
-      el('span', { class: 'text-[var(--foreground)]', text: label }),
+      el('span', { class: 'text-[var(--foreground)]', text: _t(label) }),
       input
     ]);
     wrap._set = (v) => { input.checked = v; };
@@ -707,7 +1003,7 @@
     };
     const grid = el('div', { class: 'flex flex-wrap gap-1.5' });
     options.forEach(opt => {
-      const btn = el('button', { type: 'button', text: opt.label });
+      const btn = el('button', { type: 'button', text: _t(opt.label) });
       btn.addEventListener('click', () => {
         current = opt.value;
         updateStyles();
@@ -718,7 +1014,7 @@
     });
     updateStyles();
     const wrap = el('div', { class: 'space-y-1.5' }, [
-      el('div', { class: 'text-[var(--muted-foreground)]', text: label }),
+      el('div', { class: 'text-[var(--muted-foreground)]', text: _t(label) }),
       grid
     ]);
     wrap._set = (v) => { current = v; updateStyles(); };
@@ -891,7 +1187,7 @@
       harmonicsSlider = makeSlider({
         label: '사용할 회전 원 개수 (K)',
         min: 1, max: N, step: 1, value: harmonics,
-        format: v => `${v}개`,
+        format: v => tr(`${v}개`, `${v}`),
         onChange: (v) => {
           harmonics = v;
           trail = [];
@@ -966,7 +1262,7 @@
           else ctx.lineTo(cx + p.x, cy + p.y);
         });
         ctx.stroke();
-        canvasMetrics.textContent = `그리는 중... (${rawDraw.length} pts)`;
+        canvasMetrics.textContent = tr(`그리는 중... (${rawDraw.length} pts)`, `Drawing... (${rawDraw.length} pts)`);
         return;
       }
 
@@ -1046,7 +1342,7 @@
       const totalEnergy = coeffs.reduce((s, c) => s + c.amp * c.amp, 0) || 1;
       const usedEnergy = coeffs.slice(0, count).reduce((s, c) => s + c.amp * c.amp, 0);
       const accuracy = Math.min(100, (usedEnergy / totalEnergy) * 100);
-      canvasMetrics.textContent = `원 ${count}/${coeffs.length} · 에너지 보존 ${accuracy.toFixed(1)}%`;
+      canvasMetrics.textContent = tr(`원 ${count}/${coeffs.length} · 에너지 보존 ${accuracy.toFixed(1)}%`, `Circles ${count}/${coeffs.length} · energy kept ${accuracy.toFixed(1)}%`);
     }
 
     function onPointerDown(pos) {
@@ -1392,7 +1688,7 @@
         drawArrow(focus.x, focus.y, focus.coh.x * wCoh * 26, focus.coh.y * wCoh * 26, pal.accent3);
       }
 
-      canvasMetrics.textContent = `개체 ${boids.length} · 군집 정렬도 ${(orderParam * 100).toFixed(0)}%`;
+      canvasMetrics.textContent = tr(`개체 ${boids.length} · 군집 정렬도 ${(orderParam * 100).toFixed(0)}%`, `Boids ${boids.length} · alignment ${(orderParam * 100).toFixed(0)}%`);
     }
 
     return {
@@ -1663,7 +1959,7 @@
       const speedSlider = makeSlider({
         label: '파동 전파 속도',
         min: 1, max: 24, step: 1, value: speed,
-        format: v => `${v} 노드/프레임`,
+        format: v => tr(`${v} 노드/프레임`, `${v} nodes/frame`),
         onChange: (v) => { speed = v; }
       });
 
@@ -1752,8 +2048,8 @@
       drawNode(start, pal.accent3, 'S');
       drawNode(goal, pal.accent2, 'G');
 
-      const pathLen = status === 'found' ? gScore[idx(goal.c, goal.r)].toFixed(1) : (status === 'none' ? '차단됨' : '탐색 중');
-      canvasMetrics.textContent = `방문 ${visitedCount}칸 · 경로 길이 ${pathLen}`;
+      const pathLen = status === 'found' ? gScore[idx(goal.c, goal.r)].toFixed(1) : (status === 'none' ? _t('차단됨') : _t('탐색 중'));
+      canvasMetrics.textContent = tr(`방문 ${visitedCount}칸 · 경로 길이 ${pathLen}`, `Visited ${visitedCount} · path length ${pathLen}`);
     }
 
     function onPointerDown(pos) {
@@ -1920,7 +2216,7 @@
       const speedSlider = makeSlider({
         label: '반응 속도',
         min: 2, max: 16, step: 1, value: stepsPerFrame,
-        format: v => `${v} 스텝`,
+        format: v => tr(`${v} 스텝`, `${v} steps`),
         onChange: v => { stepsPerFrame = v; }
       });
 
@@ -2228,7 +2524,7 @@
       const sizeSlider = makeSlider({
         label: '원소 개수 (N)',
         min: 48, max: 240, step: 16, value: size,
-        format: v => `${v}개`,
+        format: v => tr(`${v}개`, `${v}`),
         onChange: (v) => { size = v; resetSort(); }
       });
 
@@ -2335,7 +2631,7 @@
         inOrder += (1 - d);
       }
       const harmony = (inOrder / n) * 100;
-      canvasMetrics.textContent = `비교 ${comparisons} · 쓰기 ${writes} · 조화도 ${harmony.toFixed(0)}%`;
+      canvasMetrics.textContent = tr(`비교 ${comparisons} · 쓰기 ${writes} · 조화도 ${harmony.toFixed(0)}%`, `Compares ${comparisons} · writes ${writes} · harmony ${harmony.toFixed(0)}%`);
     }
 
     return {
@@ -2494,7 +2790,7 @@
       const countSlider = makeSlider({
         label: '씨앗 점 개수 (N)',
         min: 12, max: 80, step: 2, value: seedCount,
-        format: v => `${v}개`,
+        format: v => tr(`${v}개`, `${v}`),
         onChange: v => { seedCount = v; spawnSeeds(v); }
       });
 
@@ -2615,7 +2911,7 @@
 
       const cv = Math.sqrt(sqErr / Math.max(1, cells.length));
       const uniformity = Math.max(0, (1 - cv) * 100);
-      canvasMetrics.textContent = `셀 ${seeds.length}개 · 공간 균일도 ${uniformity.toFixed(1)}%`;
+      canvasMetrics.textContent = tr(`셀 ${seeds.length}개 · 공간 균일도 ${uniformity.toFixed(1)}%`, `Cells ${seeds.length} · uniformity ${uniformity.toFixed(1)}%`);
     }
 
     function onPointerDown(pos) {
@@ -2796,7 +3092,7 @@
       iterSlider = makeSlider({
         label: '최대 반복 횟수 (정밀도)',
         min: 40, max: 240, step: 8, value: maxIter,
-        format: v => `${v}회`,
+        format: v => tr(`${v}회`, `${v}`),
         onChange: v => { maxIter = v; dirty = true; }
       });
 
@@ -2854,7 +3150,7 @@
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(off, 0, 0, W, H);
       if (mode === 'mandelbrot') {
-        canvasMetrics.textContent = `확대 ${zoom >= 100 ? zoom.toFixed(0) : zoom.toFixed(1)}× · (${centerX.toFixed(4)}, ${centerY.toFixed(4)}i)`;
+        canvasMetrics.textContent = tr(`확대 `, `Zoom `) + `${zoom >= 100 ? zoom.toFixed(0) : zoom.toFixed(1)}× · (${centerX.toFixed(4)}, ${centerY.toFixed(4)}i)`;
       } else {
         canvasMetrics.textContent = `c = ${juliaCx.toFixed(3)} ${juliaCy >= 0 ? '+' : '−'} ${Math.abs(juliaCy).toFixed(3)}i`;
       }
@@ -3048,7 +3344,7 @@
       const rateSlider = makeSlider({
         label: '세대 진행 속도',
         min: 2, max: 30, step: 1, value: genRate,
-        format: v => `${v} 세대/초`,
+        format: v => tr(`${v} 세대/초`, `${v} gen/s`),
         onChange: v => { genRate = v; }
       });
 
@@ -3111,7 +3407,7 @@
       ctx.lineWidth = 1;
       ctx.strokeRect(ox, oy, cell * COLS, cell * ROWS);
 
-      canvasMetrics.textContent = `세대 ${genCount} · 생존 세포 ${pop}`;
+      canvasMetrics.textContent = tr(`세대 ${genCount} · 생존 세포 ${pop}`, `Gen ${genCount} · alive ${pop}`);
     }
 
     function applyBrush(pos, isClick) {
@@ -3419,7 +3715,7 @@
         }
       }
 
-      canvasMetrics.textContent = `붕괴 ${collapsedCount}/${COLS * ROWS} · 제약 전파 ${propWaves}회`;
+      canvasMetrics.textContent = tr(`붕괴 ${collapsedCount}/${COLS * ROWS} · 제약 전파 ${propWaves}회`, `Collapsed ${collapsedCount}/${COLS * ROWS} · propagations ${propWaves}`);
     }
 
     function onPointerDown(pos) {
@@ -3588,7 +3884,7 @@
       depthSlider = makeSlider({
         label: '재귀 세대 (Depth)',
         min: 1, max: cfg.maxDepth, step: 1, value: depth,
-        format: v => `${v}세대`,
+        format: v => tr(`${v}세대`, `depth ${v}`),
         onChange: v => { depth = v; progress = 0; rebuildGeometry(); }
       });
 
@@ -3652,7 +3948,7 @@
         ctx.stroke();
       }
 
-      canvasMetrics.textContent = `선분 ${drawCount}/${segments.length} · 각도 ${angleDeg}°`;
+      canvasMetrics.textContent = tr(`선분 ${drawCount}/${segments.length} · 각도 ${angleDeg}°`, `Segments ${drawCount}/${segments.length} · angle ${angleDeg}°`);
     }
 
     return {
@@ -3746,7 +4042,7 @@
       const cntSlider = makeSlider({
         label: '동시 투하 진자 개수',
         min: 1, max: 30, step: 1, value: count,
-        format: v => `${v}개`,
+        format: v => tr(`${v}개`, `${v}`),
         onChange: v => { count = v; resetEnsemble(); }
       });
 
@@ -3874,7 +4170,7 @@
       // Divergence metric: 0% when perfectly synchronized, 100% when fully scattered
       const coherence = Math.hypot(sumCos, sumSin) / Math.max(1, pendulums.length);
       const divergence = (1 - coherence) * 100;
-      canvasMetrics.textContent = `경과 ${elapsed.toFixed(1)}s · 카오스 발산도 ${divergence.toFixed(0)}%`;
+      canvasMetrics.textContent = tr(`경과 ${elapsed.toFixed(1)}s · 카오스 발산도 ${divergence.toFixed(0)}%`, `Elapsed ${elapsed.toFixed(1)}s · divergence ${divergence.toFixed(0)}%`);
     }
 
     function onPointerDown(pos) {
@@ -4070,7 +4366,7 @@
       const nSlider = makeSlider({
         label: '정점(별) 개수',
         min: 18, max: 90, step: 4, value: nodeCount,
-        format: v => `${v}개`,
+        format: v => tr(`${v}개`, `${v}`),
         onChange: v => { nodeCount = v; spawnNodes(); }
       });
 
@@ -4159,8 +4455,8 @@
         ctx.fill();
       }
 
-      const extra = algo === 'kruskal' ? ` · 사이클 거부 ${rejectedCount}` : '';
-      canvasMetrics.textContent = `간선 ${mstEdges.length}/${Math.max(0, nodes.length - 1)} · 총 길이 ${totalCost.toFixed(0)}px${extra}`;
+      const extra = algo === 'kruskal' ? tr(` · 사이클 거부 ${rejectedCount}`, ` · cycles rejected ${rejectedCount}`) : '';
+      canvasMetrics.textContent = tr(`간선 ${mstEdges.length}/${Math.max(0, nodes.length - 1)} · 총 길이 ${totalCost.toFixed(0)}px`, `Edges ${mstEdges.length}/${Math.max(0, nodes.length - 1)} · total ${totalCost.toFixed(0)}px`) + extra;
     }
 
     function onPointerDown(pos) {
@@ -4310,10 +4606,50 @@
   const icEpigraph = document.querySelector('#immersive-caption .ic-epigraph');
   const immersiveCaption = document.getElementById('immersive-caption');
 
+  // Language switching — static markup, dynamic buttons, then the active work
+  const langButtons = document.querySelectorAll('.lang-switch [data-lang]');
+  function applyStaticText() {
+    document.documentElement.lang = lang;
+    document.title = lang === 'ko'
+      ? '알고리즘의 미학 — The Beauty of Algorithms'
+      : 'The Beauty of Algorithms — 알고리즘의 미학';
+    document.querySelectorAll('[data-i18n]').forEach(node => {
+      if (node.dataset.ko === undefined) node.dataset.ko = node.textContent.trim();
+      node.textContent = _t(node.dataset.ko);
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach(node => {
+      if (node.dataset.koTitle === undefined) node.dataset.koTitle = node.getAttribute('title');
+      node.setAttribute('title', _t(node.dataset.koTitle));
+    });
+    document.querySelectorAll('[data-i18n-aria]').forEach(node => {
+      if (node.dataset.koAria === undefined) node.dataset.koAria = node.getAttribute('aria-label');
+      node.setAttribute('aria-label', _t(node.dataset.koAria));
+    });
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      const meta = museum[btn.dataset.tab];
+      if (meta) btn.title = meta.principles.map(p => _t(PRINCIPLE_NAMES[p])).join(' · ') + ' — ' + meta.origin;
+    });
+    langButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    btnPlay.textContent = isPlaying ? _t('일시정지') : _t('재생');
+    btnTheme.textContent = document.documentElement.classList.contains('light') ? _t('다크 모드') : _t('라이트 모드');
+    btnTour.textContent = touring ? _t('■ 투어 정지') : _t('▶ 전시 투어');
+    btnSave.textContent = _t('↓ 작품 저장');
+    syncBloomUI();
+  }
+
+  function setLanguage(next) {
+    if (!LANGS.includes(next) || next === lang) return;
+    lang = next;
+    try { localStorage.setItem('boa-lang', lang); } catch (_) {}
+    applyStaticText();
+    setActiveTab(activeTab);
+  }
+  langButtons.forEach(b => b.addEventListener('click', () => setLanguage(b.dataset.lang)));
+
   const exhibitNumber = (name) => String(TAB_ORDER.indexOf(name) + 1).padStart(2, '0');
 
   function principleTag(p) {
-    return el('span', { class: 'p-tag', 'data-principle': p }, [el('span', { class: 'p-dot' }), PRINCIPLE_NAMES[p]]);
+    return el('span', { class: 'p-tag', 'data-principle': p }, [el('span', { class: 'p-dot' }), _t(PRINCIPLE_NAMES[p])]);
   }
 
   // Principle dots on every tab
@@ -4323,7 +4659,6 @@
     const dots = el('span', { class: 'tab-dots', 'aria-hidden': 'true' },
       meta.principles.map(p => el('span', { class: 'p-dot', 'data-principle': p })));
     btn.appendChild(dots);
-    btn.title = meta.principles.map(p => PRINCIPLE_NAMES[p]).join(' · ') + ' — ' + meta.origin;
   });
 
   // Principle filter (highlights works sharing a principle; tour follows it)
@@ -4374,21 +4709,21 @@
     beautyCard.style.setProperty('--pc', `var(--p-${meta.principles[0]})`);
     if (meta.epigraph) {
       beautyEpigraph.hidden = false;
-      beautyEpigraph.querySelector('blockquote').textContent = '“' + meta.epigraph.text + '”';
-      beautyEpigraph.querySelector('figcaption').textContent = '— ' + meta.epigraph.by;
+      beautyEpigraph.querySelector('blockquote').textContent = '“' + _t(meta.epigraph.text) + '”';
+      beautyEpigraph.querySelector('figcaption').textContent = '— ' + _t(meta.epigraph.by);
     } else {
       beautyEpigraph.hidden = true;
     }
-    ledgerSeed.textContent = meta.seed;
-    ledgerBloom.textContent = meta.bloom;
+    ledgerSeed.textContent = _t(meta.seed);
+    ledgerBloom.textContent = _t(meta.bloom);
 
-    icNumber.textContent = 'No. ' + exhibitNumber(name) + ' · ' + meta.principles.map(p => PRINCIPLE_NAMES[p]).join(' · ');
-    icTitle.textContent = mod.title;
+    icNumber.textContent = 'No. ' + exhibitNumber(name) + ' · ' + meta.principles.map(p => _t(PRINCIPLE_NAMES[p])).join(' · ');
+    icTitle.textContent = _t(mod.title);
     icOrigin.textContent = meta.origin;
     if (meta.epigraph) {
-      icEpigraph.replaceChildren('“' + meta.epigraph.text + '”', el('small', { text: '— ' + meta.epigraph.by }));
+      icEpigraph.replaceChildren('“' + _t(meta.epigraph.text) + '”', el('small', { text: '— ' + _t(meta.epigraph.by) }));
     } else {
-      icEpigraph.textContent = mod.subtitle;
+      icEpigraph.textContent = _t(mod.subtitle);
     }
   }
 
@@ -4416,12 +4751,12 @@
     applyPrincipleFilter();
 
     const mod = exhibits[name];
-    stageTitle.textContent = mod.title;
-    stageSubtitle.textContent = mod.subtitle;
-    canvasHint.textContent = mod.hint;
-    beautyDesc.textContent = mod.desc;
+    stageTitle.textContent = _t(mod.title);
+    stageSubtitle.textContent = _t(mod.subtitle);
+    canvasHint.textContent = _t(mod.hint);
+    beautyDesc.textContent = _t(mod.desc);
     beautyFormula.textContent = mod.formula;
-    beautyTip.textContent = mod.tip;
+    beautyTip.textContent = _t(mod.tip);
     updatePlacard(name);
 
     if (!initialized[name]) {
@@ -4439,6 +4774,8 @@
     try {
       const url = new URL(window.location.href);
       url.searchParams.set('tab', name);
+      if (lang === 'ko') url.searchParams.set('lang', 'ko');
+      else url.searchParams.delete('lang');
       history.replaceState(null, '', url);
     } catch (_) { /* file:// or sandboxed — ignore */ }
   }
@@ -4449,7 +4786,7 @@
 
   function setPlaying(v) {
     isPlaying = v;
-    btnPlay.textContent = isPlaying ? '일시정지' : '재생';
+    btnPlay.textContent = isPlaying ? _t('일시정지') : _t('재생');
   }
   btnPlay.addEventListener('click', () => setPlaying(!isPlaying));
 
@@ -4503,7 +4840,7 @@
     bloomCanvas.classList.toggle('is-off', !bloomActive());
     btnBloom.setAttribute('aria-pressed', String(bloomEnabled));
     btnBloom.disabled = lightTheme;
-    btnBloom.title = lightTheme ? '빛 번짐은 다크 테마에서만 표현됩니다' : '빛 번짐 효과 (B)';
+    btnBloom.title = lightTheme ? _t('빛 번짐은 다크 테마에서만 표현됩니다') : _t('빛 번짐 효과 (B)');
   }
 
   function renderBloom() {
@@ -4587,7 +4924,7 @@
     touring = on;
     tourElapsed = 0;
     btnTour.setAttribute('aria-pressed', String(on));
-    btnTour.textContent = on ? '■ 투어 정지' : '▶ 전시 투어';
+    btnTour.textContent = on ? _t('■ 투어 정지') : _t('▶ 전시 투어');
     tourProgress.classList.toggle('is-on', on);
     tourBar.style.width = '0%';
     if (on && !isPlaying) setPlaying(true);
@@ -4632,10 +4969,10 @@
     o.globalAlpha = 0.75;
     o.fillStyle = pal.text;
     o.font = '600 13px "Noto Serif KR", "Nanum Myeongjo", "AppleMyungjo", Georgia, serif';
-    o.fillText(`No. ${exhibitNumber(activeTab)}  ${exhibits[activeTab].title}`, W - 16, H - 30);
+    o.fillText(`No. ${exhibitNumber(activeTab)}  ${_t(exhibits[activeTab].title)}`, W - 16, H - 30);
     o.fillStyle = pal.muted;
     o.font = '11px -apple-system, "Segoe UI", "Noto Sans KR", sans-serif';
-    o.fillText(`${meta.origin}  ·  알고리즘의 미학 — The Beauty of Algorithms`, W - 16, H - 14);
+    o.fillText(`${meta.origin}  ·  ${tr('알고리즘의 미학 — The Beauty of Algorithms', 'The Beauty of Algorithms — 알고리즘의 미학')}`, W - 16, H - 14);
     o.restore();
 
     const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15);
@@ -4648,9 +4985,8 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-      const prev = '↓ 작품 저장';
-      btnSave.textContent = '✓ 저장됨';
-      setTimeout(() => { btnSave.textContent = prev; }, 1600);
+      btnSave.textContent = _t('✓ 저장됨');
+      setTimeout(() => { btnSave.textContent = _t('↓ 작품 저장'); }, 1600);
     }, 'image/png');
   }
   btnSave.addEventListener('click', saveArtwork);
@@ -4676,6 +5012,7 @@
       case 'b': case 'B': toggleBloom(); break;
       case 's': case 'S': saveArtwork(); break;
       case 'r': case 'R': btnReset.click(); break;
+      case 'l': case 'L': setLanguage(lang === 'en' ? 'ko' : 'en'); break;
       default: return;
     }
     e.preventDefault();
@@ -4713,7 +5050,7 @@
   if (btnTheme) {
     btnTheme.addEventListener('click', () => {
       const light = document.documentElement.classList.toggle('light');
-      btnTheme.textContent = light ? '다크 모드' : '라이트 모드';
+      btnTheme.textContent = light ? _t('다크 모드') : _t('라이트 모드');
       window.dispatchEvent(new Event('themechange'));
     });
   }
@@ -4722,7 +5059,7 @@
   const urlTab = new URLSearchParams(window.location.search).get('tab');
   resizeCanvas();
   resizeBloom();
-  syncBloomUI();
+  applyStaticText();
   setActiveTab(urlTab && exhibits[urlTab] ? urlTab : 'fourier', { boot: true });
   rafId = requestAnimationFrame(loop);
 })();

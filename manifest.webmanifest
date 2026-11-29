@@ -1,0 +1,14 @@
+{
+  "name": "The Beauty of Algorithms — 알고리즘의 미학",
+  "short_name": "Algorithms",
+  "description": "An interactive exhibition of twelve beautiful algorithms.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#070b14",
+  "theme_color": "#070b14",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
