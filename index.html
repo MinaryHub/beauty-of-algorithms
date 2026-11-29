@@ -1,0 +1,4053 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>알고리즘의 미학 — The Beauty of Algorithms</title>
+  <meta name="description" content="세상에서 가장 아름다운 12가지 알고리즘을 직접 만지고 조절하며 경험하는 인터랙티브 전시관 (푸리에 원궤적, 보이드, A*, 튜링 패턴, 정렬, 보로노이, 만델브로트, 생명 게임, WFC, L-시스템, 이중 진자, 최소 신장 트리)" />
+  <meta property="og:title" content="알고리즘의 미학 — The Beauty of Algorithms" />
+  <meta property="og:description" content="단순한 규칙이 만들어내는 조화, 창발, 기하학, 카오스, 그리고 질서를 경험하는 12대 알고리즘 인터랙티브 전시관" />
+  <style>
+    :root {
+      --background: #070b14;
+      --card: #0f1625;
+      --card-translucent: rgba(15, 22, 37, 0.85);
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --border: #1e293b;
+      --primary: #38bdf8;
+      --primary-foreground: #06121f;
+      --secondary: #162033;
+      --secondary-foreground: #e2e8f0;
+      --code-foreground: #7dd3fc;
+    }
+    html.light {
+      --background: #f1f5f9;
+      --card: #ffffff;
+      --card-translucent: rgba(255, 255, 255, 0.88);
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --border: #cbd5e1;
+      --primary: #0284c7;
+      --primary-foreground: #ffffff;
+      --secondary: #e2e8f0;
+      --secondary-foreground: #0f172a;
+      --code-foreground: #0369a1;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      background: var(--background);
+      color: var(--foreground);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    h1, h2, p { margin: 0; }
+    button { font-family: inherit; background: none; color: inherit; border: 0; }
+    canvas { display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
+    input[type="range"] { accent-color: var(--primary); }
+    .tab-strip::-webkit-scrollbar { height: 4px; }
+    .tab-strip::-webkit-scrollbar-thumb { background: var(--border); border-radius: 9999px; }
+    .kbd-pill { font-variant-numeric: tabular-nums; }
+
+    /* Self-contained utility styles */
+    .m-0 { margin: 0; }
+    .p-0 { padding: 0; }
+    .p-2\.5 { padding: 0.625rem; }
+    .p-4 { padding: 1rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+    .pb-1 { padding-bottom: 0.25rem; }
+    .pb-2 { padding-bottom: 0.5rem; }
+    .pb-3 { padding-bottom: 0.75rem; }
+    .pt-1 { padding-top: 0.25rem; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .max-w-7xl { max-width: 80rem; }
+    .max-w-md { max-width: 28rem; }
+    .min-w-0 { min-width: 0; }
+    .w-full { width: 100%; }
+    .w-4 { width: 1rem; }
+    .h-full { height: 100%; }
+    .h-4 { height: 1rem; }
+    .h-12 { height: 3rem; }
+    .h-\[380px\] { height: 380px; }
+
+    .relative { position: relative; }
+    .absolute { position: absolute; }
+    .top-3 { top: 0.75rem; }
+    .right-3 { right: 0.75rem; }
+    .bottom-3 { bottom: 0.75rem; }
+    .left-3 { left: 0.75rem; }
+    .pointer-events-none { pointer-events: none; }
+    .overflow-hidden { overflow: hidden; }
+    .overflow-x-auto { overflow-x: auto; }
+    .whitespace-nowrap { white-space: nowrap; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .flex { display: flex; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; }
+    .items-start { align-items: flex-start; }
+    .justify-between { justify-content: space-between; }
+    .shrink-0 { flex-shrink: 0; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-4 { gap: 1rem; }
+    .grid { display: grid; }
+    .grid-cols-1 { grid-template-columns: minmax(0, 1fr); }
+
+    .space-y-1 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.25rem; }
+    .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.375rem; }
+    .space-y-2\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.625rem; }
+    .space-y-3\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.875rem; }
+    .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
+
+    .rounded { border-radius: 0.25rem; }
+    .rounded-md { border-radius: 0.375rem; }
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .border { border-width: 1px; border-style: solid; }
+    .border-b { border-bottom-width: 1px; border-bottom-style: solid; }
+    .border-transparent { border-color: transparent; }
+    .border-\[var\(--border\)\] { border-color: var(--border); }
+
+    .bg-\[var\(--background\)\] { background-color: var(--background); }
+    .bg-\[var\(--card\)\] { background-color: var(--card); }
+    .bg-\[var\(--card\)\]\/85 { background-color: var(--card-translucent); }
+    .bg-\[var\(--primary\)\] { background-color: var(--primary); }
+    .bg-\[var\(--secondary\)\] { background-color: var(--secondary); }
+    .backdrop-blur-sm { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+
+    .text-\[var\(--foreground\)\] { color: var(--foreground); }
+    .text-\[var\(--muted-foreground\)\] { color: var(--muted-foreground); }
+    .text-\[var\(--primary-foreground\)\] { color: var(--primary-foreground); }
+    .text-\[var\(--secondary-foreground\)\] { color: var(--secondary-foreground); }
+    .text-\[var\(--code-foreground\)\] { color: var(--code-foreground); }
+    .accent-\[var\(--primary\)\] { accent-color: var(--primary); }
+
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .uppercase { text-transform: uppercase; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .tracking-wide { letter-spacing: 0.025em; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .leading-relaxed { line-height: 1.625; }
+
+    .cursor-pointer { cursor: pointer; }
+    .transition-colors { transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease; }
+    .transition-opacity { transition: opacity 150ms ease; }
+    .hover\:opacity-90:hover { opacity: 0.9; }
+    .hover\:bg-\[var\(--secondary\)\]:hover { background-color: var(--secondary); }
+
+    @media (min-width: 640px) {
+      .sm\:flex-row { flex-direction: row; }
+      .sm\:flex-wrap { flex-wrap: wrap; }
+      .sm\:items-end { align-items: flex-end; }
+      .sm\:overflow-visible { overflow: visible; }
+      .sm\:px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+      .sm\:py-6 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+      .sm\:h-\[480px\] { height: 480px; }
+      .sm\:text-2xl { font-size: 1.5rem; line-height: 2rem; }
+      .sm\:text-base { font-size: 1rem; line-height: 1.5rem; }
+      .sm\:text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    }
+    @media (min-width: 1024px) {
+      .lg\:grid-cols-\[1fr_340px\] { grid-template-columns: minmax(0, 1fr) 340px; }
+      .lg\:h-\[540px\] { height: 540px; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b border-[var(--border)]">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 text-xs text-[var(--muted-foreground)] tracking-wide uppercase">
+          <span>Interactive Exhibition</span>
+          <span>·</span>
+          <span>12 Masterpieces</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-semibold tracking-tight mt-0.5 text-[var(--foreground)]">
+          알고리즘의 미학
+        </h1>
+      </div>
+      <p class="text-xs sm:text-sm text-[var(--muted-foreground)] max-w-md">
+        단순한 규칙이 만들어내는 조화, 창발, 기하학, 카오스, 그리고 질서를 직접 만지고 조절하며 경험해 보세요.
+      </p>
+    </header>
+
+    <!-- Navigation Tabs (scrollable 1-row strip on mobile, tidy wrapping grid on desktop) -->
+    <nav class="tab-strip flex sm:flex-wrap items-center gap-1.5 overflow-x-auto sm:overflow-visible whitespace-nowrap pb-1" role="tablist" aria-label="알고리즘 전시관">
+      <button data-tab="fourier" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer">
+        01. 푸리에 원궤적
+      </button>
+      <button data-tab="boids" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer">
+        02. 보이드 군집
+      </button>
+      <button data-tab="astar" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer">
+        03. A* 탐색 파동
+      </button>
+      <button data-tab="turing" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer">
+        04. 튜링 반응-확산
+      </button>
+      <button data-tab="sorting" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer">
+        05. 정렬의 선율
+      </button>
+      <button data-tab="voronoi" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer">
+        06. 보로노이 & 로이드
+      </button>
+      <button data-tab="fractal" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer">
+        07. 만델브로트 & 줄리아
+      </button>
+      <button data-tab="life" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer">
+        08. 콘웨이 생명 게임
+      </button>
+      <button data-tab="wfc" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer">
+        09. 파동 함수 붕괴
+      </button>
+      <button data-tab="lsystem" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer">
+        10. L-시스템 프랙탈
+      </button>
+      <button data-tab="pendulum" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer">
+        11. 이중진자 나비효과
+      </button>
+      <button data-tab="mst" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer">
+        12. 최소 신장 트리
+      </button>
+    </nav>
+
+    <!-- Main Stage + Inspector -->
+    <main class="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 items-start">
+
+      <!-- Left: Interactive Canvas Stage -->
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden flex flex-col min-w-0">
+        <!-- Stage Top Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--border)]">
+          <div class="min-w-0">
+            <h2 id="stage-title" class="text-sm sm:text-base font-semibold text-[var(--foreground)] truncate"></h2>
+            <p id="stage-subtitle" class="text-xs text-[var(--muted-foreground)] truncate"></p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-theme" type="button" title="라이트/다크 테마 전환" class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition-opacity cursor-pointer">
+              라이트 모드
+            </button>
+            <button id="btn-play" type="button" class="px-3 py-1.5 rounded-md text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity cursor-pointer">
+              일시정지
+            </button>
+            <button id="btn-reset" type="button" class="px-3 py-1.5 rounded-md text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition-opacity cursor-pointer">
+              초기화
+            </button>
+          </div>
+        </div>
+
+        <!-- Canvas Wrapper -->
+        <div id="canvas-container" class="relative w-full h-[380px] sm:h-[480px] lg:h-[540px] overflow-hidden">
+          <canvas id="main-canvas" class="w-full h-full"></canvas>
+          <!-- Floating interaction hint -->
+          <div id="canvas-hint" class="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-md text-xs bg-[var(--card)]/85 text-[var(--muted-foreground)] border border-[var(--border)] backdrop-blur-sm"></div>
+          <!-- Live telemetry badge -->
+          <div id="canvas-metrics" class="pointer-events-none absolute top-3 right-3 px-2.5 py-1 rounded-md text-xs font-mono kbd-pill bg-[var(--card)]/85 text-[var(--foreground)] border border-[var(--border)] backdrop-blur-sm"></div>
+        </div>
+      </section>
+
+      <!-- Right: Controls & Aesthetic Explanation -->
+      <aside class="space-y-4 min-w-0">
+        <!-- Controls Card -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5">
+          <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">실시간 제어</span>
+            <span id="control-badge" class="text-xs font-mono text-[var(--muted-foreground)]"></span>
+          </div>
+          <div id="controls-panel" class="space-y-3.5 text-xs"></div>
+        </div>
+
+        <!-- Beauty Essay / Essence Card -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+          <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">왜 아름다운가?</div>
+          <p id="beauty-desc" class="text-xs sm:text-sm leading-relaxed text-[var(--foreground)]"></p>
+          <div id="beauty-formula" class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono text-xs text-[var(--code-foreground)] overflow-x-auto whitespace-nowrap"></div>
+          <div id="beauty-tip" class="text-xs text-[var(--muted-foreground)] leading-relaxed pt-1"></div>
+        </div>
+      </aside>
+
+    </main>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // Theme & Canvas Utilities
+  // =========================================================================
+  const canvas = document.getElementById('main-canvas');
+  const ctx = canvas.getContext('2d');
+  const container = document.getElementById('canvas-container');
+  const stageTitle = document.getElementById('stage-title');
+  const stageSubtitle = document.getElementById('stage-subtitle');
+  const canvasHint = document.getElementById('canvas-hint');
+  const canvasMetrics = document.getElementById('canvas-metrics');
+  const controlsPanel = document.getElementById('controls-panel');
+  const controlBadge = document.getElementById('control-badge');
+  const beautyDesc = document.getElementById('beauty-desc');
+  const beautyFormula = document.getElementById('beauty-formula');
+  const beautyTip = document.getElementById('beauty-tip');
+  const btnPlay = document.getElementById('btn-play');
+  const btnReset = document.getElementById('btn-reset');
+
+  let W = 640, H = 480, DPR = 1;
+  let isPlaying = true;
+  let activeTab = 'fourier';
+  let rafId = null;
+
+  function isLightTheme() {
+    if (document.documentElement.classList.contains('light')) return true;
+    if (document.documentElement.classList.contains('dark')) return false;
+    const bg = getComputedStyle(document.documentElement).getPropertyValue('--background').trim();
+    if (bg.startsWith('#')) {
+      const hex = bg.length === 4
+        ? bg.slice(1).split('').map(c => c + c).join('')
+        : bg.slice(1, 7);
+      const r = parseInt(hex.slice(0, 2), 16);
+      const g = parseInt(hex.slice(2, 4), 16);
+      const b = parseInt(hex.slice(4, 6), 16);
+      return (0.299 * r + 0.587 * g + 0.114 * b) > 140;
+    }
+    const rgb = bg.match(/\d+/g);
+    if (rgb && rgb.length >= 3) {
+      return (0.299 * +rgb[0] + 0.587 * +rgb[1] + 0.114 * +rgb[2]) > 140;
+    }
+    return false;
+  }
+
+  function getPalette() {
+    const light = isLightTheme();
+    const cs = getComputedStyle(document.documentElement);
+    const primary = cs.getPropertyValue('--primary').trim() || (light ? '#2563eb' : '#60a5fa');
+    const border = cs.getPropertyValue('--border').trim() || (light ? '#e2e8f0' : '#27272a');
+    return {
+      light,
+      primary,
+      border,
+      canvasBg: light ? '#f8fafc' : '#090d16',
+      gridLine: light ? 'rgba(15, 23, 42, 0.08)' : 'rgba(148, 163, 184, 0.10)',
+      subtleStroke: light ? 'rgba(15, 23, 42, 0.16)' : 'rgba(226, 232, 240, 0.18)',
+      text: light ? '#0f172a' : '#f1f5f9',
+      muted: light ? '#64748b' : '#94a3b8',
+      accent1: light ? '#0284c7' : '#38bdf8',
+      accent2: light ? '#e11d48' : '#fb7185',
+      accent3: light ? '#059669' : '#34d399',
+      accent4: light ? '#d97706' : '#fbbf24',
+      accent5: light ? '#7c3aed' : '#a78bfa',
+    };
+  }
+
+  function resizeCanvas() {
+    const rect = container.getBoundingClientRect();
+    W = Math.max(280, Math.floor(rect.width));
+    H = Math.max(260, Math.floor(rect.height));
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const mod = exhibits[activeTab];
+    if (mod && mod.onResize) mod.onResize();
+    if (mod && mod.render) mod.render();
+  }
+
+  function getCanvasPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top
+    };
+  }
+
+  // =========================================================================
+  // UI Helper Builders
+  // =========================================================================
+  function el(tag, attrs = {}, children = []) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') node.className = v;
+      else if (k === 'text') node.textContent = v;
+      else if (k.startsWith('on')) node.addEventListener(k.slice(2).toLowerCase(), v);
+      else node.setAttribute(k, v);
+    }
+    for (const c of children) {
+      if (typeof c === 'string') node.appendChild(document.createTextNode(c));
+      else if (c) node.appendChild(c);
+    }
+    return node;
+  }
+
+  function makeSlider({ label, min, max, step, value, format = v => v, onChange }) {
+    const valSpan = el('span', { class: 'font-mono kbd-pill text-[var(--foreground)]', text: format(value) });
+    const input = el('input', {
+      type: 'range',
+      min: String(min),
+      max: String(max),
+      step: String(step),
+      value: String(value),
+      class: 'w-full cursor-pointer'
+    });
+    input.addEventListener('input', () => {
+      const v = parseFloat(input.value);
+      valSpan.textContent = format(v);
+      onChange(v);
+    });
+    const wrap = el('div', { class: 'space-y-1' }, [
+      el('div', { class: 'flex items-center justify-between gap-2' }, [
+        el('label', { class: 'text-[var(--muted-foreground)]', text: label }),
+        valSpan
+      ]),
+      input
+    ]);
+    wrap._set = (v) => { input.value = String(v); valSpan.textContent = format(v); };
+    wrap._setMax = (m) => { input.max = String(m); };
+    return wrap;
+  }
+
+  function makeToggle({ label, checked, onChange }) {
+    const input = el('input', {
+      type: 'checkbox',
+      class: 'w-4 h-4 accent-[var(--primary)] cursor-pointer rounded'
+    });
+    input.checked = checked;
+    input.addEventListener('change', () => onChange(input.checked));
+    const wrap = el('label', { class: 'flex items-center justify-between gap-2 cursor-pointer py-0.5' }, [
+      el('span', { class: 'text-[var(--foreground)]', text: label }),
+      input
+    ]);
+    wrap._set = (v) => { input.checked = v; };
+    return wrap;
+  }
+
+  function makeButtonGroup({ label, options, value, onChange }) {
+    const btns = [];
+    let current = value;
+    const updateStyles = () => {
+      btns.forEach(({ btn, val }) => {
+        if (val === current) {
+          btn.className = 'px-2.5 py-1.5 rounded-md text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] transition-colors cursor-pointer';
+        } else {
+          btn.className = 'px-2.5 py-1.5 rounded-md text-xs font-medium bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] hover:bg-[var(--secondary)] transition-colors cursor-pointer';
+        }
+      });
+    };
+    const grid = el('div', { class: 'flex flex-wrap gap-1.5' });
+    options.forEach(opt => {
+      const btn = el('button', { type: 'button', text: opt.label });
+      btn.addEventListener('click', () => {
+        current = opt.value;
+        updateStyles();
+        onChange(current);
+      });
+      btns.push({ btn, val: opt.value });
+      grid.appendChild(btn);
+    });
+    updateStyles();
+    const wrap = el('div', { class: 'space-y-1.5' }, [
+      el('div', { class: 'text-[var(--muted-foreground)]', text: label }),
+      grid
+    ]);
+    wrap._set = (v) => { current = v; updateStyles(); };
+    return wrap;
+  }
+
+  // =========================================================================
+  // EXHIBIT 1: FOURIER EPICYCLES (DFT)
+  // =========================================================================
+  const fourierExhibit = (() => {
+    const N = 160;
+    let preset = 'heart';
+    let targetPts = [];
+    let coeffs = []; // { freq, re, im, amp, phase }
+    let harmonics = 28;
+    let speed = 1.0;
+    let showCircles = true;
+    let showTarget = true;
+    let t = 0;
+    let trail = [];
+    let isDrawing = false;
+    let rawDraw = [];
+    let harmonicsSlider = null;
+    let spectrumCanvas = null;
+
+    function generatePreset(name) {
+      const pts = [];
+      const scale = Math.min(W, H) * 0.34;
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2;
+        let x = 0, y = 0;
+        if (name === 'heart') {
+          x = 16 * Math.pow(Math.sin(a), 3);
+          y = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a));
+          x *= scale / 18;
+          y *= scale / 18;
+        } else if (name === 'trefoil') {
+          x = (Math.sin(a) + 2 * Math.sin(2 * a)) * (scale / 3.2);
+          y = (Math.cos(a) - 2 * Math.cos(2 * a)) * (scale / 3.2);
+        } else if (name === 'star') {
+          const verts = [];
+          for (let k = 0; k < 10; k++) {
+            const ang = (k / 10) * Math.PI * 2 - Math.PI / 2;
+            const r = k % 2 === 0 ? scale : scale * 0.42;
+            verts.push({ x: Math.cos(ang) * r, y: Math.sin(ang) * r });
+          }
+          const seg = (i / N) * 10;
+          const idx = Math.floor(seg) % 10;
+          const frac = seg - Math.floor(seg);
+          const p0 = verts[idx], p1 = verts[(idx + 1) % 10];
+          x = p0.x + (p1.x - p0.x) * frac;
+          y = p0.y + (p1.y - p0.y) * frac;
+        } else if (name === 'infinity') {
+          const denom = 1 + Math.sin(a) * Math.sin(a);
+          x = (Math.cos(a) / denom) * scale * 1.15;
+          y = (Math.sin(a) * Math.cos(a) / denom) * scale * 1.15;
+        } else if (name === 'butterfly') {
+          const r = Math.exp(Math.cos(a)) - 2 * Math.cos(4 * a) + Math.pow(Math.sin(a / 12), 5);
+          x = Math.sin(a) * r * (scale / 3.4);
+          y = -Math.cos(a) * r * (scale / 3.4);
+        }
+        pts.push({ x, y });
+      }
+      return pts;
+    }
+
+    function resamplePath(raw, count) {
+      if (raw.length < 3) return generatePreset('heart');
+      const closed = [...raw, raw[0]];
+      const dists = [0];
+      let total = 0;
+      for (let i = 1; i < closed.length; i++) {
+        const dx = closed[i].x - closed[i - 1].x;
+        const dy = closed[i].y - closed[i - 1].y;
+        total += Math.hypot(dx, dy);
+        dists.push(total);
+      }
+      if (total < 10) return generatePreset('heart');
+      const res = [];
+      let segIdx = 0;
+      for (let i = 0; i < count; i++) {
+        const targetD = (i / count) * total;
+        while (segIdx < dists.length - 2 && dists[segIdx + 1] < targetD) segIdx++;
+        const segLen = dists[segIdx + 1] - dists[segIdx] || 1;
+        const f = (targetD - dists[segIdx]) / segLen;
+        res.push({
+          x: closed[segIdx].x + (closed[segIdx + 1].x - closed[segIdx].x) * f,
+          y: closed[segIdx].y + (closed[segIdx + 1].y - closed[segIdx].y) * f
+        });
+      }
+      return res;
+    }
+
+    function computeDFT(pts) {
+      const M = pts.length;
+      const out = [];
+      for (let k = 0; k < M; k++) {
+        let re = 0, im = 0;
+        const freq = k <= M / 2 ? k : k - M;
+        for (let n = 0; n < M; n++) {
+          const phi = (-2 * Math.PI * freq * n) / M;
+          const c = Math.cos(phi), s = Math.sin(phi);
+          re += pts[n].x * c - pts[n].y * s;
+          im += pts[n].x * s + pts[n].y * c;
+        }
+        re /= M;
+        im /= M;
+        out.push({
+          freq,
+          re,
+          im,
+          amp: Math.hypot(re, im),
+          phase: Math.atan2(im, re)
+        });
+      }
+      out.sort((a, b) => b.amp - a.amp);
+      return out;
+    }
+
+    function loadPoints(pts) {
+      targetPts = pts;
+      coeffs = computeDFT(pts);
+      t = 0;
+      trail = [];
+      drawSpectrum();
+    }
+
+    function drawSpectrum() {
+      if (!spectrumCanvas || coeffs.length === 0) return;
+      const sctx = spectrumCanvas.getContext('2d');
+      const sw = spectrumCanvas.width;
+      const sh = spectrumCanvas.height;
+      const pal = getPalette();
+      sctx.clearRect(0, 0, sw, sh);
+      const count = Math.min(48, coeffs.length);
+      const maxAmp = coeffs[0].amp || 1;
+      const bw = sw / count;
+      for (let i = 0; i < count; i++) {
+        const active = i < harmonics;
+        const h = Math.max(2, (coeffs[i].amp / maxAmp) * (sh - 6));
+        sctx.fillStyle = active ? pal.accent1 : pal.subtleStroke;
+        sctx.fillRect(i * bw + 1, sh - h, Math.max(1, bw - 2), h);
+      }
+    }
+
+    function init() {
+      loadPoints(generatePreset(preset));
+    }
+
+    function buildControls() {
+      controlsPanel.innerHTML = '';
+      controlBadge.textContent = 'DFT · O(N²)';
+
+      const presetGrp = makeButtonGroup({
+        label: '곡선 프리셋 (또는 캔버스에 직접 그리기)',
+        options: [
+          { label: '하트', value: 'heart' },
+          { label: '별', value: 'star' },
+          { label: '매듭', value: 'trefoil' },
+          { label: '무한대 ∞', value: 'infinity' },
+          { label: '나비', value: 'butterfly' },
+        ],
+        value: preset,
+        onChange: (v) => {
+          preset = v;
+          loadPoints(generatePreset(preset));
+        }
+      });
+
+      harmonicsSlider = makeSlider({
+        label: '사용할 회전 원 개수 (K)',
+        min: 1, max: N, step: 1, value: harmonics,
+        format: v => `${v}개`,
+        onChange: (v) => {
+          harmonics = v;
+          trail = [];
+          drawSpectrum();
+        }
+      });
+
+      const speedSlider = makeSlider({
+        label: '회전 속도',
+        min: 0.2, max: 3.0, step: 0.1, value: speed,
+        format: v => `${v.toFixed(1)}×`,
+        onChange: (v) => { speed = v; }
+      });
+
+      const circlesToggle = makeToggle({
+        label: '원 궤도 및 벡터 팔 표시',
+        checked: showCircles,
+        onChange: (v) => { showCircles = v; }
+      });
+
+      const targetToggle = makeToggle({
+        label: '원본 실루엣 가이드 표시',
+        checked: showTarget,
+        onChange: (v) => { showTarget = v; }
+      });
+
+      spectrumCanvas = el('canvas', { width: '280', height: '48', class: 'w-full h-12 rounded bg-[var(--background)] border border-[var(--border)]' });
+      const specWrap = el('div', { class: 'space-y-1' }, [
+        el('div', { class: 'flex justify-between text-[var(--muted-foreground)]' }, [
+          el('span', { text: '상위 주파수 진폭 스펙트럼' }),
+          el('span', { class: 'font-mono', text: 'Amp ↓' })
+        ]),
+        spectrumCanvas
+      ]);
+
+      controlsPanel.append(presetGrp, harmonicsSlider, speedSlider, circlesToggle, targetToggle, specWrap);
+      drawSpectrum();
+    }
+
+    function update() {
+      if (isDrawing) return;
+      const dt = (Math.PI * 2 / N) * 0.45 * speed;
+      t += dt;
+      if (t >= Math.PI * 2) {
+        t -= Math.PI * 2;
+      }
+    }
+
+    function render() {
+      const pal = getPalette();
+      ctx.fillStyle = pal.canvasBg;
+      ctx.fillRect(0, 0, W, H);
+
+      const cx = W / 2, cy = H / 2;
+
+      // Subtle axes
+      ctx.strokeStyle = pal.gridLine;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, cy); ctx.lineTo(W, cy);
+      ctx.moveTo(cx, 0); ctx.lineTo(cx, H);
+      ctx.stroke();
+
+      if (isDrawing) {
+        ctx.strokeStyle = pal.accent1;
+        ctx.lineWidth = 2.5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        rawDraw.forEach((p, idx) => {
+          if (idx === 0) ctx.moveTo(cx + p.x, cy + p.y);
+          else ctx.lineTo(cx + p.x, cy + p.y);
+        });
+        ctx.stroke();
+        canvasMetrics.textContent = `그리는 중... (${rawDraw.length} pts)`;
+        return;
+      }
+
+      // Faint target silhouette
+      if (showTarget && targetPts.length > 1) {
+        ctx.strokeStyle = pal.subtleStroke;
+        ctx.lineWidth = 1.25;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        targetPts.forEach((p, idx) => {
+          if (idx === 0) ctx.moveTo(cx + p.x, cy + p.y);
+          else ctx.lineTo(cx + p.x, cy + p.y);
+        });
+        ctx.closePath();
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Compute epicycle chain
+      let x = cx, y = cy;
+      const count = Math.min(harmonics, coeffs.length);
+      for (let i = 0; i < count; i++) {
+        const c = coeffs[i];
+        const prevX = x, prevY = y;
+        const angle = c.freq * t + c.phase;
+        x += c.amp * Math.cos(angle);
+        y += c.amp * Math.sin(angle);
+
+        if (showCircles && c.amp > 1.2) {
+          ctx.strokeStyle = pal.light ? 'rgba(2, 132, 199, 0.22)' : 'rgba(56, 189, 248, 0.20)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(prevX, prevY, c.amp, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = pal.light ? 'rgba(15, 23, 42, 0.35)' : 'rgba(226, 232, 240, 0.45)';
+          ctx.lineWidth = i < 3 ? 1.5 : 1;
+          ctx.beginPath();
+          ctx.moveTo(prevX, prevY);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+        }
+      }
+
+      if (isPlaying) {
+        trail.push({ x, y });
+        const maxTrail = Math.floor(N * 2.1 / Math.max(0.4, speed * 0.5));
+        if (trail.length > Math.min(600, Math.max(220, maxTrail))) {
+          trail.shift();
+        }
+      }
+
+      // Glowing harmonic trail
+      if (trail.length > 1) {
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (let i = 1; i < trail.length; i++) {
+          const frac = i / trail.length;
+          const hue = (195 + frac * 140) % 360;
+          ctx.strokeStyle = pal.light
+            ? `hsla(${hue}, 82%, 42%, ${0.15 + frac * 0.85})`
+            : `hsla(${hue}, 92%, 65%, ${0.12 + frac * 0.88})`;
+          ctx.lineWidth = 1.5 + frac * 2.2;
+          ctx.beginPath();
+          ctx.moveTo(trail[i - 1].x, trail[i - 1].y);
+          ctx.lineTo(trail[i].x, trail[i].y);
+          ctx.stroke();
+        }
+      }
+
+      // Pen tip glow
+      ctx.fillStyle = pal.accent2;
+      ctx.beginPath();
+      ctx.arc(x, y, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      const totalEnergy = coeffs.reduce((s, c) => s + c.amp * c.amp, 0) || 1;
+      const usedEnergy = coeffs.slice(0, count).reduce((s, c) => s + c.amp * c.amp, 0);
+      const accuracy = Math.min(100, (usedEnergy / totalEnergy) * 100);
+      canvasMetrics.textContent = `원 ${count}/${coeffs.length} · 에너지 보존 ${accuracy.toFixed(1)}%`;
+    }
+
+    function onPointerDown(pos) {
+      isDrawing = true;
+      rawDraw = [{ x: pos.x - W / 2, y: pos.y - H / 2 }];
+    }
+    function onPointerMove(pos) {
+      if (!isDrawing) return;
+      const p = { x: pos.x - W / 2, y: pos.y - H / 2 };
+      const last = rawDraw[rawDraw.length - 1];
+      if (!last || Math.hypot(p.x - last.x, p.y - last.y) > 4) {
+        rawDraw.push(p);
+      }
+    }
+    function onPointerUp() {
+      if (!isDrawing) return;
+      isDrawing = false;
+      if (rawDraw.length > 8) {
+        loadPoints(resamplePath(rawDraw, N));
+      }
+    }
+
+    return {
+      title: '푸리에 변환과 원궤적 (Fourier Epicycles)',
+      subtitle: '모든 닫힌 곡선은 서로 다른 속도로 도는 원들의 합주입니다',
+      hint: '캔버스에 마우스나 손가락으로 원하는 도형을 직접 그려보세요!',
+      desc: '장 바티스트 조제프 푸리에는 아무리 복잡해 보이는 곡선이나 파동도 단순한 사인·코사인(회전하는 원)의 합으로 완벽히 분해할 수 있음을 밝혔습니다. 단 5~10개의 원만으로도 도형의 본질적인 윤곽이 드러나는 모습은 수학이 가진 압축의 미학을 보여줍니다.',
+      formula: 'X[k] = (1/N) · Σ z[n] · e^(−i·2π·k·n / N)',
+      tip: '팁: "회전 원 개수(K)" 슬라이더를 3개에서 60개까지 천천히 올려보세요. 적은 원들이 전체 형태를 잡고, 작은 원들이 디테일을 조각합니다.',
+      init, buildControls, update, render,
+      onThemeChange: drawSpectrum,
+      onResize: () => { if (!rawDraw.length) loadPoints(generatePreset(preset)); },
+      reset: () => { rawDraw = []; loadPoints(generatePreset(preset)); },
+      onPointerDown, onPointerMove, onPointerUp
+    };
+  })();
+
+  // =========================================================================
+  // EXHIBIT 2: CRAIG REYNOLDS' BOIDS
+  // =========================================================================
+  const boidsExhibit = (() => {
+    const COUNT = 150;
+    let boids = [];
+    let wSep = 1.6, wAli = 1.2, wCoh = 1.0, radius = 58;
+    let inspectIdx = 0;
+    let showInspector = true;
+    let cursorMode = 'repel'; // 'repel' | 'attract'
+    let pointer = { active: false, x: 0, y: 0 };
+    let sliders = {};
+
+    function spawnBoids() {
+      boids = [];
+      for (let i = 0; i < COUNT; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 2.0 + Math.random() * 1.4;
+        boids.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          trail: [],
+          sep: { x: 0, y: 0 },
+          ali: { x: 0, y: 0 },
+          coh: { x: 0, y: 0 }
+        });
+      }
+      inspectIdx = 0;
+    }
+
+    function applyPreset(name) {
+      if (name === 'flock') { wSep = 1.6; wAli = 1.2; wCoh = 1.0; radius = 58; }
+      else if (name === 'vortex') { wSep = 1.2; wAli = 1.9; wCoh = 1.6; radius = 78; }
+      else if (name === 'chaos') { wSep = 2.4; wAli = 0.2; wCoh = 0.3; radius = 40; }
+      else if (name === 'school') { wSep = 1.5; wAli = 2.4; wCoh = 0.8; radius = 70; }
+      if (sliders.sep) sliders.sep._set(wSep);
+      if (sliders.ali) sliders.ali._set(wAli);
+      if (sliders.coh) sliders.coh._set(wCoh);
+      if (sliders.rad) sliders.rad._set(radius);
+    }
+
+    function buildControls() {
+      controlsPanel.innerHTML = '';
+      controlBadge.textContent = '3 Local Rules';
+
+      const presetGrp = makeButtonGroup({
+        label: '군집 성향 프리셋',
+        options: [
+          { label: '자연 군집', value: 'flock' },
+          { label: '정렬 비행', value: 'school' },
+          { label: '강한 응집', value: 'vortex' },
+          { label: '분산 혼돈', value: 'chaos' },
+        ],
+        value: 'flock',
+        onChange: applyPreset
+      });
+
+      sliders.sep = makeSlider({
+        label: '분리 (Separation — 충돌 회피)',
+        min: 0, max: 3.0, step: 0.1, value: wSep,
+        format: v => v.toFixed(1),
+        onChange: v => { wSep = v; }
+      });
+      sliders.ali = makeSlider({
+        label: '정렬 (Alignment — 방향 맞춤)',
+        min: 0, max: 3.0, step: 0.1, value: wAli,
+        format: v => v.toFixed(1),
+        onChange: v => { wAli = v; }
+      });
+      sliders.coh = makeSlider({
+        label: '응집 (Cohesion — 중심으로 모임)',
+        min: 0, max: 3.0, step: 0.1, value: wCoh,
+        format: v => v.toFixed(1),
+        onChange: v => { wCoh = v; }
+      });
+      sliders.rad = makeSlider({
+        label: '시야 반경 (Perception)',
+        min: 24, max: 110, step: 2, value: radius,
+        format: v => `${v}px`,
+        onChange: v => { radius = v; }
+      });
+
+      const modeGrp = makeButtonGroup({
+        label: '커서 상호작용',
+        options: [
+          { label: '포식자 (밀어내기)', value: 'repel' },
+          { label: '먹이 (끌어당기기)', value: 'attract' },
+        ],
+        value: cursorMode,
+        onChange: v => { cursorMode = v; }
+      });
+
+      const inspectToggle = makeToggle({
+        label: '개체 시야 & 3가지 힘 벡터 보기',
+        checked: showInspector,
+        onChange: v => { showInspector = v; }
+      });
+
+      controlsPanel.append(presetGrp, sliders.sep, sliders.ali, sliders.coh, sliders.rad, modeGrp, inspectToggle);
+    }
+
+    function update() {
+      const maxSpeed = 3.6;
+      const minSpeed = 1.6;
+      const r2 = radius * radius;
+      const sepR2 = (radius * 0.44) * (radius * 0.44);
+
+      for (let i = 0; i < boids.length; i++) {
+        const b = boids[i];
+        let sepX = 0, sepY = 0, sepN = 0;
+        let aliX = 0, aliY = 0, aliN = 0;
+        let cohX = 0, cohY = 0, cohN = 0;
+
+        for (let j = 0; j < boids.length; j++) {
+          if (i === j) continue;
+          const o = boids[j];
+          let dx = o.x - b.x;
+          let dy = o.y - b.y;
+          // Toroidal shortest delta
+          if (dx > W * 0.5) dx -= W;
+          else if (dx < -W * 0.5) dx += W;
+          if (dy > H * 0.5) dy -= H;
+          else if (dy < -H * 0.5) dy += H;
+
+          const d2 = dx * dx + dy * dy;
+          if (d2 < r2 && d2 > 0.001) {
+            aliX += o.vx; aliY += o.vy; aliN++;
+            cohX += dx; cohY += dy; cohN++;
+            if (d2 < sepR2) {
+              const inv = 1 / Math.sqrt(d2);
+              sepX -= dx * inv * inv;
+              sepY -= dy * inv * inv;
+              sepN++;
+            }
+          }
+        }
+
+        let ax = 0, ay = 0;
+        b.sep.x = 0; b.sep.y = 0;
+        b.ali.x = 0; b.ali.y = 0;
+        b.coh.x = 0; b.coh.y = 0;
+
+        if (sepN > 0) {
+          b.sep.x = sepX * 1.4;
+          b.sep.y = sepY * 1.4;
+          ax += b.sep.x * wSep * 0.14;
+          ay += b.sep.y * wSep * 0.14;
+        }
+        if (aliN > 0) {
+          b.ali.x = (aliX / aliN - b.vx);
+          b.ali.y = (aliY / aliN - b.vy);
+          ax += b.ali.x * wAli * 0.055;
+          ay += b.ali.y * wAli * 0.055;
+        }
+        if (cohN > 0) {
+          b.coh.x = (cohX / cohN) * 0.04;
+          b.coh.y = (cohY / cohN) * 0.04;
+          ax += b.coh.x * wCoh * 0.09;
+          ay += b.coh.y * wCoh * 0.09;
+        }
+
+        if (pointer.active) {
+          const dx = pointer.x - b.x;
+          const dy = pointer.y - b.y;
+          const d = Math.hypot(dx, dy);
+          if (d < 150 && d > 1) {
+            const f = (1 - d / 150) * 0.42;
+            const sign = cursorMode === 'attract' ? 1 : -1.5;
+            ax += (dx / d) * f * sign;
+            ay += (dy / d) * f * sign;
+          }
+        }
+
+        b.vx += ax;
+        b.vy += ay;
+        const spd = Math.hypot(b.vx, b.vy) || 1;
+        if (spd > maxSpeed) { b.vx = (b.vx / spd) * maxSpeed; b.vy = (b.vy / spd) * maxSpeed; }
+        else if (spd < minSpeed) { b.vx = (b.vx / spd) * minSpeed; b.vy = (b.vy / spd) * minSpeed; }
+      }
+
+      for (let i = 0; i < boids.length; i++) {
+        const b = boids[i];
+        const prevX = b.x, prevY = b.y;
+        b.x = (b.x + b.vx + W) % W;
+        b.y = (b.y + b.vy + H) % H;
+        if (Math.hypot(b.x - prevX, b.y - prevY) > 40) {
+          b.trail = [];
+        } else {
+          b.trail.push({ x: b.x, y: b.y });
+          if (b.trail.length > 10) b.trail.shift();
+        }
+      }
+    }
+
+    function drawArrow(x1, y1, dx, dy, color) {
+      const len = Math.hypot(dx, dy);
+      if (len < 3) return;
+      const clamped = Math.min(54, len);
+      const nx = dx / len, ny = dy / len;
+      const x2 = x1 + nx * clamped, y2 = y1 + ny * clamped;
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      const head = 6;
+      const ang = Math.atan2(ny, nx);
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - head * Math.cos(ang - 0.5), y2 - head * Math.sin(ang - 0.5));
+      ctx.lineTo(x2 - head * Math.cos(ang + 0.5), y2 - head * Math.sin(ang + 0.5));
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function render() {
+      const pal = getPalette();
+      ctx.fillStyle = pal.canvasBg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Compute alignment order parameter (polarization)
+      let sumVx = 0, sumVy = 0;
+      for (const b of boids) {
+        const s = Math.hypot(b.vx, b.vy) || 1;
+        sumVx += b.vx / s;
+        sumVy += b.vy / s;
+      }
+      const orderParam = Math.hypot(sumVx, sumVy) / (boids.length || 1);
+
+      // Inspector spotlight
+      const focus = showInspector ? boids[inspectIdx] : null;
+      if (focus) {
+        ctx.strokeStyle = pal.light ? 'rgba(2, 132, 199, 0.35)' : 'rgba(56, 189, 248, 0.32)';
+        ctx.fillStyle = pal.light ? 'rgba(2, 132, 199, 0.06)' : 'rgba(56, 189, 248, 0.06)';
+        ctx.lineWidth = 1.25;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(focus.x, focus.y, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Pointer aura
+      if (pointer.active) {
+        const col = cursorMode === 'attract' ? pal.accent3 : pal.accent2;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(pointer.x, pointer.y, 22, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Draw boids & trails
+      for (let i = 0; i < boids.length; i++) {
+        const b = boids[i];
+        const ang = Math.atan2(b.vy, b.vx);
+        const hue = ((ang / (Math.PI * 2)) * 360 + 360) % 360;
+        const isFocus = showInspector && i === inspectIdx;
+        const isNeighbor = focus && !isFocus && Math.hypot(b.x - focus.x, b.y - focus.y) < radius;
+
+        // Motion trail
+        if (b.trail.length > 1) {
+          ctx.strokeStyle = pal.light
+            ? `hsla(${hue}, 72%, 44%, 0.25)`
+            : `hsla(${hue}, 88%, 65%, 0.28)`;
+          ctx.lineWidth = isFocus ? 2.2 : 1.3;
+          ctx.beginPath();
+          b.trail.forEach((p, idx) => {
+            if (idx === 0) ctx.moveTo(p.x, p.y);
+            else ctx.lineTo(p.x, p.y);
+          });
+          ctx.stroke();
+        }
+
+        // Boid chevron
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(ang);
+        const sz = isFocus ? 8.5 : 5.6;
+        ctx.fillStyle = isFocus
+          ? pal.accent4
+          : isNeighbor
+            ? pal.accent1
+            : pal.light
+              ? `hsl(${hue}, 78%, 42%)`
+              : `hsl(${hue}, 90%, 68%)`;
+        ctx.beginPath();
+        ctx.moveTo(sz, 0);
+        ctx.lineTo(-sz * 0.75, sz * 0.55);
+        ctx.lineTo(-sz * 0.4, 0);
+        ctx.lineTo(-sz * 0.75, -sz * 0.55);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Draw 3 force vectors on focus boid
+      if (focus) {
+        drawArrow(focus.x, focus.y, focus.sep.x * wSep * 22, focus.sep.y * wSep * 22, pal.accent2);
+        drawArrow(focus.x, focus.y, focus.ali.x * wAli * 18, focus.ali.y * wAli * 18, pal.accent1);
+        drawArrow(focus.x, focus.y, focus.coh.x * wCoh * 26, focus.coh.y * wCoh * 26, pal.accent3);
+      }
+
+      canvasMetrics.textContent = `개체 ${boids.length} · 군집 정렬도 ${(orderParam * 100).toFixed(0)}%`;
+    }
+
+    return {
+      title: '보이드 군집 알고리즘 (Craig Reynolds’ Boids)',
+      subtitle: '리더 없이 단 3개의 국소 규칙만으로 창발하는 생명의 춤',
+      hint: '캔버스를 누르고 움직여 군집을 유인하거나 흩어보세요 (색상 화살표: 빨강=분리, 파랑=정렬, 초록=응집)',
+      desc: '새 떼나 물고기 떼에는 지휘자가 없습니다. 1986년 크레이그 레이놀즈는 각 개체가 오직 가까운 이웃만 보고 "부딪히지 말고(분리), 같은 방향으로(정렬), 무리의 중심으로(응집)" 움직이기만 해도, 거시적으로 살아 숨 쉬는 거대한 지성(창발, Emergence)이 탄생함을 증명했습니다.',
+      formula: 'a = w₁·Separation + w₂·Alignment + w₃·Cohesion',
+      tip: '팁: 정렬(Alignment)을 0으로 내리면 웅성거리는 벌떼가 되고, 응집(Cohesion)을 0으로 내리면 흩어지는 입자가 됩니다.',
+      init: spawnBoids,
+      buildControls, update, render,
+      onResize: () => {},
+      reset: spawnBoids,
+      onPointerDown: (pos) => { pointer = { active: true, x: pos.x, y: pos.y }; },
+      onPointerMove: (pos) => { if (pointer.active) { pointer.x = pos.x; pointer.y = pos.y; } },
+      onPointerUp: () => { pointer.active = false; }
+    };
+  })();
+
+  // =========================================================================
+  // EXHIBIT 3: A* PATHFINDING WAVEFRONT
+  // =========================================================================
+  const astarExhibit = (() => {
+    const COLS = 41, ROWS = 25;
+    let grid = []; // 0 = empty, 1 = wall
+    let start = { c: 3, r: 12 };
+    let goal = { c: 37, r: 12 };
+    let weight = 1.0; // 0 = Dijkstra, 1 = A*, 2.5 = Greedy
+    let speed = 8; // steps per frame
+    let mapType = 'trap';
+
+    // Search state
+    let openSet = [];
+    let inOpen = [];
+    let closed = [];
+    let gScore = [];
+    let fScore = [];
+    let parent = [];
+    let path = [];
+    let maxG = 1;
+    let visitedCount = 0;
+    let status = 'searching'; // 'searching' | 'found' | 'none'
+
+    // Pointer interaction
+    let dragMode = null; // 'start' | 'goal' | 'draw' | 'erase'
+
+    function idx(c, r) { return r * COLS + c; }
+
+    function heuristic(c1, r1, c2, r2) {
+      // Octile distance (admissible for 8-way grid)
+      const dx = Math.abs(c1 - c2), dy = Math.abs(r1 - r2);
+      return (dx + dy) + (Math.SQRT2 - 2) * Math.min(dx, dy);
+    }
+
+    function resetSearch() {
+      const total = COLS * ROWS;
+      openSet = [];
+      inOpen = new Uint8Array(total);
+      closed = new Uint8Array(total);
+      gScore = new Float32Array(total).fill(Infinity);
+      fScore = new Float32Array(total).fill(Infinity);
+      parent = new Int32Array(total).fill(-1);
+      path = [];
+      maxG = 1;
+      visitedCount = 0;
+      status = 'searching';
+
+      const sIdx = idx(start.c, start.r);
+      gScore[sIdx] = 0;
+      fScore[sIdx] = weight * heuristic(start.c, start.r, goal.c, goal.r);
+      openSet.push(sIdx);
+      inOpen[sIdx] = 1;
+    }
+
+    function generateMap(type) {
+      mapType = type;
+      grid = new Uint8Array(COLS * ROWS);
+      start = { c: 3, r: Math.floor(ROWS / 2) };
+      goal = { c: COLS - 4, r: Math.floor(ROWS / 2) };
+
+      if (type === 'trap') {
+        // Concave U-shaped trap — highlights Dijkstra vs A* vs Greedy
+        const wallC = Math.floor(COLS * 0.56);
+        for (let r = 4; r <= ROWS - 5; r++) grid[idx(wallC, r)] = 1;
+        for (let c = wallC - 11; c <= wallC; c++) {
+          grid[idx(c, 4)] = 1;
+          grid[idx(c, ROWS - 5)] = 1;
+        }
+        // Secondary staggered pillars
+        for (let r = 1; r <= 7; r++) grid[idx(wallC + 7, r)] = 1;
+        for (let r = ROWS - 8; r <= ROWS - 2; r++) grid[idx(wallC + 7, r)] = 1;
+      } else if (type === 'maze') {
+        // Recursive backtracker maze
+        grid.fill(1);
+        const stack = [[1, 1]];
+        grid[idx(1, 1)] = 0;
+        const dirs = [[2, 0], [-2, 0], [0, 2], [0, -2]];
+        while (stack.length) {
+          const [cx, cy] = stack[stack.length - 1];
+          const avail = [];
+          for (const [dc, dr] of dirs) {
+            const nc = cx + dc, nr = cy + dr;
+            if (nc > 0 && nc < COLS - 1 && nr > 0 && nr < ROWS - 1 && grid[idx(nc, nr)] === 1) {
+              avail.push([nc, nr, cx + dc / 2, cy + dr / 2]);
+            }
+          }
+          if (avail.length) {
+            const [nc, nr, mc, mr] = avail[Math.floor(Math.random() * avail.length)];
+            grid[idx(mc, mr)] = 0;
+            grid[idx(nc, nr)] = 0;
+            stack.push([nc, nr]);
+          } else {
+            stack.pop();
+          }
+        }
+        // Open a few extra loops so multiple routes exist
+        for (let i = 0; i < 28; i++) {
+          const c = 2 + Math.floor(Math.random() * (COLS - 4));
+          const r = 2 + Math.floor(Math.random() * (ROWS - 4));
+          grid[idx(c, r)] = 0;
+        }
+        start = { c: 1, r: 1 };
+        goal = { c: COLS - 2, r: ROWS - 2 };
+      } else if (type === 'islands') {
+        for (let k = 0; k < 14; k++) {
+          const cc = 5 + Math.floor(Math.random() * (COLS - 10));
+          const rr = 2 + Math.floor(Math.random() * (ROWS - 4));
+          const rad = 1.5 + Math.random() * 2.2;
+          for (let r = 0; r < ROWS; r++) {
+            for (let c = 0; c < COLS; c++) {
+              if (Math.hypot(c - cc, r - rr) <= rad) grid[idx(c, r)] = 1;
+            }
+          }
+        }
+      }
+      grid[idx(start.c, start.r)] = 0;
+      grid[idx(goal.c, goal.r)] = 0;
+      resetSearch();
+    }
+
+    function stepSearch() {
+      if (status !== 'searching') return;
+      if (openSet.length === 0) {
+        status = 'none';
+        return;
+      }
+
+      // Find lowest fScore in openSet (tie-break by smaller h)
+      let bestPos = 0;
+      let bestIdx = openSet[0];
+      let bestF = fScore[bestIdx];
+      for (let i = 1; i < openSet.length; i++) {
+        const cur = openSet[i];
+        const f = fScore[cur];
+        if (f < bestF - 1e-6 || (Math.abs(f - bestF) <= 1e-6 && gScore[cur] > gScore[bestIdx])) {
+          bestF = f;
+          bestIdx = cur;
+          bestPos = i;
+        }
+      }
+
+      openSet.splice(bestPos, 1);
+      inOpen[bestIdx] = 0;
+      closed[bestIdx] = 1;
+      visitedCount++;
+
+      const cc = bestIdx % COLS;
+      const cr = Math.floor(bestIdx / COLS);
+      if (gScore[bestIdx] > maxG) maxG = gScore[bestIdx];
+
+      if (cc === goal.c && cr === goal.r) {
+        status = 'found';
+        let curr = bestIdx;
+        while (curr !== -1) {
+          path.push({ c: curr % COLS, r: Math.floor(curr / COLS) });
+          curr = parent[curr];
+        }
+        path.reverse();
+        return;
+      }
+
+      const dirs = [
+        [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1],
+        [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2]
+      ];
+      for (const [dc, dr, cost] of dirs) {
+        const nc = cc + dc, nr = cr + dr;
+        if (nc < 0 || nc >= COLS || nr < 0 || nr >= ROWS) continue;
+        const nIdx = idx(nc, nr);
+        if (grid[nIdx] === 1 || closed[nIdx]) continue;
+        // Prevent diagonal corner cutting
+        if (dc !== 0 && dr !== 0) {
+          if (grid[idx(cc + dc, cr)] === 1 || grid[idx(cc, cr + dr)] === 1) continue;
+        }
+
+        const tentativeG = gScore[bestIdx] + cost;
+        if (tentativeG < gScore[nIdx]) {
+          parent[nIdx] = bestIdx;
+          gScore[nIdx] = tentativeG;
+          fScore[nIdx] = tentativeG + weight * heuristic(nc, nr, goal.c, goal.r);
+          if (!inOpen[nIdx]) {
+            openSet.push(nIdx);
+            inOpen[nIdx] = 1;
+          }
+        }
+      }
+    }
+
+    function getCellMetrics() {
+      const pad = 16;
+      const cell = Math.floor(Math.min((W - pad * 2) / COLS, (H - pad * 2) / ROWS));
+      const ox = Math.floor((W - cell * COLS) / 2);
+      const oy = Math.floor((H - cell * ROWS) / 2);
+      return { cell, ox, oy };
+    }
+
+    function posToCell(pos) {
+      const { cell, ox, oy } = getCellMetrics();
+      const c = Math.floor((pos.x - ox) / cell);
+      const r = Math.floor((pos.y - oy) / cell);
+      if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return null;
+      return { c, r };
+    }
+
+    let weightSlider = null;
+    function buildControls() {
+      controlsPanel.innerHTML = '';
+      controlBadge.textContent = 'f = g + w·h';
+
+      const algoPreset = makeButtonGroup({
+        label: '탐색 성격 비교 (가중치 w)',
+        options: [
+          { label: '다익스트라 (w=0)', value: 0 },
+          { label: 'A* 최적 (w=1)', value: 1 },
+          { label: '탐욕 탐색 (w=2.5)', value: 2.5 },
+        ],
+        value: weight,
+        onChange: (v) => {
+          weight = v;
+          if (weightSlider) weightSlider._set(v);
+          resetSearch();
+        }
+      });
+
+      weightSlider = makeSlider({
+        label: '휴리스틱 직관 가중치 (w)',
+        min: 0, max: 2.5, step: 0.1, value: weight,
+        format: v => v === 0 ? '0.0 (Dijkstra)' : v === 1 ? '1.0 (A*)' : v.toFixed(1),
+        onChange: (v) => {
+          weight = v;
+          algoPreset._set(v);
+          resetSearch();
+        }
+      });
+
+      const mapGrp = makeButtonGroup({
+        label: '지형 프리셋',
+        options: [
+          { label: '함정 장벽', value: 'trap' },
+          { label: '미로 생성', value: 'maze' },
+          { label: '섬 장애물', value: 'islands' },
+          { label: '빈 공간', value: 'empty' },
+        ],
+        value: mapType,
+        onChange: (v) => generateMap(v)
+      });
+
+      const speedSlider = makeSlider({
+        label: '파동 전파 속도',
+        min: 1, max: 24, step: 1, value: speed,
+        format: v => `${v} 노드/프레임`,
+        onChange: (v) => { speed = v; }
+      });
+
+      const replayBtn = el('button', {
+        type: 'button',
+        class: 'w-full py-2 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer',
+        text: '현재 지형에서 탐색 파동 다시 재생',
+        onClick: () => resetSearch()
+      });
+
+      controlsPanel.append(algoPreset, weightSlider, mapGrp, speedSlider, replayBtn);
+    }
+
+    function update() {
+      for (let i = 0; i < speed; i++) {
+        if (status !== 'searching') break;
+        stepSearch();
+      }
+    }
+
+    function render() {
+      const pal = getPalette();
+      ctx.fillStyle = pal.canvasBg;
+      ctx.fillRect(0, 0, W, H);
+
+      const { cell, ox, oy } = getCellMetrics();
+
+      // Grid background & cells
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const i = idx(c, r);
+          const x = ox + c * cell;
+          const y = oy + r * cell;
+
+          if (grid[i] === 1) {
+            ctx.fillStyle = pal.light ? '#334155' : '#263147';
+            ctx.fillRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
+          } else if (closed[i]) {
+            const ratio = Math.min(1, gScore[i] / Math.max(12, maxG));
+            const hue = 220 - ratio * 155; // deep blue -> cyan -> emerald -> gold
+            ctx.fillStyle = pal.light
+              ? `hsla(${hue}, 78%, 55%, 0.42)`
+              : `hsla(${hue}, 85%, 52%, 0.45)`;
+            ctx.fillRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
+          } else if (inOpen[i]) {
+            ctx.fillStyle = pal.light ? 'rgba(245, 158, 11, 0.55)' : 'rgba(251, 191, 36, 0.70)';
+            ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
+          } else {
+            ctx.strokeStyle = pal.gridLine;
+            ctx.lineWidth = 0.7;
+            ctx.strokeRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
+          }
+        }
+      }
+
+      // Optimal path ribbon
+      if (path.length > 1) {
+        ctx.strokeStyle = pal.light ? '#d97706' : '#fde047';
+        ctx.lineWidth = Math.max(3, cell * 0.34);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        path.forEach((p, k) => {
+          const px = ox + (p.c + 0.5) * cell;
+          const py = oy + (p.r + 0.5) * cell;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      }
+
+      // Start & Goal markers
+      const drawNode = (pt, color, label) => {
+        const px = ox + (pt.c + 0.5) * cell;
+        const py = oy + (pt.r + 0.5) * cell;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(px, py, cell * 0.44, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `bold ${Math.max(10, Math.floor(cell * 0.48))}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, px, py + 0.5);
+      };
+      drawNode(start, pal.accent3, 'S');
+      drawNode(goal, pal.accent2, 'G');
+
+      const pathLen = status === 'found' ? gScore[idx(goal.c, goal.r)].toFixed(1) : (status === 'none' ? '차단됨' : '탐색 중');
+      canvasMetrics.textContent = `방문 ${visitedCount}칸 · 경로 길이 ${pathLen}`;
+    }
+
+    function onPointerDown(pos) {
+      const cell = posToCell(pos);
+      if (!cell) return;
+      if (cell.c === start.c && cell.r === start.r) dragMode = 'start';
+      else if (cell.c === goal.c && cell.r === goal.r) dragMode = 'goal';
+      else {
+        const i = idx(cell.c, cell.r);
+        dragMode = grid[i] === 1 ? 'erase' : 'draw';
+        grid[i] = dragMode === 'draw' ? 1 : 0;
+        resetSearch();
+      }
+    }
+    function onPointerMove(pos) {
+      if (!dragMode) return;
+      const cell = posToCell(pos);
+      if (!cell) return;
+      if (dragMode === 'start') {
+        if ((cell.c !== goal.c || cell.r !== goal.r) && grid[idx(cell.c, cell.r)] === 0) {
+          start = cell;
+          resetSearch();
+        }
+      } else if (dragMode === 'goal') {
+        if ((cell.c !== start.c || cell.r !== start.r) && grid[idx(cell.c, cell.r)] === 0) {
+          goal = cell;
+          resetSearch();
+        }
+      } else {
+        if ((cell.c === start.c && cell.r === start.r) || (cell.c === goal.c && cell.r === goal.r)) return;
+        const val = dragMode === 'draw' ? 1 : 0;
+        if (grid[idx(cell.c, cell.r)] !== val) {
+          grid[idx(cell.c, cell.r)] = val;
+          resetSearch();
+        }
+      }
+    }
+    function onPointerUp() { dragMode = null; }
+
+    return {
+      title: 'A* 최단 경로 탐색 (A* Search Wavefront)',
+      subtitle: '지나온 확신 g(n)과 목표를 향한 직관 h(n)의 완벽한 균형',
+      hint: '빈 칸을 드래그해 벽을 그리거나, S(출발) / G(도착) 원을 끌어 옮겨보세요',
+      desc: '다익스트라 알고리즘(w=0)은 모든 방향으로 완벽한 원형 파동을 퍼뜨려 최단 경로를 보장하지만 많은 영역을 탐색합니다. A*(w=1)는 목표까지의 추정 거리 h(n)를 더해, 최단 경로 보장을 단 1%도 잃지 않으면서도 레이저처럼 목표를 향해 탐색 파동을 집중시킵니다.',
+      formula: 'f(n) = g(n) + w · h(n)   [w=0: Dijkstra, w=1: A*, w>1: Greedy]',
+      tip: '팁: "함정 장벽"에서 w=0(다익스트라), w=1(A*), w=2.5(탐욕 탐색)를 차례로 눌러 방문 칸 수와 경로 길이를 비교해 보세요.',
+      init: () => generateMap('trap'),
+      buildControls, update, render,
+      onResize: () => {},
+      reset: () => generateMap(mapType),
+      onPointerDown, onPointerMove, onPointerUp
+    };
+  })();
+
+  // =========================================================================
+  // EXHIBIT 4: GRAY-SCOTT REACTION-DIFFUSION (TURING PATTERNS)
+  // =========================================================================
+  const turingExhibit = (() => {
+    const SW = 152, SH = 108;
+    const Du = 1.0, Dv = 0.5;
+    let u = new Float32Array(SW * SH);
+    let v = new Float32Array(SW * SH);
+    let uNext = new Float32Array(SW * SH);
+    let vNext = new Float32Array(SW * SH);
+    let feed = 0.0545, kill = 0.062;
+    let preset = 'coral';
+    let colorScheme = 'biolume';
+    let stepsPerFrame = 8;
+    let iterCount = 0;
+    let painting = false;
+
+    const offscreen = document.createElement('canvas');
+    offscreen.width = SW;
+    offscreen.height = SH;
+    const offCtx = offscreen.getContext('2d');
+    const imgData = offCtx.createImageData(SW, SH);
+
+    let fSlider = null, kSlider = null;
+
+    function seedBlob(cx, cy, r) {
+      for (let y = Math.max(1, cy - r); y <= Math.min(SH - 2, cy + r); y++) {
+        for (let x = Math.max(1, cx - r); x <= Math.min(SW - 2, cx + r); x++) {
+          if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r) {
+            const i = y * SW + x;
+            u[i] = 0.50 + (Math.random() - 0.5) * 0.06;
+            v[i] = 0.25 + (Math.random() - 0.5) * 0.06;
+          }
+        }
+      }
+    }
+
+    function resetGrid() {
+      u.fill(1.0);
+      v.fill(0.0);
+      iterCount = 0;
+      const cx = Math.floor(SW / 2), cy = Math.floor(SH / 2);
+      seedBlob(cx, cy, 6);
+      for (let k = 0; k < 5; k++) {
+        const ang = (k / 5) * Math.PI * 2;
+        seedBlob(Math.floor(cx + Math.cos(ang) * 28), Math.floor(cy + Math.sin(ang) * 20), 4);
+      }
+      for (let s = 0; s < 60; s++) step();
+    }
+
+    function applyPreset(p) {
+      preset = p;
+      const map = {
+        coral: { f: 0.0545, k: 0.062 },
+        mitosis: { f: 0.0367, k: 0.0649 },
+        maze: { f: 0.029, k: 0.057 },
+        spots: { f: 0.035, k: 0.065 },
+        waves: { f: 0.014, k: 0.045 },
+      };
+      feed = map[p].f;
+      kill = map[p].k;
+      if (fSlider) fSlider._set(feed);
+      if (kSlider) kSlider._set(kill);
+      resetGrid();
+    }
+
+    function buildControls() {
+      controlsPanel.innerHTML = '';
+      controlBadge.textContent = 'PDE · Morphogenesis';
+
+      const presetGrp = makeButtonGroup({
+        label: '자연 패턴 프리셋',
+        options: [
+          { label: '산호', value: 'coral' },
+          { label: '세포분열', value: 'mitosis' },
+          { label: '지문 미로', value: 'maze' },
+          { label: '표범 점', value: 'spots' },
+          { label: '파동', value: 'waves' },
+        ],
+        value: preset,
+        onChange: applyPreset
+      });
+
+      const colorGrp = makeButtonGroup({
+        label: '색상 팔레트',
+        options: [
+          { label: '심해 발광', value: 'biolume' },
+          { label: '산호초', value: 'coral' },
+          { label: '수묵화', value: 'ink' },
+          { label: '오로라', value: 'aurora' },
+        ],
+        value: colorScheme,
+        onChange: (c) => { colorScheme = c; }
+      });
+
+      fSlider = makeSlider({
+        label: '공급률 (Feed rate F)',
+        min: 0.010, max: 0.080, step: 0.0005, value: feed,
+        format: v => v.toFixed(4),
+        onChange: v => { feed = v; }
+      });
+
+      kSlider = makeSlider({
+        label: '소멸률 (Kill rate k)',
+        min: 0.040, max: 0.070, step: 0.0005, value: kill,
+        format: v => v.toFixed(4),
+        onChange: v => { kill = v; }
+      });
+
+      const speedSlider = makeSlider({
+        label: '반응 속도',
+        min: 2, max: 16, step: 1, value: stepsPerFrame,
+        format: v => `${v} 스텝`,
+        onChange: v => { stepsPerFrame = v; }
+      });
+
+      controlsPanel.append(presetGrp, colorGrp, fSlider, kSlider, speedSlider);
+    }
+
+    function step() {
+      const F = feed, k = kill;
+      for (let y = 0; y < SH; y++) {
+        const ym = (y === 0 ? SH - 1 : y - 1) * SW;
+        const y0 = y * SW;
+        const yp = (y === SH - 1 ? 0 : y + 1) * SW;
+        for (let x = 0; x < SW; x++) {
+          const xm = x === 0 ? SW - 1 : x - 1;
+          const xp = x === SW - 1 ? 0 : x + 1;
+          const i = y0 + x;
+
+          const uc = u[i], vc = v[i];
+          const lapU =
+            (u[y0 + xm] + u[y0 + xp] + u[ym + x] + u[yp + x]) * 0.2 +
+            (u[ym + xm] + u[ym + xp] + u[yp + xm] + u[yp + xp]) * 0.05 - uc;
+          const lapV =
+            (v[y0 + xm] + v[y0 + xp] + v[ym + x] + v[yp + x]) * 0.2 +
+            (v[ym + xm] + v[ym + xp] + v[yp + xm] + v[yp + xp]) * 0.05 - vc;
+
+          const uvv = uc * vc * vc;
+          let nu = uc + (Du * lapU - uvv + F * (1.0 - uc));
+          let nv = vc + (Dv * lapV + uvv - (F + k) * vc);
+          uNext[i] = nu < 0 ? 0 : nu > 1 ? 1 : nu;
+          vNext[i] = nv < 0 ? 0 : nv > 1 ? 1 : nv;
+        }
+      }
+      let tmp = u; u = uNext; uNext = tmp;
+      tmp = v; v = vNext; vNext = tmp;
+      iterCount++;
+    }
+
+    function update() {
+      for (let s = 0; s < stepsPerFrame; s++) step();
+    }
+
+    function colorMap(val, light) {
+      const t = Math.max(0, Math.min(1, val * 2.4));
+      if (colorScheme === 'ink') {
+        if (light) {
+          const c = Math.floor(248 - t * 228);
+          return [c, c, Math.min(255, c + 8)];
+        } else {
+          const c = Math.floor(14 + t * 228);
+          return [c, c, Math.min(255, c + 10)];
+        }
+      } else if (colorScheme === 'coral') {
+        const r = Math.floor((light ? 248 : 16) + (244 - (light ? 248 : 16)) * Math.pow(t, 0.7));
+        const g = Math.floor((light ? 244 : 18) + (114 - (light ? 244 : 18)) * t + (t > 0.6 ? (t - 0.6) * 260 : 0));
+        const b = Math.floor((light ? 236 : 34) + (120 - (light ? 236 : 34)) * Math.sin(t * Math.PI));
+        return [Math.min(255, Math.max(0, r)), Math.min(255, Math.max(0, g)), Math.min(255, Math.max(0, b))];
+      } else if (colorScheme === 'aurora') {
+        const r = Math.floor((light ? 242 : 10) + (168 - (light ? 242 : 10)) * Math.pow(t, 1.3));
+        const g = Math.floor((light ? 248 : 16) + (235 - (light ? 248 : 16)) * Math.sin(t * Math.PI * 0.85));
+        const b = Math.floor((light ? 252 : 28) + (245 - (light ? 252 : 28)) * Math.pow(t, 0.55));
+        return [Math.min(255, Math.max(0, r)), Math.min(255, Math.max(0, g)), Math.min(255, Math.max(0, b))];
+      } else {
+        // biolume
+        if (t < 0.08) return light ? [240, 247, 255] : [9, 14, 26];
+        const k = (t - 0.08) / 0.92;
+        const r = Math.floor(12 + k * k * 210);
+        const g = Math.floor(45 + Math.pow(k, 0.75) * 200);
+        const b = Math.floor(95 + Math.pow(k, 0.5) * 160);
+        return [Math.min(255, r), Math.min(255, g), Math.min(255, b)];
+      }
+    }
+
+    function render() {
+      const light = isLightTheme();
+      const data = imgData.data;
+      for (let i = 0; i < SW * SH; i++) {
+        const [r, g, b] = colorMap(v[i], light);
+        const p = i * 4;
+        data[p] = r;
+        data[p + 1] = g;
+        data[p + 2] = b;
+        data[p + 3] = 255;
+      }
+      offCtx.putImageData(imgData, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(offscreen, 0, 0, W, H);
+      canvasMetrics.textContent = `F=${feed.toFixed(4)} · k=${kill.toFixed(4)} · t=${iterCount}`;
+    }
+
+    function paintAt(pos) {
+      const gx = Math.floor((pos.x / W) * SW);
+      const gy = Math.floor((pos.y / H) * SH);
+      seedBlob(gx, gy, 4);
+    }
+
+    return {
+      title: '튜링 반응-확산 (Gray-Scott Reaction-Diffusion)',
+      subtitle: '단 두 개의 화학 물질 방정식이 스스로 조각하는 생명체의 무늬',
+      hint: '캔버스 위를 문질러 화학 물질(V)의 씨앗을 뿌려보세요!',
+      desc: '1952년 앨런 튜링은 표범의 점, 얼룩말의 줄무늬, 산호초의 주름 같은 자연의 패턴이 유전자 설계도가 아니라, 두 화학 물질의 "반응과 확산"이라는 지극히 단순한 미분방정식에서 스스로 자라난다는 사실을 발견했습니다.',
+      formula: '∂u/∂t = Dᵤ∇²u − uv² + F(1−u),   ∂v/∂t = Dᵥ∇²v + uv² − (F+k)v',
+      tip: '팁: "세포분열" 프리셋에서 씨앗을 톡 찍으면 하나의 점이 아메바처럼 스스로 분열하며 증식하는 장면을 볼 수 있습니다.',
+      init: resetGrid,
+      buildControls, update, render,
+      onResize: () => {},
+      reset: resetGrid,
+      onPointerDown: (pos) => { painting = true; paintAt(pos); },
+      onPointerMove: (pos) => { if (painting) paintAt(pos); },
+      onPointerUp: () => { painting = false; }
+    };
+  })();
+
+  // =========================================================================
+  // EXHIBIT 5: SYMPHONY OF SORTING (RADIAL COLOR WHEEL & BARS + WEB AUDIO)
+  // =========================================================================
+  const sortingExhibit = (() => {
+    let algo = 'quick';
+    let viewMode = 'wheel'; // 'wheel' | 'bars'
+    let size = 128;
+    let speed = 6;
+    let soundOn = false;
+
+    let arr = [];
+    let gen = null;
+    let activeA = -1, activeB = -1, pivotIdx = -1;
+    let comparisons = 0, writes = 0;
+    let done = false;
+
+    // Gentle Web Audio pentatonic synth
+    let audioCtx = null;
+    let lastSoundTime = 0;
+    const PENTATONIC = [0, 2, 4, 7, 9];
+    function playTone(val) {
+      if (!soundOn) return;
+      const now = performance.now();
+      if (now - lastSoundTime < 38) return;
+      lastSoundTime = now;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const frac = val / Math.max(1, size - 1);
+        const step = Math.floor(frac * 15);
+        const semi = Math.floor(step / 5) * 12 + PENTATONIC[step % 5];
+        const freq = 220 * Math.pow(2, semi / 12);
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.045, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + 0.09);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.095);
+      } catch (_) {}
+    }
+
+    function* quickSortGen(lo, hi) {
+      if (lo >= hi) return;
+      const mid = (lo + hi) >> 1;
+      const pVal = arr[mid];
+      pivotIdx = mid;
+      let i = lo, j = hi;
+      while (i <= j) {
+        while (arr[i] < pVal) { comparisons++; activeA = i; activeB = mid; yield; i++; }
+        while (arr[j] > pVal) { comparisons++; activeA = j; activeB = mid; yield; j--; }
+        if (i <= j) {
+          const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+          writes += 2; activeA = i; activeB = j;
+          playTone(arr[i]);
+          yield;
+          i++; j--;
+        }
+      }
+      if (lo < j) yield* quickSortGen(lo, j);
+      if (i < hi) yield* quickSortGen(i, hi);
+    }
+
+    function* mergeSortGen(lo, hi) {
+      if (lo >= hi) return;
+      const mid = (lo + hi) >> 1;
+      yield* mergeSortGen(lo, mid);
+      yield* mergeSortGen(mid + 1, hi);
+      const tmp = [];
+      let i = lo, j = mid + 1;
+      while (i <= mid && j <= hi) {
+        comparisons++; activeA = i; activeB = j;
+        if (arr[i] <= arr[j]) tmp.push(arr[i++]);
+        else tmp.push(arr[j++]);
+        yield;
+      }
+      while (i <= mid) tmp.push(arr[i++]);
+      while (j <= hi) tmp.push(arr[j++]);
+      for (let k = 0; k < tmp.length; k++) {
+        arr[lo + k] = tmp[k];
+        writes++; activeA = lo + k; activeB = -1;
+        playTone(tmp[k]);
+        yield;
+      }
+    }
+
+    function* heapSortGen() {
+      const n = arr.length;
+      function* siftDown(start, end) {
+        let root = start;
+        while (root * 2 + 1 <= end) {
+          let child = root * 2 + 1;
+          let swap = root;
+          comparisons++; activeA = swap; activeB = child; yield;
+          if (arr[swap] < arr[child]) swap = child;
+          if (child + 1 <= end) {
+            comparisons++; activeA = swap; activeB = child + 1; yield;
+            if (arr[swap] < arr[child + 1]) swap = child + 1;
+          }
+          if (swap === root) return;
+          const t = arr[root]; arr[root] = arr[swap]; arr[swap] = t;
+          writes += 2; activeA = root; activeB = swap;
+          playTone(arr[root]);
+          yield;
+          root = swap;
+        }
+      }
+      for (let start = Math.floor((n - 2) / 2); start >= 0; start--) {
+        yield* siftDown(start, n - 1);
+      }
+      for (let end = n - 1; end > 0; end--) {
+        const t = arr[end]; arr[end] = arr[0]; arr[0] = t;
+        writes += 2; activeA = 0; activeB = end;
+        playTone(arr[end]);
+        yield;
+        yield* siftDown(0, end - 1);
+      }
+    }
+
+    function* radixSortGen() {
+      // LSD Base-4 Radix Sort — produces hypnotic sweeping waves!
+      const n = arr.length;
+      for (let shift = 0; (1 << shift) <= n; shift += 2) {
+        const buckets = [[], [], [], []];
+        for (let i = 0; i < n; i++) {
+          const digit = (arr[i] >> shift) & 3;
+          buckets[digit].push(arr[i]);
+          activeA = i; activeB = -1;
+          playTone(arr[i]);
+          yield;
+        }
+        let idx = 0;
+        for (let b = 0; b < 4; b++) {
+          for (let k = 0; k < buckets[b].length; k++) {
+            arr[idx] = buckets[b][k];
+            writes++; activeA = idx; activeB = -1;
+            playTone(arr[idx]);
+            yield;
+            idx++;
+          }
+        }
+      }
+    }
+
+    function resetSort() {
+      arr = Array.from({ length: size }, (_, i) => i);
+      // Fisher-Yates shuffle
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      comparisons = 0;
+      writes = 0;
+      activeA = -1;
+      activeB = -1;
+      pivotIdx = -1;
+      done = false;
+      if (algo === 'quick') gen = quickSortGen(0, arr.length - 1);
+      else if (algo === 'merge') gen = mergeSortGen(0, arr.length - 1);
+      else if (algo === 'heap') gen = heapSortGen();
+      else gen = radixSortGen();
+    }
+
+    function buildControls() {
+      controlsPanel.innerHTML = '';
+      controlBadge.textContent = 'O(N log N) · O(N)';
+
+      const algoGrp = makeButtonGroup({
+        label: '정렬 알고리즘 선택',
+        options: [
+          { label: '퀵 정렬', value: 'quick' },
+          { label: '병합 정렬', value: 'merge' },
+          { label: '힙 정렬', value: 'heap' },
+          { label: '기수 정렬', value: 'radix' },
+        ],
+        value: algo,
+        onChange: (v) => { algo = v; resetSort(); }
+      });
+
+      const viewGrp = makeButtonGroup({
+        label: '시각화 방식',
+        options: [
+          { label: '방사형 색상환', value: 'wheel' },
+          { label: '스펙트럼 막대', value: 'bars' },
+        ],
+        value: viewMode,
+        onChange: (v) => { viewMode = v; }
+      });
+
+      const sizeSlider = makeSlider({
+        label: '원소 개수 (N)',
+        min: 48, max: 240, step: 16, value: size,
+        format: v => `${v}개`,
+        onChange: (v) => { size = v; resetSort(); }
+      });
+
+      const speedSlider = makeSlider({
+        label: '연주 속도',
+        min: 1, max: 20, step: 1, value: speed,
+        format: v => `${v}×`,
+        onChange: (v) => { speed = v; }
+      });
+
+      const soundToggle = makeToggle({
+        label: '펜타토닉 사운드 (소리 켜기)',
+        checked: soundOn,
+        onChange: (v) => { soundOn = v; }
+      });
+
+      controlsPanel.append(algoGrp, viewGrp, sizeSlider, speedSlider, soundToggle);
+    }
+
+    function update() {
+      if (done || !gen) return;
+      for (let s = 0; s < speed; s++) {
+        const res = gen.next();
+        if (res.done) {
+          done = true;
+          activeA = -1; activeB = -1; pivotIdx = -1;
+          break;
+        }
+      }
+    }
+
+    function render() {
+      const pal = getPalette();
+      ctx.fillStyle = pal.canvasBg;
+      ctx.fillRect(0, 0, W, H);
+
+      const n = arr.length;
+      if (viewMode === 'wheel') {
+        const cx = W / 2, cy = H / 2;
+        const maxR = Math.min(W, H) * 0.42;
+
+        // Subtle reference outer ring
+        ctx.strokeStyle = pal.gridLine;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(cx, cy, maxR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        for (let i = 0; i < n; i++) {
+          const val = arr[i];
+          const hue = (val / n) * 360;
+          const ang = (i / n) * Math.PI * 2 - Math.PI / 2;
+          // Circular distance between current slot i and sorted home val
+          let dist = Math.abs(i - val);
+          dist = Math.min(dist, n - dist) / (n / 2); // 0 = home, 1 = opposite
+          const r = maxR * (1 - dist * 0.72);
+          const x = cx + Math.cos(ang) * r;
+          const y = cy + Math.sin(ang) * r;
+
+          const isActive = i === activeA || i === activeB;
+          ctx.strokeStyle = isActive
+            ? pal.text
+            : pal.light
+              ? `hsla(${hue}, 82%, 44%, 0.72)`
+              : `hsla(${hue}, 92%, 62%, 0.72)`;
+          ctx.lineWidth = isActive ? 2.6 : 1.5;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(ang) * (maxR * 0.14), cy + Math.sin(ang) * (maxR * 0.14));
+          ctx.lineTo(x, y);
+          ctx.stroke();
+
+          ctx.fillStyle = isActive
+            ? pal.text
+            : pal.light
+              ? `hsl(${hue}, 84%, 42%)`
+              : `hsl(${hue}, 94%, 66%)`;
+          ctx.beginPath();
+          ctx.arc(x, y, isActive ? 4.8 : 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        const padX = 24, padY = 28;
+        const bw = (W - padX * 2) / n;
+        const maxH = H - padY * 2;
+        for (let i = 0; i < n; i++) {
+          const val = arr[i];
+          const hue = (val / n) * 360;
+          const h = ((val + 1) / n) * maxH;
+          const isActive = i === activeA || i === activeB;
+          ctx.fillStyle = isActive
+            ? pal.text
+            : pal.light
+              ? `hsl(${hue}, 80%, 45%)`
+              : `hsl(${hue}, 90%, 62%)`;
+          ctx.fillRect(padX + i * bw, H - padY - h, Math.max(1.5, bw - 1), h);
+        }
+      }
+
+      // Compute sortedness percentage
+      let inOrder = 0;
+      for (let i = 0; i < n; i++) {
+        let d = Math.abs(i - arr[i]);
+        d = Math.min(d, n - d) / (n / 2);
+        inOrder += (1 - d);
+      }
+      const harmony = (inOrder / n) * 100;
+      canvasMetrics.textContent = `비교 ${comparisons} · 쓰기 ${writes} · 조화도 ${harmony.toFixed(0)}%`;
+    }
+
+    return {
+      title: '정렬의 선율 (Symphony of Sorting)',
+      subtitle: '무질서한 별자리가 분할과 정복을 거쳐 완벽한 무지개 고리로 피어납니다',
+      hint: '방사형 색상환에서는 제자리를 찾은 원소일수록 바깥쪽 완벽한 원으로 펼쳐집니다',
+      desc: '정렬 알고리즘은 저마다 고유한 리듬을 가집니다. 퀵 정렬은 피벗을 기준으로 공간을 번개처럼 가르고, 병합 정렬은 작은 질서들을 대칭적으로 합치며, 기수 정렬은 비교조차 하지 않고 자릿수의 파동으로 전체를 한꺼번에 정렬합니다.',
+      formula: 'Quick / Merge / Heap: O(N log N)   |   Radix: O(d · N)',
+      tip: '팁: "펜타토닉 사운드"를 켜고 퀵 정렬과 기수 정렬의 리듬 차이를 눈과 귀로 동시에 느껴보세요.',
+      init: resetSort,
+      buildControls, update, render,
+      onResize: () => {},
+      reset: resetSort
+    };
+  })();
+
+  // =========================================================================
+  // EXHIBIT 6: VORONOI DIAGRAM, DELAUNAY & LLOYD'S RELAXATION
+  // =========================================================================
+  const voronoiExhibit = (() => {
+    let seedCount = 42;
+    let seeds = []; // { x, y, hue }
+    let cells = []; // { pts, nids, cx, cy, area }
+    let autoRelax = true;
+    let showDelaunay = true;
+    let showCentroids = false;
+    let colorMode = 'pastel'; // 'pastel' | 'area' | 'wire'
+    let dragIdx = -1;
+    let relaxSteps = 0;
+
+    function spawnSeeds(n = seedCount) {
+      seeds = [];
+      relaxSteps = 0;
+      const pad = 28;
+      for (let i = 0; i < n; i++) {
+        // Deliberately slightly clustered initially so Lloyd's relaxation feels dramatic!
+        const cluster = Math.random() < 0.55;
+        const x = cluster
+          ? W * 0.5 + (Math.random() - 0.5) * W * 0.55
+          : pad + Math.random() * (W - pad * 2);
+        const y = cluster
+          ? H * 0.5 + (Math.random() - 0.5) * H * 0.55
+          : pad + Math.random() * (H - pad * 2);
+        seeds.push({ x, y, hue: (i / n) * 360 });
+      }
+      computeVoronoi();
+    }
+
+    function computeVoronoi() {
+      const n = seeds.length;
+      cells = [];
+      for (let i = 0; i < n; i++) {
+        const si = seeds[i];
+        let pts = [
+          { x: 0, y: 0 },
+          { x: W, y: 0 },
+          { x: W, y: H },
+          { x: 0, y: H }
+        ];
+        let nids = [-1, -1, -1, -1];
+
+        for (let j = 0; j < n; j++) {
+          if (i === j) continue;
+          const sj = seeds[j];
+          const nx = si.x - sj.x;
+          const ny = si.y - sj.y;
+          if (nx * nx + ny * ny < 1e-4) continue;
+          const mx = (si.x + sj.x) * 0.5;
+          const my = (si.y + sj.y) * 0.5;
+
+          const m = pts.length;
+          if (m < 3) break;
+          const outPts = [];
+          const outNids = [];
+          for (let k = 0; k < m; k++) {
+            const a = pts[k];
+            const b = pts[(k + 1) % m];
+            const owner = nids[k];
+            const da = (a.x - mx) * nx + (a.y - my) * ny;
+            const db = (b.x - mx) * nx + (b.y - my) * ny;
+            const inA = da >= 0;
+            const inB = db >= 0;
+
+            if (inA && inB) {
+              outPts.push(a);
+              outNids.push(owner);
+            } else if (inA && !inB) {
+              const t = da / (da - db);
+              outPts.push(a);
+              outNids.push(owner);
+              outPts.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+              outNids.push(j);
+            } else if (!inA && inB) {
+              const t = da / (da - db);
+              outPts.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+              outNids.push(owner);
+            }
+          }
+          pts = outPts;
+          nids = outNids;
+        }
+
+        // Exact polygon area & centroid
+        let a2 = 0, cx = 0, cy = 0;
+        const m = pts.length;
+        for (let k = 0; k < m; k++) {
+          const p0 = pts[k], p1 = pts[(k + 1) % m];
+          const cr = p0.x * p1.y - p1.x * p0.y;
+          a2 += cr;
+          cx += (p0.x + p1.x) * cr;
+          cy += (p0.y + p1.y) * cr;
+        }
+        const area = Math.abs(a2) * 0.5;
+        if (Math.abs(a2) > 1e-4) {
+          cx /= (3 * a2);
+          cy /= (3 * a2);
+        } else {
+          cx = si.x;
+          cy = si.y;
+        }
+        cells.push({ pts, nids, cx, cy, area });
+      }
+    }
+
+    function relaxStep(factor) {
+      let moved = 0;
+      for (let i = 0; i < seeds.length; i++) {
+        if (i === dragIdx) continue;
+        const c = cells[i];
+        if (!c) continue;
+        const dx = c.cx - seeds[i].x;
+        const dy = c.cy - seeds[i].y;
+        seeds[i].x += dx * factor;
+        seeds[i].y += dy * factor;
+        moved += Math.hypot(dx, dy);
+      }
+      if (moved > 0.1) relaxSteps++;
+      computeVoronoi();
+    }
+
+    function buildControls() {
+      controlsPanel.innerHTML = '';
+      controlBadge.textContent = 'Dual Geometry';
+
+      const colorGrp = makeButtonGroup({
+        label: '표현 스타일',
+        options: [
+          { label: '스테인드글라스', value: 'pastel' },
+          { label: '면적 히트맵', value: 'area' },
+          { label: '기하학 선화', value: 'wire' },
+        ],
+        value: colorMode,
+        onChange: v => { colorMode = v; }
+      });
+
+      const countSlider = makeSlider({
+        label: '씨앗 점 개수 (N)',
+        min: 12, max: 80, step: 2, value: seedCount,
+        format: v => `${v}개`,
+        onChange: v => { seedCount = v; spawnSeeds(v); }
+      });
+
+      const relaxToggle = makeToggle({
+        label: '자동 로이드 이완 (Lloyd’s Relaxation)',
+        checked: autoRelax,
+        onChange: v => { autoRelax = v; }
+      });
+
+      const delToggle = makeToggle({
+        label: '쌍대 들로네 삼각분할 표시',
+        checked: showDelaunay,
+        onChange: v => { showDelaunay = v; }
+      });
+
+      const centToggle = makeToggle({
+        label: '무게중심 이동 벡터 표시',
+        checked: showCentroids,
+        onChange: v => { showCentroids = v; }
+      });
+
+      const stepBtn = el('button', {
+        type: 'button',
+        class: 'w-full py-2 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer',
+        text: '로이드 이완 1단계 즉시 적용',
+        onClick: () => relaxStep(1.0)
+      });
+
+      controlsPanel.append(colorGrp, countSlider, relaxToggle, delToggle, centToggle, stepBtn);
+    }
+
+    function update() {
+      if (autoRelax) relaxStep(0.06);
+    }
+
+    function render() {
+      const pal = getPalette();
+      ctx.fillStyle = pal.canvasBg;
+      ctx.fillRect(0, 0, W, H);
+
+      const avgArea = (W * H) / Math.max(1, cells.length);
+      let sqErr = 0;
+
+      // Draw Voronoi cells
+      for (let i = 0; i < cells.length; i++) {
+        const c = cells[i];
+        if (c.pts.length < 3) continue;
+        const ratio = c.area / avgArea;
+        sqErr += (ratio - 1) * (ratio - 1);
+
+        ctx.beginPath();
+        c.pts.forEach((p, k) => {
+          if (k === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        });
+        ctx.closePath();
+
+        if (colorMode === 'pastel') {
+          const hue = (seeds[i].hue + 200) % 360;
+          ctx.fillStyle = pal.light
+            ? `hsla(${hue}, 68%, 74%, 0.42)`
+            : `hsla(${hue}, 72%, 44%, 0.30)`;
+          ctx.fill();
+        } else if (colorMode === 'area') {
+          const norm = Math.max(0, Math.min(1, (ratio - 0.4) / 1.2));
+          const hue = 225 - norm * 170;
+          ctx.fillStyle = pal.light
+            ? `hsla(${hue}, 78%, 62%, 0.48)`
+            : `hsla(${hue}, 82%, 48%, 0.44)`;
+          ctx.fill();
+        }
+
+        ctx.strokeStyle = pal.light ? 'rgba(15, 23, 42, 0.30)' : 'rgba(226, 232, 240, 0.32)';
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+      }
+
+      // Draw Dual Delaunay Triangulation
+      if (showDelaunay) {
+        ctx.strokeStyle = pal.light ? 'rgba(2, 132, 199, 0.35)' : 'rgba(56, 189, 248, 0.36)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let i = 0; i < cells.length; i++) {
+          const c = cells[i];
+          const si = seeds[i];
+          for (let k = 0; k < c.nids.length; k++) {
+            const j = c.nids[k];
+            if (j > i && j < seeds.length) {
+              ctx.moveTo(si.x, si.y);
+              ctx.lineTo(seeds[j].x, seeds[j].y);
+            }
+          }
+        }
+        ctx.stroke();
+      }
+
+      // Draw seeds & optional centroid vectors
+      for (let i = 0; i < seeds.length; i++) {
+        const s = seeds[i];
+        const c = cells[i];
+        if (showCentroids && c) {
+          ctx.strokeStyle = pal.accent2;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(s.x, s.y);
+          ctx.lineTo(c.cx, c.cy);
+          ctx.stroke();
+          ctx.fillStyle = pal.accent2;
+          ctx.beginPath();
+          ctx.arc(c.cx, c.cy, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = i === dragIdx ? pal.accent2 : pal.text;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, i === dragIdx ? 5.2 : 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const cv = Math.sqrt(sqErr / Math.max(1, cells.length));
+      const uniformity = Math.max(0, (1 - cv) * 100);
+      canvasMetrics.textContent = `셀 ${seeds.length}개 · 공간 균일도 ${uniformity.toFixed(1)}%`;
+    }
+
+    function onPointerDown(pos) {
+      let best = -1, bestD = 18;
+      for (let i = 0; i < seeds.length; i++) {
+        const d = Math.hypot(seeds[i].x - pos.x, seeds[i].y - pos.y);
+        if (d < bestD) { bestD = d; best = i; }
+      }
+      if (best !== -1) {
+        dragIdx = best;
+      } else if (seeds.length < 95) {
+        seeds.push({ x: pos.x, y: pos.y, hue: Math.random() * 360 });
+        dragIdx = seeds.length - 1;
+        computeVoronoi();
+      }
+    }
+    function onPointerMove(pos) {
+      if (dragIdx === -1) return;
+      seeds[dragIdx].x = Math.max(4, Math.min(W - 4, pos.x));
+      seeds[dragIdx].y = Math.max(4, Math.min(H - 4, pos.y));
+      computeVoronoi();
+    }
+    function onPointerUp() { dragIdx = -1; }
+
+    return {
+      title: '보로노이 다이어그램 & 로이드 이완 (Voronoi & Lloyd)',
+      subtitle: '기린의 무늬와 잠자리 날개처럼, 혼돈이 스스로 결정 구조로 정렬되는 기하학',
+      hint: '빈 곳을 클릭해 새 씨앗을 추가하거나, 점을 끌어 움직여 보로노이와 들로네의 쌍대 관계를 관찰하세요',
+      desc: '보로노이 다이어그램은 평면의 모든 지점을 가장 가까운 씨앗에 배정해 공간을 나눕니다. 여기에 각 씨앗을 자기 영역의 무게중심으로 옮기는 "로이드 이완"을 반복하면, 무질서한 점들이 자연 속 벌집과 결정처럼 완벽한 균형을 찾아갑니다.',
+      formula: 'V(pᵢ) = { x ∈ ℝ² | ‖x − pᵢ‖ ≤ ‖x − pⱼ‖ },   pᵢ ← Centroid(V(pᵢ))',
+      tip: '팁: "자동 로이드 이완"을 켜둔 채 점을 한쪽 구석으로 몰아보세요. 셀들이 서로 밀어내며 우아하게 재정렬됩니다.',
+      init: () => spawnSeeds(seedCount),
+      buildControls, update, render,
+      onResize: () => computeVoronoi(),
+      reset: () => spawnSeeds(seedCount),
+      onPointerDown, onPointerMove, onPointerUp
+    };
+  })();
+
+  // =========================================================================
+  // EXHIBIT 7: MANDELBROT & JULIA SET FRACTALS
+  // =========================================================================
+  const fractalExhibit = (() => {
+    const FW = 320, FH = 240;
+    const off = document.createElement('canvas');
+    off.width = FW;
+    off.height = FH;
+    const offCtx = off.getContext('2d');
+    const img = offCtx.createImageData(FW, FH);
+
+    let mode = 'mandelbrot'; // 'mandelbrot' | 'julia'
+    let centerX = -0.55, centerY = 0.0, zoom = 1.0;
+    let juliaCx = -0.745, juliaCy = 0.186;
+    let juliaOrbit = true;
+    let orbitT = 0;
+    let maxIter = 96;
+    let scheme = 'aurora';
+    let dirty = true;
+    let dragging = false;
+
+    const landmarks = {
+      full: { x: -0.55, y: 0.0, z: 1.0, iter: 96 },
+      seahorse: { x: -0.7453, y: 0.1127, z: 42, iter: 160 },
+      elephant: { x: 0.2817, y: 0.0114, z: 26, iter: 140 },
+      spiral: { x: -0.761574, y: -0.0847596, z: 160, iter: 200 },
+      minibrot: { x: -1.7687788, y: -0.0017389, z: 320, iter: 210 }
+    };
+
+    function paletteRGB(nu) {
+      const t = (nu * 0.055) % 1;
+      if (scheme === 'solar') {
+        const r = Math.floor(255 * Math.min(1, Math.pow(t * 2.2, 0.7)));
+        const g = Math.floor(255 * Math.pow(Math.sin(t * Math.PI), 1.4));
+        const b = Math.floor(220 * Math.pow(Math.max(0, t - 0.45) * 1.8, 1.5));
+        return [r, g, b];
+      } else if (scheme === 'electric') {
+        const r = Math.floor(127.5 + 127.5 * Math.cos(6.28318 * (t + 0.0)));
+        const g = Math.floor(127.5 + 127.5 * Math.cos(6.28318 * (t + 0.33)));
+        const b = Math.floor(127.5 + 127.5 * Math.cos(6.28318 * (t + 0.67)));
+        return [r, g, b];
+      } else if (scheme === 'mono') {
+        const v = Math.floor(127.5 - 127.5 * Math.cos(t * Math.PI * 2));
+        return [v, v, Math.min(255, v + 12)];
+      } else {
+        // aurora
+        const r = Math.floor(12 + 230 * Math.pow(0.5 + 0.5 * Math.cos(6.28318 * (t + 0.72)), 1.6));
+        const g = Math.floor(24 + 225 * Math.pow(0.5 + 0.5 * Math.cos(6.28318 * (t + 0.92)), 1.2));
+        const b = Math.floor(48 + 207 * (0.5 + 0.5 * Math.cos(6.28318 * (t + 0.15))));
+        return [r, g, b];
+      }
+    }
+
+    function computeFractal() {
+      const data = img.data;
+      const aspect = W / H;
+      const scaleY = (mode === 'julia' ? 2.7 : 2.6) / zoom;
+      const scaleX = scaleY * aspect;
+      const x0 = (mode === 'julia' ? 0 : centerX) - scaleX * 0.5;
+      const y0 = (mode === 'julia' ? 0 : centerY) - scaleY * 0.5;
+      const dx = scaleX / FW;
+      const dy = scaleY / FH;
+      const invLog2 = 1 / Math.LN2;
+      const isJ = mode === 'julia';
+      const jx = juliaCx, jy = juliaCy;
+
+      for (let py = 0; py < FH; py++) {
+        const ci0 = y0 + py * dy;
+        for (let px = 0; px < FW; px++) {
+          const cr0 = x0 + px * dx;
+          let zr = isJ ? cr0 : 0;
+          let zi = isJ ? ci0 : 0;
+          const cr = isJ ? jx : cr0;
+          const ci = isJ ? jy : ci0;
+
+          let iter = 0;
+          let zr2 = zr * zr, zi2 = zi * zi;
+          while (zr2 + zi2 <= 16.0 && iter < maxIter) {
+            zi = 2 * zr * zi + ci;
+            zr = zr2 - zi2 + cr;
+            zr2 = zr * zr;
+            zi2 = zi * zi;
+            iter++;
+          }
+
+          const p = (py * FW + px) * 4;
+          if (iter === maxIter) {
+            data[p] = 7;
+            data[p + 1] = 10;
+            data[p + 2] = 18;
+            data[p + 3] = 255;
+          } else {
+            const logZn = Math.log(zr2 + zi2) * 0.5;
+            const nu = iter + 1 - Math.log(Math.max(1e-6, logZn * invLog2)) * invLog2;
+            const [r, g, b] = paletteRGB(Math.max(0, nu));
+            data[p] = r;
+            data[p + 1] = g;
+            data[p + 2] = b;
+            data[p + 3] = 255;
+          }
+        }
+      }
+      offCtx.putImageData(img, 0, 0);
+      dirty = false;
+    }
+
+    let iterSlider = null;
+    function buildControls() {
+      controlsPanel.innerHTML = '';
+      controlBadge.textContent = 'z ← z² + c';
+
+      const modeGrp = makeButtonGroup({
+        label: '탐험 모드',
+        options: [
+          { label: '만델브로트 (확대 탐험)', value: 'mandelbrot' },
+          { label: '줄리아 집합 (실시간 변형)', value: 'julia' },
+        ],
+        value: mode,
+        onChange: (v) => {
+          mode = v;
+          if (v === 'julia') zoom = 1.0;
+          dirty = true;
+          buildControls();
+        }
+      });
+
+      const schemeGrp = makeButtonGroup({
+        label: '색상 스펙트럼',
+        options: [
+          { label: '심해 오로라', value: 'aurora' },
+          { label: '황금 화염', value: 'solar' },
+          { label: '일렉트릭', value: 'electric' },
+          { label: '수묵 흑백', value: 'mono' },
+        ],
+        value: scheme,
+        onChange: v => { scheme = v; dirty = true; }
+      });
+
+      iterSlider = makeSlider({
+        label: '최대 반복 횟수 (정밀도)',
+        min: 40, max: 240, step: 8, value: maxIter,
+        format: v => `${v}회`,
+        onChange: v => { maxIter = v; dirty = true; }
+      });
+
+      controlsPanel.append(modeGrp);
+
+      if (mode === 'mandelbrot') {
+        const spotGrp = makeButtonGroup({
+          label: '명소 좌표 바로가기',
+          options: [
+            { label: '전체 지도', value: 'full' },
+            { label: '해마 계곡', value: 'seahorse' },
+            { label: '코끼리 계곡', value: 'elephant' },
+            { label: '나선 은하', value: 'spiral' },
+            { label: '미니 브로트', value: 'minibrot' },
+          ],
+          value: 'full',
+          onChange: (k) => {
+            const lm = landmarks[k];
+            centerX = lm.x; centerY = lm.y; zoom = lm.z; maxIter = lm.iter;
+            if (iterSlider) iterSlider._set(maxIter);
+            dirty = true;
+          }
+        });
+        const zoomOutBtn = el('button', {
+          type: 'button',
+          class: 'w-full py-2 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer',
+          text: '축소하기 (Zoom Out 2.4×)',
+          onClick: () => { zoom = Math.max(0.8, zoom / 2.4); dirty = true; }
+        });
+        controlsPanel.append(spotGrp, zoomOutBtn);
+      } else {
+        const orbitToggle = makeToggle({
+          label: '복소 상수 c 자동 궤도 유영',
+          checked: juliaOrbit,
+          onChange: v => { juliaOrbit = v; }
+        });
+        controlsPanel.append(orbitToggle);
+      }
+
+      controlsPanel.append(schemeGrp, iterSlider);
+    }
+
+    function update() {
+      if (mode === 'julia' && juliaOrbit && !dragging) {
+        orbitT += 0.012;
+        // Trace gracefully near the Mandelbrot cardioid & period-2 bulb boundary
+        juliaCx = -0.38 + 0.42 * Math.cos(orbitT) - 0.14 * Math.cos(2 * orbitT);
+        juliaCy = 0.42 * Math.sin(orbitT) - 0.14 * Math.sin(2 * orbitT);
+        dirty = true;
+      }
+    }
+
+    function render() {
+      if (dirty) computeFractal();
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(off, 0, 0, W, H);
+      if (mode === 'mandelbrot') {
+        canvasMetrics.textContent = `확대 ${zoom >= 100 ? zoom.toFixed(0) : zoom.toFixed(1)}× · (${centerX.toFixed(4)}, ${centerY.toFixed(4)}i)`;
+      } else {
+        canvasMetrics.textContent = `c = ${juliaCx.toFixed(3)} ${juliaCy >= 0 ? '+' : '−'} ${Math.abs(juliaCy).toFixed(3)}i`;
+      }
+    }
+
+    function onPointerDown(pos) {
+      if (mode === 'mandelbrot') {
+        const aspect = W / H;
+        const scaleY = 2.6 / zoom;
+        const scaleX = scaleY * aspect;
+        centerX += (pos.x / W - 0.5) * scaleX;
+        centerY += (pos.y / H - 0.5) * scaleY;
+        zoom *= 2.4;
+        if (zoom > 20 && maxIter < 160) {
+          maxIter = Math.min(220, maxIter + 16);
+          if (iterSlider) iterSlider._set(maxIter);
+        }
+        dirty = true;
+      } else {
+        dragging = true;
+        juliaOrbit = false;
+        juliaCx = (pos.x / W - 0.5) * 2.4;
+        juliaCy = (pos.y / H - 0.5) * 2.0;
+        dirty = true;
+      }
+    }
+    function onPointerMove(pos) {
+      if (mode === 'julia' && dragging) {
+        juliaCx = (pos.x / W - 0.5) * 2.4;
+        juliaCy = (pos.y / H - 0.5) * 2.0;
+        dirty = true;
+      }
+    }
+    function onPointerUp() { dragging = false; }
+
+    return {
+      title: '만델브로트 & 줄리아 집합 (Complex Fractals)',
+      subtitle: '단 한 줄의 복소수 방정식 속에 숨겨진 끝없는 자기유사 우주',
+      hint: '만델브로트 모드: 원하는 지점을 클릭해 확대 · 줄리아 모드: 드래그하여 복소 상수 c를 실시간 변형',
+      desc: 'z ← z² + c 라는 믿기 어려울 만큼 단순한 점화식이 발산하는지 수렴하는지만 판별했을 뿐인데, 아무리 확대해도 끝없이 새로운 해마·나선·미니 우주가 펼쳐집니다. 만델브로트 집합의 경계 위 모든 점은 각각 고유한 줄리아 프랙탈의 지도 역할을 합니다.',
+      formula: 'zₙ₊₁ = zₙ² + c,   smooth ν = n + 1 − log₂(log₂|zₙ|)',
+      tip: '팁: "줄리아 집합" 모드로 전환해 자동 유영을 감상하거나, 만델브로트의 "해마 계곡"을 여러 번 클릭해 무한 확대해 보세요.',
+      init: () => { dirty = true; },
+      buildControls, update, render,
+      onResize: () => { dirty = true; },
+      reset: () => {
+        centerX = -0.55; centerY = 0.0; zoom = 1.0; maxIter = 96;
+        juliaOrbit = true; orbitT = 0; dirty = true;
+        if (iterSlider) iterSlider._set(maxIter);
+      },
+      onPointerDown, onPointerMove, onPointerUp
+    };
+  })();
+
+  // =========================================================================
+  // EXHIBIT 8: CONWAY'S GAME OF LIFE (PHOSPHOR TRAILS)
+  // =========================================================================
+  const lifeExhibit = (() => {
+    const COLS = 80, ROWS = 52;
+    let cells = new Uint8Array(COLS * ROWS);
+    let nextCells = new Uint8Array(COLS * ROWS);
+    let age = new Uint16Array(COLS * ROWS);
+    let trail = new Float32Array(COLS * ROWS);
+    let pattern = 'gun';
+    let brushMode = 'glider'; // 'cell' | 'glider'
+    let genRate = 10; // generations per second
+    let genCount = 0;
+    let accTime = 0;
+    let lastTick = performance.now();
+    let painting = false;
+
+    function setCell(c, r, val = 1) {
+      const cc = ((c % COLS) + COLS) % COLS;
+      const rr = ((r % ROWS) + ROWS) % ROWS;
+      const i = rr * COLS + cc;
+      cells[i] = val;
+      if (val) { age[i] = 1; trail[i] = 1; }
+    }
+
+    function stampCoords(coords, ox, oy) {
+      for (const [x, y] of coords) setCell(ox + x, oy + y, 1);
+    }
+
+    function loadPattern(name) {
+      pattern = name;
+      cells.fill(0);
+      age.fill(0);
+      trail.fill(0);
+      genCount = 0;
+
+      if (name === 'gun') {
+        const gun = [
+          [1,5],[1,6],[2,5],[2,6],
+          [11,5],[11,6],[11,7],[12,4],[12,8],[13,3],[13,9],[14,3],[14,9],
+          [15,6],[16,4],[16,8],[17,5],[17,6],[17,7],[18,6],
+          [21,3],[21,4],[21,5],[22,3],[22,4],[22,5],[23,2],[23,6],
+          [25,1],[25,2],[25,6],[25,7],
+          [35,3],[35,4],[36,3],[36,4]
+        ];
+        stampCoords(gun, 6, 8);
+      } else if (name === 'pulsar') {
+        const q = [[2,1],[3,1],[4,1],[1,2],[1,3],[1,4],[6,2],[6,3],[6,4],[2,6],[3,6],[4,6]];
+        const cx = Math.floor(COLS / 2), cy = Math.floor(ROWS / 2);
+        for (const [dx, dy] of q) {
+          setCell(cx + dx, cy + dy);
+          setCell(cx - dx, cy + dy);
+          setCell(cx + dx, cy - dy);
+          setCell(cx - dx, cy - dy);
+        }
+      } else if (name === 'rpentomino') {
+        const rp = [[1,0],[2,0],[0,1],[1,1],[1,2]];
+        stampCoords(rp, Math.floor(COLS / 2) - 1, Math.floor(ROWS / 2) - 1);
+      } else if (name === 'fleet') {
+        const lwss = [[1,0],[4,0],[0,1],[0,2],[4,2],[0,3],[1,3],[2,3],[3,3]];
+        stampCoords(lwss, 10, 12);
+        stampCoords(lwss, 26, 24);
+        stampCoords(lwss, 42, 36);
+        const glider = [[1,0],[2,1],[0,2],[1,2],[2,2]];
+        stampCoords(glider, 8, 34);
+        stampCoords(glider, 54, 10);
+      } else {
+        for (let i = 0; i < cells.length; i++) {
+          if (Math.random() < 0.27) { cells[i] = 1; age[i] = 1; trail[i] = 1; }
+        }
+      }
+    }
+
+    function stepLife() {
+      for (let r = 0; r < ROWS; r++) {
+        const rm = (r === 0 ? ROWS - 1 : r - 1) * COLS;
+        const r0 = r * COLS;
+        const rp = (r === ROWS - 1 ? 0 : r + 1) * COLS;
+        for (let c = 0; c < COLS; c++) {
+          const cm = c === 0 ? COLS - 1 : c - 1;
+          const cp = c === COLS - 1 ? 0 : c + 1;
+          const n =
+            cells[rm + cm] + cells[rm + c] + cells[rm + cp] +
+            cells[r0 + cm] +                 cells[r0 + cp] +
+            cells[rp + cm] + cells[rp + c] + cells[rp + cp];
+          const i = r0 + c;
+          const alive = cells[i] === 1 ? (n === 2 || n === 3 ? 1 : 0) : (n === 3 ? 1 : 0);
+          nextCells[i] = alive;
+          if (alive) {
+            age[i] = Math.min(200, age[i] + 1);
+            trail[i] = 1.0;
+          } else {
+            age[i] = 0;
+            trail[i] *= 0.88;
+          }
+        }
+      }
+      const tmp = cells; cells = nextCells; nextCells = tmp;
+      genCount++;
+    }
+
+    function getMetrics() {
+      const pad = 12;
+      const cell = Math.min((W - pad * 2) / COLS, (H - pad * 2) / ROWS);
+      const ox = (W - cell * COLS) * 0.5;
+      const oy = (H - cell * ROWS) * 0.5;
+      return { cell, ox, oy };
+    }
+
+    function buildControls() {
+      controlsPanel.innerHTML = '';
+      controlBadge.textContent = 'B3 / S23';
+
+      const patGrp = makeButtonGroup({
+        label: '전설적인 패턴 프리셋',
+        options: [
+          { label: '고스퍼 글라이더 건', value: 'gun' },
+          { label: '펄사 (주기 3)', value: 'pulsar' },
+          { label: 'R-펜토미노', value: 'rpentomino' },
+          { label: '우주선 함대', value: 'fleet' },
+          { label: '무작위 수프', value: 'soup' },
+        ],
+        value: pattern,
+        onChange: loadPattern
+      });
+
+      const brushGrp = makeButtonGroup({
+        label: '클릭 브러시',
+        options: [
+          { label: '글라이더 발사', value: 'glider' },
+          { label: '세포 직접 그리기', value: 'cell' },
+        ],
+        value: brushMode,
+        onChange: v => { brushMode = v; }
+      });
+
+      const rateSlider = makeSlider({
+        label: '세대 진행 속도',
+        min: 2, max: 30, step: 1, value: genRate,
+        format: v => `${v} 세대/초`,
+        onChange: v => { genRate = v; }
+      });
+
+      const clearBtn = el('button', {
+        type: 'button',
+        class: 'w-full py-2 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer',
+        text: '격자 모두 비우기',
+        onClick: () => { cells.fill(0); age.fill(0); trail.fill(0); genCount = 0; }
+      });
+
+      controlsPanel.append(patGrp, brushGrp, rateSlider, clearBtn);
+    }
+
+    function update() {
+      const now = performance.now();
+      const dt = Math.min(0.1, (now - lastTick) / 1000);
+      lastTick = now;
+      accTime += dt;
+      const stepDur = 1 / genRate;
+      let steps = 0;
+      while (accTime >= stepDur && steps < 4) {
+        stepLife();
+        accTime -= stepDur;
+        steps++;
+      }
+    }
+
+    function render() {
+      const pal = getPalette();
+      ctx.fillStyle = pal.canvasBg;
+      ctx.fillRect(0, 0, W, H);
+
+      const { cell, ox, oy } = getMetrics();
+      let pop = 0;
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const i = r * COLS + c;
+          const x = ox + c * cell;
+          const y = oy + r * cell;
+          if (cells[i]) {
+            pop++;
+            const a = Math.min(1, age[i] / 24);
+            const hue = 175 + a * 75; // newborn cyan -> mature indigo/emerald
+            ctx.fillStyle = pal.light
+              ? `hsl(${hue}, 82%, ${42 + (1 - a) * 14}%)`
+              : `hsl(${hue}, 92%, ${58 + (1 - a) * 16}%)`;
+            ctx.fillRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
+          } else if (trail[i] > 0.04) {
+            ctx.fillStyle = pal.light
+              ? `rgba(14, 165, 233, ${trail[i] * 0.25})`
+              : `rgba(56, 189, 248, ${trail[i] * 0.30})`;
+            ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
+          }
+        }
+      }
+
+      // Outer subtle border
+      ctx.strokeStyle = pal.gridLine;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(ox, oy, cell * COLS, cell * ROWS);
+
+      canvasMetrics.textContent = `세대 ${genCount} · 생존 세포 ${pop}`;
+    }
+
+    function applyBrush(pos, isClick) {
+      const { cell, ox, oy } = getMetrics();
+      const c = Math.floor((pos.x - ox) / cell);
+      const r = Math.floor((pos.y - oy) / cell);
+      if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return;
+      if (brushMode === 'glider') {
+        if (isClick) stampCoords([[1,0],[2,1],[0,2],[1,2],[2,2]], c - 1, r - 1);
+      } else {
+        setCell(c, r, 1);
+      }
+    }
+
+    return {
+      title: '콘웨이의 생명 게임 (Conway’s Game of Life)',
+      subtitle: '탄생과 죽음의 규칙 단 두 줄로 우주선과 컴퓨터까지 창조하는 세포 자동자',
+      hint: '캔버스를 클릭해 글라이더를 발사하거나, 세포 브러시로 생명체를 직접 그려보세요',
+      desc: '1970년 존 콘웨이가 고안한 이 격자 세계의 법칙은 단 두 줄입니다. "이웃이 3개면 탄생하고, 2~3개면 생존하며, 그 외에는 죽는다." 그럼에도 이 단순한 세계는 스스로 복제하고 이동하는 글라이더와 튜링 완전한 논리 회로까지 품고 있습니다.',
+      formula: 'Birth: N(x) = 3   |   Survival: N(x) ∈ {2, 3}',
+      tip: '팁: "R-펜토미노"는 단 5개의 세포로 시작하지만 무려 1,103세대 동안 폭발적으로 진화하며 글라이더들을 쏟아냅니다.',
+      init: () => loadPattern('gun'),
+      buildControls, update, render,
+      onResize: () => {},
+      reset: () => loadPattern(pattern),
+      onPointerDown: (pos) => { painting = true; applyBrush(pos, true); },
+      onPointerMove: (pos) => { if (painting && brushMode === 'cell') applyBrush(pos, false); },
+      onPointerUp: () => { painting = false; }
+    };
+  })();
+
+  // =========================================================================
+  // EXHIBIT 9: WAVE FUNCTION COLLAPSE (WFC — ENTROPY & PROPAGATION)
+  // =========================================================================
+  const wfcExhibit = (() => {
+    const COLS = 16, ROWS = 11;
+    // Closed-loop 11 tileset (no dead-ends: 0=empty, curves, straights, T-junctions, cross)
+    // Bitmask: Top=1, Right=2, Bottom=4, Left=8
+    const TILES = [0, 3, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15];
+    const WEIGHTS = {
+      0: 1.4,
+      3: 3.0, 6: 3.0, 9: 3.0, 12: 3.0, // curves
+      5: 2.6, 10: 2.6,                 // straights
+      7: 1.5, 11: 1.5, 13: 1.5, 14: 1.5, // T-junctions
+      15: 0.9                           // cross
+    };
+
+    let options = []; // array of arrays of valid tile masks per cell
+    let collapsed = []; // -1 or tile mask
+    let pulse = []; // visual flash intensity on propagation/collapse
+    let style = 'truchet'; // 'truchet' | 'circuit' | 'labyrinth'
+    let speed = 3; // collapses per tick
+    let tickAcc = 0;
+    let collapsedCount = 0;
+    let propWaves = 0;
+
+    function initWFC() {
+      const total = COLS * ROWS;
+      options = Array.from({ length: total }, () => [...TILES]);
+      collapsed = new Int8Array(total).fill(-1);
+      pulse = new Float32Array(total).fill(0);
+      collapsedCount = 0;
+      propWaves = 0;
+    }
+
+    function propagateFrom(startIdx) {
+      const queue = [startIdx];
+      const dirs = [
+        { dc: 0, dr: -1, bit: 1, opp: 4 },
+        { dc: 1, dr: 0, bit: 2, opp: 8 },
+        { dc: 0, dr: 1, bit: 4, opp: 1 },
+        { dc: -1, dr: 0, bit: 8, opp: 2 }
+      ];
+      while (queue.length) {
+        const cur = queue.shift();
+        const cc = cur % COLS, cr = Math.floor(cur / COLS);
+        const curOpts = options[cur];
+        for (const d of dirs) {
+          const nc = cc + d.dc, nr = cr + d.dr;
+          if (nc < 0 || nc >= COLS || nr < 0 || nr >= ROWS) continue;
+          const nIdx = nr * COLS + nc;
+          if (collapsed[nIdx] !== -1) continue;
+
+          // Collect allowed socket states (0 and/or 1) on edge `d.bit` from curOpts
+          let allow0 = false, allow1 = false;
+          for (const t of curOpts) {
+            if (t & d.bit) allow1 = true; else allow0 = true;
+          }
+          const prevLen = options[nIdx].length;
+          const filtered = options[nIdx].filter(nt => (nt & d.opp) ? allow1 : allow0);
+          if (filtered.length === 0) {
+            return false; // contradiction
+          }
+          if (filtered.length < prevLen) {
+            options[nIdx] = filtered;
+            pulse[nIdx] = 0.85;
+            propWaves++;
+            if (filtered.length === 1) {
+              collapsed[nIdx] = filtered[0];
+              collapsedCount++;
+              pulse[nIdx] = 1.0;
+            }
+            queue.push(nIdx);
+          }
+        }
+      }
+      return true;
+    }
+
+    function collapseCell(cellIdx) {
+      if (collapsed[cellIdx] !== -1) return;
+      const opts = options[cellIdx];
+      let sumW = 0;
+      for (const t of opts) sumW += (WEIGHTS[t] || 1);
+      let r = Math.random() * sumW;
+      let chosen = opts[0];
+      for (const t of opts) {
+        r -= (WEIGHTS[t] || 1);
+        if (r <= 0) { chosen = t; break; }
+      }
+      options[cellIdx] = [chosen];
+      collapsed[cellIdx] = chosen;
+      collapsedCount++;
+      pulse[cellIdx] = 1.0;
+      if (!propagateFrom(cellIdx)) {
+        // Rare contradiction: cleanly restart
+        initWFC();
+      }
+    }
+
+    function stepWFC() {
+      if (collapsedCount >= COLS * ROWS) return;
+      // Pick minimum entropy uncollapsed cell
+      let minE = Infinity;
+      let candidates = [];
+      for (let i = 0; i < COLS * ROWS; i++) {
+        if (collapsed[i] !== -1) continue;
+        const e = options[i].length;
+        if (e < minE) { minE = e; candidates = [i]; }
+        else if (e === minE) candidates.push(i);
+      }
+      if (candidates.length === 0) return;
+      const pick = candidates[Math.floor(Math.random() * candidates.length)];
+      collapseCell(pick);
+    }
+
+    function getMetrics() {
+      const pad = 18;
+      const cell = Math.floor(Math.min((W - pad * 2) / COLS, (H - pad * 2) / ROWS));
+      const ox = Math.floor((W - cell * COLS) * 0.5);
+      const oy = Math.floor((H - cell * ROWS) * 0.5);
+      return { cell, ox, oy };
+    }
+
+    function drawTile(x, y, s, mask, pal) {
+      const cx = x + s * 0.5, cy = y + s * 0.5;
+      const top = !!(mask & 1), right = !!(mask & 2), bottom = !!(mask & 4), left = !!(mask & 8);
+      if (mask === 0) return;
+
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      if (style === 'truchet') {
+        ctx.strokeStyle = pal.accent1;
+        ctx.lineWidth = Math.max(3, s * 0.22);
+        const r = s * 0.5;
+        ctx.beginPath();
+        // Pure curves
+        if (mask === 3) { ctx.arc(x + s, y, r, Math.PI * 0.5, Math.PI); }
+        else if (mask === 6) { ctx.arc(x + s, y + s, r, Math.PI, Math.PI * 1.5); }
+        else if (mask === 12) { ctx.arc(x, y + s, r, Math.PI * 1.5, Math.PI * 2); }
+        else if (mask === 9) { ctx.arc(x, y, r, 0, Math.PI * 0.5); }
+        else {
+          if (top) { ctx.moveTo(cx, y); ctx.lineTo(cx, cy); }
+          if (right) { ctx.moveTo(x + s, cy); ctx.lineTo(cx, cy); }
+          if (bottom) { ctx.moveTo(cx, y + s); ctx.lineTo(cx, cy); }
+          if (left) { ctx.moveTo(x, cy); ctx.lineTo(cx, cy); }
+        }
+        ctx.stroke();
+        if (mask === 7 || mask === 11 || mask === 13 || mask === 14 || mask === 15) {
+          ctx.fillStyle = pal.accent4;
+          ctx.beginPath();
+          ctx.arc(cx, cy, s * 0.14, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (style === 'circuit') {
+        ctx.strokeStyle = pal.accent3;
+        ctx.lineWidth = Math.max(2.2, s * 0.14);
+        ctx.beginPath();
+        if (top) { ctx.moveTo(cx, y); ctx.lineTo(cx, cy); }
+        if (right) { ctx.moveTo(x + s, cy); ctx.lineTo(cx, cy); }
+        if (bottom) { ctx.moveTo(cx, y + s); ctx.lineTo(cx, cy); }
+        if (left) { ctx.moveTo(x, cy); ctx.lineTo(cx, cy); }
+        ctx.stroke();
+
+        ctx.fillStyle = pal.canvasBg;
+        ctx.strokeStyle = pal.accent3;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(cx, cy, s * 0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        // labyrinth double-walled stone corridor
+        ctx.strokeStyle = pal.light ? '#475569' : '#94a3b8';
+        ctx.lineWidth = Math.max(4, s * 0.34);
+        ctx.beginPath();
+        if (top) { ctx.moveTo(cx, y); ctx.lineTo(cx, cy); }
+        if (right) { ctx.moveTo(x + s, cy); ctx.lineTo(cx, cy); }
+        if (bottom) { ctx.moveTo(cx, y + s); ctx.lineTo(cx, cy); }
+        if (left) { ctx.moveTo(x, cy); ctx.lineTo(cx, cy); }
+        ctx.stroke();
+
+        ctx.strokeStyle = pal.accent5;
+        ctx.lineWidth = Math.max(1.5, s * 0.10);
+        ctx.stroke();
+      }
+    }
+
+    function buildControls() {
+      controlsPanel.innerHTML = '';
+      controlBadge.textContent = 'Min Entropy · AC-3';
+
+      const styleGrp = makeButtonGroup({
+        label: '타일 렌더링 스타일',
+        options: [
+          { label: '트루셰 아치', value: 'truchet' },
+          { label: '네온 회로', value: 'circuit' },
+          { label: '고대 미궁', value: 'labyrinth' },
+        ],
+        value: style,
+        onChange: v => { style = v; }
+      });
+
+      const spdSlider = makeSlider({
+        label: '붕괴 전파 속도',
+        min: 1, max: 10, step: 1, value: speed,
+        format: v => `${v}×`,
+        onChange: v => { speed = v; }
+      });
+
+      const stepBtn = el('button', {
+        type: 'button',
+        class: 'w-full py-2 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer',
+        text: '최소 엔트로피 1칸 붕괴하기',
+        onClick: () => stepWFC()
+      });
+
+      controlsPanel.append(styleGrp, spdSlider, stepBtn);
+    }
+
+    function update() {
+      for (let i = 0; i < pulse.length; i++) {
+        if (pulse[i] > 0.01) pulse[i] *= 0.88;
+        else pulse[i] = 0;
+      }
+      tickAcc += speed * 0.14;
+      while (tickAcc >= 1) {
+        stepWFC();
+        tickAcc -= 1;
+      }
+    }
+
+    function render() {
+      const pal = getPalette();
+      ctx.fillStyle = pal.canvasBg;
+      ctx.fillRect(0, 0, W, H);
+
+      const { cell, ox, oy } = getMetrics();
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const i = r * COLS + c;
+          const x = ox + c * cell;
+          const y = oy + r * cell;
+
+          // Subtle grid cell
+          ctx.strokeStyle = pal.gridLine;
+          ctx.lineWidth = 0.8;
+          ctx.strokeRect(x, y, cell, cell);
+
+          if (pulse[i] > 0.02) {
+            ctx.fillStyle = pal.light
+              ? `rgba(2, 132, 199, ${pulse[i] * 0.28})`
+              : `rgba(56, 189, 248, ${pulse[i] * 0.34})`;
+            ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
+          }
+
+          if (collapsed[i] !== -1) {
+            drawTile(x, y, cell, collapsed[i], pal);
+          } else {
+            // Superposition entropy badge
+            const ent = options[i].length;
+            const ratio = ent / TILES.length;
+            ctx.fillStyle = ratio < 0.35
+              ? (pal.light ? 'rgba(217, 119, 6, 0.16)' : 'rgba(251, 191, 36, 0.16)')
+              : 'transparent';
+            ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
+            ctx.fillStyle = ratio < 0.35 ? pal.accent4 : pal.muted;
+            ctx.font = `600 ${Math.max(10, Math.floor(cell * 0.34))}px monospace`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(ent), x + cell * 0.5, y + cell * 0.5);
+          }
+        }
+      }
+
+      canvasMetrics.textContent = `붕괴 ${collapsedCount}/${COLS * ROWS} · 제약 전파 ${propWaves}회`;
+    }
+
+    function onPointerDown(pos) {
+      const { cell, ox, oy } = getMetrics();
+      const c = Math.floor((pos.x - ox) / cell);
+      const r = Math.floor((pos.y - oy) / cell);
+      if (c >= 0 && c < COLS && r >= 0 && r < ROWS) {
+        collapseCell(r * COLS + c);
+      }
+    }
+
+    return {
+      title: '파동 함수 붕괴 (Wave Function Collapse)',
+      subtitle: '양자 중첩처럼 남아 있던 가능성들이 엔트로피를 따라 스스로 조화를 찾아내는 과정',
+      hint: '아직 확정되지 않은 숫자 칸(남은 가능성 수)을 클릭해 직접 붕괴시키고 제약 파동을 일으켜 보세요',
+      desc: '모든 칸은 처음에 12가지 가능한 타일이 중첩된 상태로 시작합니다. 매 순간 가장 불확실성(엔트로피)이 낮은 칸을 하나 확정하면, 그 제약이 이웃 칸들로 연쇄 전파되며 단 하나의 어긋남 없이 전체 회로와 미궁이 결정처럼 완성됩니다.',
+      formula: 'Pick argmin H(cell) → Collapse → Propagate Constraints (AC-3)',
+      tip: '팁: 일시정지 후 "최소 엔트로피 1칸 붕괴하기"를 누르거나 원하는 칸을 클릭해, 제약이 도미노처럼 퍼지는 모습을 천천히 관찰해 보세요.',
+      init: initWFC,
+      buildControls, update, render,
+      onResize: () => {},
+      reset: initWFC,
+      onPointerDown
+    };
+  })();
+
+  // =========================================================================
+  // EXHIBIT 10: L-SYSTEM FRACTALS & SPACE-FILLING CURVES
+  // =========================================================================
+  const lsystemExhibit = (() => {
+    const PRESETS = {
+      tree: {
+        axiom: 'X',
+        rules: { X: 'F+[[X]-X]-F[-FX]+X', F: 'FF' },
+        angle: 25, depth: 5, maxDepth: 6, startAngle: -90, isTree: true,
+        ruleText: 'X → F+[[X]−X]−F[−FX]+X,  F → FF'
+      },
+      dragon: {
+        axiom: 'FX',
+        rules: { X: 'X+YF+', Y: '-FX-Y' },
+        angle: 90, depth: 11, maxDepth: 13, startAngle: 0, isTree: false,
+        ruleText: 'X → X+YF+,  Y → −FX−Y'
+      },
+      hilbert: {
+        axiom: 'A',
+        rules: { A: '-BF+AFA+FB-', B: '+AF-BFB-FA+' },
+        angle: 90, depth: 5, maxDepth: 6, startAngle: 0, isTree: false,
+        ruleText: 'A → −BF+AFA+FB−,  B → +AF−BFB−FA+'
+      },
+      koch: {
+        axiom: 'F++F++F',
+        rules: { F: 'F-F++F-F' },
+        angle: 60, depth: 4, maxDepth: 5, startAngle: 0, isTree: false,
+        ruleText: 'F → F−F++F−F  (Axiom: F++F++F)'
+      },
+      sierpinski: {
+        axiom: 'A',
+        rules: { A: 'B-A-B', B: 'A+B+A' },
+        angle: 60, depth: 6, maxDepth: 7, startAngle: 0, isTree: false,
+        ruleText: 'A → B−A−B,  B → A+B+A'
+      }
+    };
+
+    let preset = 'dragon';
+    let depth = 11;
+    let angleDeg = 90;
+    let segments = []; // { x1, y1, x2, y2, depthRatio, idxRatio }
+    let progress = 0;
+    let growSpeed = 0.015;
+    let depthSlider = null, angleSlider = null;
+
+    function rebuildGeometry() {
+      const cfg = PRESETS[preset];
+      let str = cfg.axiom;
+      for (let d = 0; d < depth; d++) {
+        let next = '';
+        for (let i = 0; i < str.length; i++) {
+          const ch = str[i];
+          next += cfg.rules[ch] || ch;
+        }
+        str = next;
+        if (str.length > 90000) break;
+      }
+
+      // Turtle graphics pass to collect raw segments & bounds
+      const rad = (angleDeg * Math.PI) / 180;
+      let x = 0, y = 0, a = (cfg.startAngle * Math.PI) / 180;
+      const stack = [];
+      const raw = [];
+      let minX = 0, maxX = 0, minY = 0, maxY = 0;
+
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        if (ch === 'F' || ch === 'A' || ch === 'B') {
+          if (preset === 'hilbert' && ch !== 'F') continue;
+          const nx = x + Math.cos(a);
+          const ny = y + Math.sin(a);
+          raw.push({ x1: x, y1: y, x2: nx, y2: ny, lvl: stack.length });
+          x = nx; y = ny;
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+        } else if (ch === '+') {
+          a += rad;
+        } else if (ch === '-') {
+          a -= rad;
+        } else if (ch === '[') {
+          stack.push({ x, y, a });
+        } else if (ch === ']') {
+          const s = stack.pop();
+          if (s) { x = s.x; y = s.y; a = s.a; }
+        }
+      }
+
+      // Auto-fit into canvas with breathing margin
+      const spanX = Math.max(1e-4, maxX - minX);
+      const spanY = Math.max(1e-4, maxY - minY);
+      const pad = 34;
+      const scale = Math.min((W - pad * 2) / spanX, (H - pad * 2) / spanY);
+      const ox = (W - spanX * scale) * 0.5 - minX * scale;
+      const oy = (H - spanY * scale) * 0.5 - minY * scale;
+
+      const total = Math.max(1, raw.length);
+      let maxLvl = 1;
+      for (const s of raw) if (s.lvl > maxLvl) maxLvl = s.lvl;
+
+      segments = raw.map((s, idx) => ({
+        x1: ox + s.x1 * scale,
+        y1: oy + s.y1 * scale,
+        x2: ox + s.x2 * scale,
+        y2: oy + s.y2 * scale,
+        lvlRatio: s.lvl / maxLvl,
+        idxRatio: idx / total
+      }));
+      beautyFormula.textContent = cfg.ruleText;
+    }
+
+    function selectPreset(name) {
+      preset = name;
+      const cfg = PRESETS[name];
+      depth = cfg.depth;
+      angleDeg = cfg.angle;
+      progress = 0;
+      if (depthSlider) { depthSlider._setMax(cfg.maxDepth); depthSlider._set(depth); }
+      if (angleSlider) angleSlider._set(angleDeg);
+      rebuildGeometry();
+    }
+
+    function buildControls() {
+      controlsPanel.innerHTML = '';
+      controlBadge.textContent = 'String Rewriting';
+      const cfg = PRESETS[preset];
+
+      const preGrp = makeButtonGroup({
+        label: '프랙탈 문법 프리셋',
+        options: [
+          { label: '드래곤 커브', value: 'dragon' },
+          { label: '힐베르트 곡선', value: 'hilbert' },
+          { label: '프랙탈 나무', value: 'tree' },
+          { label: '코흐 눈송이', value: 'koch' },
+          { label: '시에르핀스키', value: 'sierpinski' },
+        ],
+        value: preset,
+        onChange: selectPreset
+      });
+
+      depthSlider = makeSlider({
+        label: '재귀 세대 (Depth)',
+        min: 1, max: cfg.maxDepth, step: 1, value: depth,
+        format: v => `${v}세대`,
+        onChange: v => { depth = v; progress = 0; rebuildGeometry(); }
+      });
+
+      angleSlider = makeSlider({
+        label: '회전 각도 (Angle Morph)',
+        min: 10, max: 140, step: 1, value: angleDeg,
+        format: v => `${v}°`,
+        onChange: v => { angleDeg = v; progress = 1; rebuildGeometry(); }
+      });
+
+      const spdSlider = makeSlider({
+        label: '성장 애니메이션 속도',
+        min: 0.004, max: 0.05, step: 0.002, value: growSpeed,
+        format: v => `${Math.round(v * 200)}×`,
+        onChange: v => { growSpeed = v; }
+      });
+
+      const replayBtn = el('button', {
+        type: 'button',
+        class: 'w-full py-2 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer',
+        text: '0%부터 다시 펼쳐 그리기',
+        onClick: () => { progress = 0; }
+      });
+
+      controlsPanel.append(preGrp, depthSlider, angleSlider, spdSlider, replayBtn);
+      beautyFormula.textContent = cfg.ruleText;
+    }
+
+    function update() {
+      if (progress < 1) {
+        progress = Math.min(1, progress + growSpeed);
+      }
+    }
+
+    function render() {
+      const pal = getPalette();
+      ctx.fillStyle = pal.canvasBg;
+      ctx.fillRect(0, 0, W, H);
+
+      const drawCount = Math.floor(segments.length * progress);
+      const isTree = PRESETS[preset].isTree;
+      ctx.lineCap = 'round';
+
+      for (let i = 0; i < drawCount; i++) {
+        const s = segments[i];
+        if (isTree) {
+          const hue = 115 + s.lvlRatio * 45;
+          const lum = pal.light ? 32 + s.lvlRatio * 18 : 44 + s.lvlRatio * 26;
+          ctx.strokeStyle = `hsl(${hue}, 65%, ${lum}%)`;
+          ctx.lineWidth = Math.max(0.8, (1 - s.lvlRatio) * 2.8);
+        } else {
+          const hue = (195 + s.idxRatio * 240) % 360;
+          ctx.strokeStyle = pal.light
+            ? `hsl(${hue}, 82%, 42%)`
+            : `hsl(${hue}, 92%, 64%)`;
+          ctx.lineWidth = segments.length > 4000 ? 1.15 : 1.7;
+        }
+        ctx.beginPath();
+        ctx.moveTo(s.x1, s.y1);
+        ctx.lineTo(s.x2, s.y2);
+        ctx.stroke();
+      }
+
+      canvasMetrics.textContent = `선분 ${drawCount}/${segments.length} · 각도 ${angleDeg}°`;
+    }
+
+    return {
+      title: 'L-시스템 프랙탈 (Lindenmayer Systems)',
+      subtitle: '단 한 줄의 문자열 치환 규칙이 나무, 눈송이, 공간충전곡선으로 피어납니다',
+      hint: '회전 각도(Angle) 슬라이더를 천천히 움직여 프랙탈 기하학이 실시간으로 변신하는 모습을 보세요',
+      desc: '생물학자 아리스티드 린덴마이어가 식물의 성장을 모델링하기 위해 만든 L-시스템은, 문자를 규칙에 따라 반복 치환한 뒤 거북이 그래픽으로 해석합니다. 단 몇 글자의 문법만으로 1차원 선이 2차원 평면을 빈틈없이 채우는 힐베르트 곡선과 우아한 나무가 탄생합니다.',
+      formula: 'X → X+YF+,  Y → −FX−Y',
+      tip: '팁: "드래곤 커브"에서 각도를 90°에서 60°나 120°로 바꾸거나, "힐베르트 곡선"의 세대를 1→6까지 올려보세요.',
+      init: () => selectPreset('dragon'),
+      buildControls, update, render,
+      onResize: () => rebuildGeometry(),
+      reset: () => { progress = 0; }
+    };
+  })();
+
+  // =========================================================================
+  // EXHIBIT 11: DOUBLE PENDULUM BUTTERFLY EFFECT (RK4 CHAOS)
+  // =========================================================================
+  const pendulumExhibit = (() => {
+    const G = 9.81;
+    const L1 = 1.0, L2 = 1.0, M1 = 1.0, M2 = 1.0;
+    let count = 18;
+    let spreadDeg = 0.05; // total spread across entire rainbow ensemble
+    let startA1 = 2.25;   // radians (~129°)
+    let startA2 = 2.45;
+    let showRods = true;
+    let pendulums = [];
+    let elapsed = 0;
+
+    function deriv(a1, a2, w1, w2) {
+      const da = a1 - a2;
+      const sinDa = Math.sin(da), cosDa = Math.cos(da);
+      const denom = 2 * M1 + M2 - M2 * Math.cos(2 * da);
+      const dw1 = (
+        -G * (2 * M1 + M2) * Math.sin(a1)
+        - M2 * G * Math.sin(a1 - 2 * a2)
+        - 2 * sinDa * M2 * (w2 * w2 * L2 + w1 * w1 * L1 * cosDa)
+      ) / (L1 * denom);
+      const dw2 = (
+        2 * sinDa * (
+          w1 * w1 * L1 * (M1 + M2)
+          + G * (M1 + M2) * Math.cos(a1)
+          + w2 * w2 * L2 * M2 * cosDa
+        )
+      ) / (L2 * denom);
+      return [w1, w2, dw1, dw2];
+    }
+
+    function rk4Step(p, dt) {
+      const [k1a1, k1a2, k1w1, k1w2] = deriv(p.a1, p.a2, p.w1, p.w2);
+      const [k2a1, k2a2, k2w1, k2w2] = deriv(
+        p.a1 + 0.5 * dt * k1a1, p.a2 + 0.5 * dt * k1a2,
+        p.w1 + 0.5 * dt * k1w1, p.w2 + 0.5 * dt * k1w2
+      );
+      const [k3a1, k3a2, k3w1, k3w2] = deriv(
+        p.a1 + 0.5 * dt * k2a1, p.a2 + 0.5 * dt * k2a2,
+        p.w1 + 0.5 * dt * k2w1, p.w2 + 0.5 * dt * k2w2
+      );
+      const [k4a1, k4a2, k4w1, k4w2] = deriv(
+        p.a1 + dt * k3a1, p.a2 + dt * k3a2,
+        p.w1 + dt * k3w1, p.w2 + dt * k3w2
+      );
+      p.a1 += (dt / 6) * (k1a1 + 2 * k2a1 + 2 * k3a1 + k4a1);
+      p.a2 += (dt / 6) * (k1a2 + 2 * k2a2 + 2 * k3a2 + k4a2);
+      p.w1 += (dt / 6) * (k1w1 + 2 * k2w1 + 2 * k3w1 + k4w1);
+      p.w2 += (dt / 6) * (k1w2 + 2 * k2w2 + 2 * k3w2 + k4w2);
+    }
+
+    function resetEnsemble() {
+      pendulums = [];
+      elapsed = 0;
+      const spreadRad = (spreadDeg * Math.PI) / 180;
+      for (let i = 0; i < count; i++) {
+        const frac = count === 1 ? 0 : (i / (count - 1)) - 0.5;
+        pendulums.push({
+          a1: startA1 + frac * spreadRad,
+          a2: startA2,
+          w1: 0,
+          w2: 0,
+          hue: (i / Math.max(1, count)) * 310 + 185,
+          trail: []
+        });
+      }
+    }
+
+    function buildControls() {
+      controlsPanel.innerHTML = '';
+      controlBadge.textContent = 'Runge-Kutta RK4';
+
+      const cntSlider = makeSlider({
+        label: '동시 투하 진자 개수',
+        min: 1, max: 30, step: 1, value: count,
+        format: v => `${v}개`,
+        onChange: v => { count = v; resetEnsemble(); }
+      });
+
+      const sprSlider = makeSlider({
+        label: '초기 각도 오차 (나비효과 씨앗)',
+        min: 0.005, max: 0.5, step: 0.005, value: spreadDeg,
+        format: v => `±${(v * 0.5).toFixed(3)}°`,
+        onChange: v => { spreadDeg = v; resetEnsemble(); }
+      });
+
+      const rodToggle = makeToggle({
+        label: '진자 막대 표시 (끄면 순수 궤적)',
+        checked: showRods,
+        onChange: v => { showRods = v; }
+      });
+
+      const dropGrp = makeButtonGroup({
+        label: '초기 에너지 위치',
+        options: [
+          { label: '고에너지 카오스', value: 'high' },
+          { label: '수평 낙하', value: 'mid' },
+          { label: '거의 수직 도립', value: 'top' },
+        ],
+        value: 'high',
+        onChange: (v) => {
+          if (v === 'high') { startA1 = 2.25; startA2 = 2.45; }
+          else if (v === 'mid') { startA1 = 1.57; startA2 = 1.57; }
+          else { startA1 = 3.05; startA2 = 3.05; }
+          resetEnsemble();
+        }
+      });
+
+      controlsPanel.append(dropGrp, cntSlider, sprSlider, rodToggle);
+    }
+
+    function update() {
+      const subSteps = 4;
+      const dt = 0.016 / subSteps;
+      const scale = Math.min(W, H) * 0.21;
+      const cx = W * 0.5, cy = H * 0.44;
+
+      for (const p of pendulums) {
+        for (let s = 0; s < subSteps; s++) rk4Step(p, dt);
+        const x1 = cx + scale * Math.sin(p.a1);
+        const y1 = cy + scale * Math.cos(p.a1);
+        const x2 = x1 + scale * Math.sin(p.a2);
+        const y2 = y1 + scale * Math.cos(p.a2);
+        p.trail.push({ x: x2, y: y2 });
+        if (p.trail.length > 68) p.trail.shift();
+      }
+      elapsed += 0.016;
+    }
+
+    function render() {
+      const pal = getPalette();
+      ctx.fillStyle = pal.canvasBg;
+      ctx.fillRect(0, 0, W, H);
+
+      const scale = Math.min(W, H) * 0.21;
+      const cx = W * 0.5, cy = H * 0.44;
+
+      // Subtle pivot halo
+      ctx.strokeStyle = pal.gridLine;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, scale * 2, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Draw trails
+      ctx.lineCap = 'round';
+      for (const p of pendulums) {
+        const tr = p.trail;
+        if (tr.length > 1) {
+          for (let i = 1; i < tr.length; i++) {
+            const frac = i / tr.length;
+            ctx.strokeStyle = pal.light
+              ? `hsla(${p.hue % 360}, 82%, 42%, ${frac * 0.55})`
+              : `hsla(${p.hue % 360}, 95%, 64%, ${frac * 0.62})`;
+            ctx.lineWidth = 0.8 + frac * 1.8;
+            ctx.beginPath();
+            ctx.moveTo(tr[i - 1].x, tr[i - 1].y);
+            ctx.lineTo(tr[i].x, tr[i].y);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Draw rods & bobs
+      let sumCos = 0, sumSin = 0;
+      for (const p of pendulums) {
+        const x1 = cx + scale * Math.sin(p.a1);
+        const y1 = cy + scale * Math.cos(p.a1);
+        const x2 = x1 + scale * Math.sin(p.a2);
+        const y2 = y1 + scale * Math.cos(p.a2);
+        sumCos += Math.cos(p.a2);
+        sumSin += Math.sin(p.a2);
+
+        const col = pal.light
+          ? `hsl(${p.hue % 360}, 84%, 42%)`
+          : `hsl(${p.hue % 360}, 95%, 66%)`;
+
+        if (showRods) {
+          ctx.strokeStyle = pal.light
+            ? `hsla(${p.hue % 360}, 70%, 38%, 0.45)`
+            : `hsla(${p.hue % 360}, 90%, 72%, 0.45)`;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(x2, y2, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Center pivot pin
+      ctx.fillStyle = pal.text;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Divergence metric: 0% when perfectly synchronized, 100% when fully scattered
+      const coherence = Math.hypot(sumCos, sumSin) / Math.max(1, pendulums.length);
+      const divergence = (1 - coherence) * 100;
+      canvasMetrics.textContent = `경과 ${elapsed.toFixed(1)}s · 카오스 발산도 ${divergence.toFixed(0)}%`;
+    }
+
+    function onPointerDown(pos) {
+      // Click anywhere to set new initial launch angle toward cursor!
+      const cx = W * 0.5, cy = H * 0.44;
+      startA1 = Math.atan2(pos.x - cx, pos.y - cy);
+      startA2 = startA1 + 0.35;
+      resetEnsemble();
+    }
+
+    return {
+      title: '이중 진자 나비효과 (RK4 Deterministic Chaos)',
+      subtitle: '0.025°의 미세한 차이가 수 초 만에 완전히 다른 우주로 갈라지는 결정론적 혼돈',
+      hint: '캔버스의 원하는 방향을 클릭하면 그 각도에서 18개의 무지개 진자를 동시에 떨어뜨립니다',
+      desc: '4차 룬게-쿠타(RK4) 수치적분으로 시뮬레이션한 18개의 이중 진자는 완벽히 동일한 물리 법칙을 따르며, 초기 각도만 0.025° 다릅니다. 처음 몇 초간은 한 몸처럼 흔들리다가, 임계 순간이 지나면 눈부신 무지개 리본으로 폭발하며 예측 불가능한 카오스의 아름다움을 드러냅니다.',
+      formula: 'yₙ₊₁ = yₙ + (h/6)(k₁ + 2k₂ + 2k₃ + k₄)   [Δθ₀ = 0.025°]',
+      tip: '팁: "거의 수직 도립"을 선택해 보세요. 잠깐의 완벽한 일체감 뒤에 가장 극적인 나비효과가 펼쳐집니다.',
+      init: resetEnsemble,
+      buildControls, update, render,
+      onResize: () => {},
+      reset: resetEnsemble,
+      onPointerDown
+    };
+  })();
+
+  // =========================================================================
+  // EXHIBIT 12: MINIMUM SPANNING TREE (PRIM & KRUSKAL)
+  // =========================================================================
+  const mstExhibit = (() => {
+    let algo = 'prim'; // 'prim' | 'kruskal'
+    let layout = 'constellation'; // 'constellation' | 'clusters' | 'ring'
+    let nodeCount = 54;
+    let speed = 2; // steps per tick
+    let nodes = [];
+    let allEdges = []; // { u, v, w }
+    let mstEdges = [];
+    let rejectedEdge = null;
+    let activeEdge = null;
+
+    // Prim state
+    let inTree = [];
+    // Kruskal state
+    let dsuParent = [];
+    let edgeCursor = 0;
+    let rejectedCount = 0;
+    let totalCost = 0;
+    let done = false;
+    let tickAcc = 0;
+
+    function find(x) {
+      while (dsuParent[x] !== x) {
+        dsuParent[x] = dsuParent[dsuParent[x]];
+        x = dsuParent[x];
+      }
+      return x;
+    }
+
+    function buildGraph() {
+      allEdges = [];
+      const n = nodes.length;
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          const w = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y);
+          allEdges.push({ u: i, v: j, w });
+        }
+      }
+      allEdges.sort((a, b) => a.w - b.w);
+      resetAlgoOnly();
+    }
+
+    function resetAlgoOnly() {
+      const n = nodes.length;
+      mstEdges = [];
+      rejectedEdge = null;
+      activeEdge = null;
+      rejectedCount = 0;
+      totalCost = 0;
+      done = n <= 1;
+
+      inTree = new Uint8Array(n);
+      if (n > 0) inTree[0] = 1;
+
+      dsuParent = Array.from({ length: n }, (_, i) => i);
+      edgeCursor = 0;
+    }
+
+    function spawnNodes() {
+      nodes = [];
+      const pad = 42;
+      if (layout === 'clusters') {
+        const centers = [
+          { x: W * 0.25, y: H * 0.35 },
+          { x: W * 0.74, y: H * 0.32 },
+          { x: W * 0.50, y: H * 0.72 }
+        ];
+        for (let i = 0; i < nodeCount; i++) {
+          const c = centers[i % centers.length];
+          const ang = Math.random() * Math.PI * 2;
+          const r = Math.pow(Math.random(), 0.65) * Math.min(W, H) * 0.22;
+          nodes.push({
+            x: Math.max(pad, Math.min(W - pad, c.x + Math.cos(ang) * r)),
+            y: Math.max(pad, Math.min(H - pad, c.y + Math.sin(ang) * r))
+          });
+        }
+      } else if (layout === 'ring') {
+        const rBase = Math.min(W, H) * 0.36;
+        for (let i = 0; i < nodeCount; i++) {
+          const ang = (i / nodeCount) * Math.PI * 2;
+          const r = rBase * (0.55 + 0.45 * Math.sin(ang * 3) + (Math.random() - 0.5) * 0.25);
+          nodes.push({
+            x: W * 0.5 + Math.cos(ang) * r,
+            y: H * 0.5 + Math.sin(ang) * r
+          });
+        }
+      } else {
+        for (let i = 0; i < nodeCount; i++) {
+          nodes.push({
+            x: pad + Math.random() * (W - pad * 2),
+            y: pad + Math.random() * (H - pad * 2)
+          });
+        }
+      }
+      buildGraph();
+    }
+
+    function stepMST() {
+      if (done) return;
+      rejectedEdge = null;
+      activeEdge = null;
+
+      if (algo === 'prim') {
+        // Find shortest edge connecting inTree to !inTree
+        for (let i = 0; i < allEdges.length; i++) {
+          const e = allEdges[i];
+          if (inTree[e.u] !== inTree[e.v]) {
+            inTree[e.u] = 1;
+            inTree[e.v] = 1;
+            mstEdges.push(e);
+            activeEdge = e;
+            totalCost += e.w;
+            if (mstEdges.length >= nodes.length - 1) done = true;
+            return;
+          }
+        }
+        done = true;
+      } else {
+        // Kruskal with Union-Find
+        while (edgeCursor < allEdges.length) {
+          const e = allEdges[edgeCursor++];
+          const ru = find(e.u), rv = find(e.v);
+          if (ru !== rv) {
+            dsuParent[ru] = rv;
+            mstEdges.push(e);
+            activeEdge = e;
+            totalCost += e.w;
+            if (mstEdges.length >= nodes.length - 1) done = true;
+            return;
+          } else {
+            rejectedEdge = e;
+            rejectedCount++;
+            return;
+          }
+        }
+        done = true;
+      }
+    }
+
+    function buildControls() {
+      controlsPanel.innerHTML = '';
+      controlBadge.textContent = 'Greedy Optimality';
+
+      const algoGrp = makeButtonGroup({
+        label: '연결 알고리즘 비교',
+        options: [
+          { label: '프림 (Prim — 씨앗 성장)', value: 'prim' },
+          { label: '크루스칼 (Kruskal — 전역 병합)', value: 'kruskal' },
+        ],
+        value: algo,
+        onChange: v => { algo = v; resetAlgoOnly(); }
+      });
+
+      const layGrp = makeButtonGroup({
+        label: '별자리 배치',
+        options: [
+          { label: '은하 산포', value: 'constellation' },
+          { label: '3개 성단', value: 'clusters' },
+          { label: '유기적 고리', value: 'ring' },
+        ],
+        value: layout,
+        onChange: v => { layout = v; spawnNodes(); }
+      });
+
+      const nSlider = makeSlider({
+        label: '정점(별) 개수',
+        min: 18, max: 90, step: 4, value: nodeCount,
+        format: v => `${v}개`,
+        onChange: v => { nodeCount = v; spawnNodes(); }
+      });
+
+      const spdSlider = makeSlider({
+        label: '연결 애니메이션 속도',
+        min: 1, max: 10, step: 1, value: speed,
+        format: v => `${v}×`,
+        onChange: v => { speed = v; }
+      });
+
+      const replayBtn = el('button', {
+        type: 'button',
+        class: 'w-full py-2 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer',
+        text: '현재 별자리에서 다시 연결하기',
+        onClick: () => resetAlgoOnly()
+      });
+
+      controlsPanel.append(algoGrp, layGrp, nSlider, spdSlider, replayBtn);
+    }
+
+    function update() {
+      if (done) return;
+      tickAcc += speed * 0.14;
+      while (tickAcc >= 1) {
+        stepMST();
+        tickAcc -= 1;
+      }
+    }
+
+    function render() {
+      const pal = getPalette();
+      ctx.fillStyle = pal.canvasBg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Faint candidate k-nearest star-chart lines
+      const maxCand = Math.min(allEdges.length, nodes.length * 3);
+      ctx.strokeStyle = pal.gridLine;
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      for (let i = 0; i < maxCand; i++) {
+        const e = allEdges[i];
+        ctx.moveTo(nodes[e.u].x, nodes[e.u].y);
+        ctx.lineTo(nodes[e.v].x, nodes[e.v].y);
+      }
+      ctx.stroke();
+
+      // MST Edges with sequence-colored gradient
+      ctx.lineCap = 'round';
+      for (let i = 0; i < mstEdges.length; i++) {
+        const e = mstEdges[i];
+        const frac = i / Math.max(1, nodes.length - 1);
+        const hue = 165 + frac * 90;
+        ctx.strokeStyle = pal.light
+          ? `hsl(${hue}, 78%, 40%)`
+          : `hsl(${hue}, 90%, 62%)`;
+        ctx.lineWidth = e === activeEdge ? 3.5 : 2.1;
+        ctx.beginPath();
+        ctx.moveTo(nodes[e.u].x, nodes[e.u].y);
+        ctx.lineTo(nodes[e.v].x, nodes[e.v].y);
+        ctx.stroke();
+      }
+
+      // Briefly highlight rejected cycle edge in Kruskal
+      if (rejectedEdge) {
+        ctx.strokeStyle = pal.accent2;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(nodes[rejectedEdge.u].x, nodes[rejectedEdge.u].y);
+        ctx.lineTo(nodes[rejectedEdge.v].x, nodes[rejectedEdge.v].y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Draw nodes
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        const connected = algo === 'prim'
+          ? inTree[i] === 1
+          : mstEdges.some(e => e.u === i || e.v === i);
+        ctx.fillStyle = (algo === 'prim' && i === 0)
+          ? pal.accent4
+          : connected ? pal.accent1 : pal.muted;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, (algo === 'prim' && i === 0) ? 5.2 : 3.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const extra = algo === 'kruskal' ? ` · 사이클 거부 ${rejectedCount}` : '';
+      canvasMetrics.textContent = `간선 ${mstEdges.length}/${Math.max(0, nodes.length - 1)} · 총 길이 ${totalCost.toFixed(0)}px${extra}`;
+    }
+
+    function onPointerDown(pos) {
+      if (nodes.length < 110) {
+        nodes.push({ x: pos.x, y: pos.y });
+        buildGraph();
+      }
+    }
+
+    return {
+      title: '최소 신장 트리 (Prim & Kruskal MST)',
+      subtitle: '매 순간 가장 짧은 선택만 했는데도 우주 전체의 최소 비용 최적해가 되는 탐욕의 기적',
+      hint: '캔버스를 클릭해 새 별(정점)을 추가하고, 프림과 크루스칼이 같은 최적 트리에 도달하는 과정을 비교해 보세요',
+      desc: '모든 별을 단 하나의 사이클도 없이 최소 길이로 연결하는 문제에서, "매 순간 가장 짧은 간선만 고른다"는 단순한 탐욕 전략이 놀랍게도 전역 최적해를 보장합니다. 프림은 한 점에서 결정처럼 자라나고, 크루스칼은 전역에서 작은 섬들을 병합하며 결국 똑같은 총 비용에 도달합니다.',
+      formula: 'Cut Property ⇒ Greedy Choice = Global Minimum Σ w(e)',
+      tip: '팁: "3개 성단" 배치에서 프림과 크루스칼을 번갈아 재생해 보세요. 연결 순서는 완전히 다르지만 최종 총 길이는 소수점까지 일치합니다!',
+      init: spawnNodes,
+      buildControls, update, render,
+      onResize: () => {},
+      reset: spawnNodes,
+      onPointerDown
+    };
+  })();
+
+  // =========================================================================
+  // Application Controller & Loop
+  // =========================================================================
+  const exhibits = {
+    fourier: fourierExhibit,
+    boids: boidsExhibit,
+    astar: astarExhibit,
+    turing: turingExhibit,
+    sorting: sortingExhibit,
+    voronoi: voronoiExhibit,
+    fractal: fractalExhibit,
+    life: lifeExhibit,
+    wfc: wfcExhibit,
+    lsystem: lsystemExhibit,
+    pendulum: pendulumExhibit,
+    mst: mstExhibit
+  };
+  const initialized = {};
+
+  function setActiveTab(name) {
+    activeTab = name;
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      const isSelected = btn.dataset.tab === name;
+      btn.setAttribute('aria-selected', String(isSelected));
+      if (isSelected) {
+        btn.className = 'tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border border-transparent bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer';
+      } else {
+        btn.className = 'tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer';
+      }
+    });
+
+    const mod = exhibits[name];
+    stageTitle.textContent = mod.title;
+    stageSubtitle.textContent = mod.subtitle;
+    canvasHint.textContent = mod.hint;
+    beautyDesc.textContent = mod.desc;
+    beautyFormula.textContent = mod.formula;
+    beautyTip.textContent = mod.tip;
+
+    if (!initialized[name]) {
+      mod.init();
+      initialized[name] = true;
+    }
+    mod.buildControls();
+    mod.render();
+  }
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => setActiveTab(btn.dataset.tab));
+  });
+
+  btnPlay.addEventListener('click', () => {
+    isPlaying = !isPlaying;
+    btnPlay.textContent = isPlaying ? '일시정지' : '재생';
+  });
+
+  btnReset.addEventListener('click', () => {
+    const mod = exhibits[activeTab];
+    if (mod && mod.reset) mod.reset();
+    if (!isPlaying) mod.render();
+  });
+
+  // Pointer Events routed to active exhibit
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    const mod = exhibits[activeTab];
+    if (mod && mod.onPointerDown) mod.onPointerDown(getCanvasPos(e));
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    const mod = exhibits[activeTab];
+    if (mod && mod.onPointerMove) mod.onPointerMove(getCanvasPos(e));
+  });
+  canvas.addEventListener('pointerup', () => {
+    const mod = exhibits[activeTab];
+    if (mod && mod.onPointerUp) mod.onPointerUp();
+  });
+  canvas.addEventListener('pointercancel', () => {
+    const mod = exhibits[activeTab];
+    if (mod && mod.onPointerUp) mod.onPointerUp();
+  });
+
+  // Resize & Theme Sync
+  const ro = new ResizeObserver(() => resizeCanvas());
+  ro.observe(container);
+  window.addEventListener('themechange', () => {
+    const mod = exhibits[activeTab];
+    if (mod && mod.onThemeChange) mod.onThemeChange();
+    if (mod && mod.render) mod.render();
+  });
+
+  function loop() {
+    const mod = exhibits[activeTab];
+    if (mod) {
+      if (isPlaying && mod.update) mod.update();
+      if (mod.render) mod.render();
+    }
+    rafId = requestAnimationFrame(loop);
+  }
+
+  // Theme toggle button
+  const btnTheme = document.getElementById('btn-theme');
+  if (btnTheme) {
+    btnTheme.addEventListener('click', () => {
+      const light = document.documentElement.classList.toggle('light');
+      btnTheme.textContent = light ? '다크 모드' : '라이트 모드';
+      window.dispatchEvent(new Event('themechange'));
+    });
+  }
+
+  // Boot (supports ?tab=<id> for direct deep links)
+  const urlTab = new URLSearchParams(window.location.search).get('tab');
+  resizeCanvas();
+  setActiveTab(urlTab && exhibits[urlTab] ? urlTab : 'fourier');
+  loop();
+})();
+</script>
+</body>
+</html>
