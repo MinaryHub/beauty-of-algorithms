@@ -1,7 +1,7 @@
 {
   "name": "The Beauty of Algorithms — 알고리즘의 미학",
   "short_name": "Algorithms",
-  "description": "An interactive exhibition of twelve beautiful algorithms.",
+  "description": "An interactive exhibition of twenty-four beautiful algorithms.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#070b14",

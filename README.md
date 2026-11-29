@@ -2,9 +2,9 @@
 
 # 알고리즘의 미학 — The Beauty of Algorithms
 
-> **English:** an interactive, zero-dependency exhibition of twelve beautiful algorithms. The site opens in English by default; switch to Korean with the **EN / 한국어** toggle, the `L` key, or `?lang=ko`.
+> **English:** an interactive, zero-dependency exhibition of twenty-four beautiful algorithms. The site opens in English by default; switch to Korean with the **EN / 한국어** toggle, the `L` key, or `?lang=ko`.
 
-세상에 알려진 가장 아름다운 **12가지 알고리즘**을 직접 만지고, 변형하고, 실시간으로 체험할 수 있는 **무의존성(Zero-Dependency) 인터랙티브 웹 전시관**입니다.
+세상에 알려진 가장 아름다운 **24가지 알고리즘**을 직접 만지고, 변형하고, 실시간으로 체험할 수 있는 **무의존성(Zero-Dependency) 인터랙티브 웹 전시관**입니다.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/knoxxr/beauty-of-algorithms)
 
@@ -33,7 +33,7 @@
 
 ---
 
-## 12대 알고리즘 갤러리
+## 24대 알고리즘 갤러리
 
 | 01. 푸리에 원궤적 (Fourier Epicycles) | 02. 보이드 군집 (Craig Reynolds' Boids) |
 | :---: | :---: |
@@ -64,6 +64,36 @@
 | :---: | :---: |
 | ![Double Pendulum Chaos](./screenshots/11-double-pendulum-chaos.png) | ![Minimum Spanning Tree](./screenshots/12-minimum-spanning-tree.png) |
 | 0.025° 차이로 투하한 18개 이중 진자의 룬게-쿠타(RK4) 카오스 발산 | 프림(씨앗 성장)과 크루스칼(전역 병합)이 동일한 최적 비용에 수렴 |
+
+| 13. 황금각 잎차례 (Vogel's Phyllotaxis) | 14. 쿠라모토 동기화 (Kuramoto Fireflies) |
+| :---: | :---: |
+| ![Golden-Angle Phyllotaxis](./screenshots/13-golden-angle-phyllotaxis.png) | ![Kuramoto Synchronization](./screenshots/14-kuramoto-fireflies.png) |
+| 씨앗마다 137.508°씩 돌기만 해도 빈틈없는 피보나치 나선 해바라기 — 0.04°만 어긋나도 붕괴 | 서로의 박자에 살짝 맞추는 반딧불이 수백 마리가 임계 결합을 넘는 순간 하나의 맥박으로 |
+
+| 15. 모래더미 모형 (Abelian Sandpile) | 16. 로렌츠 끌개 (Lorenz Attractor) |
+| :---: | :---: |
+| ![Abelian Sandpile](./screenshots/15-abelian-sandpile.png) | ![Lorenz Attractor](./screenshots/16-lorenz-attractor.png) |
+| "4알이면 무너진다" 한 줄의 규칙이 그리는 네 겹 만다라와 크기 없는 눈사태 | 1e‑5 차이로 출발한 궤적들이 나비 날개 양쪽으로 갈라지는 3D 기묘한 끌개 |
+
+| 17. 유클리드 리듬 (Euclidean Rhythms) | 18. 점균 네트워크 (Physarum Networks) |
+| :---: | :---: |
+| ![Euclidean Rhythms](./screenshots/17-euclidean-rhythms.png) | ![Physarum Networks](./screenshots/18-physarum-networks.png) |
+| 유클리드 호제법으로 트레시요·싱킬로·서아프리카 종 리듬을 만드는 소리 나는 만다라 | 수만 마리 에이전트의 흔적이 잎맥·거품·도쿄 철도망 같은 수송망으로 자라남 |
+
+| 19. 랭턴의 개미 (Langton's Ant) | 20. 울람 나선 (Ulam's Prime Spiral) |
+| :---: | :---: |
+| ![Langton's Ant](./screenshots/19-langtons-ant.png) | ![Ulam Spiral](./screenshots/20-ulam-prime-spiral.png) |
+| 약 1만 걸음의 혼돈 끝에 스스로 "고속도로"를 짓기 시작하는 개미와 다색 변형 규칙 | 나선으로 적은 정수에서 소수만 밝히면 떠오르는 대각선, 오일러 n² + n + 41 강조 |
+
+| 21. 펜로즈 타일링 (Penrose P3 Rhombs) | 22. 확산 제한 응집 (DLA) |
+| :---: | :---: |
+| ![Penrose Tiling](./screenshots/21-penrose-tiling.png) | ![Diffusion-Limited Aggregation](./screenshots/22-diffusion-limited-aggregation.png) |
+| 두 마름모만으로 평면을 채우되 결코 반복하지 않는 5회 대칭 — 장식 곡선이 닫힌 고리로 | 무작위로 걷다 달라붙는 입자들이 산호·번개·서리 같은 프랙탈(D ≈ 1.7)로 |
+
+| 23. 담금질 기법 (Simulated Annealing TSP) | 24. 클라드니 도형 (Chladni Figures) |
+| :---: | :---: |
+| ![Simulated Annealing](./screenshots/23-simulated-annealing.png) | ![Chladni Figures](./screenshots/24-chladni-figures.png) |
+| 뜨거울 땐 나쁜 선택도 받아들이며 식어 가는 외판원 경로가 결정처럼 굳어짐 | 진동판 위 모래 수만 알이 움직이지 않는 마디선으로 모여 소리의 모양을 그림 |
 
 ---
 
