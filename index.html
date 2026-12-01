@@ -635,6 +635,8 @@
   // language at render time.
   // =========================================================================
   const I18N_EN = {
+    "흐릿하게 겹쳐 있는 미확정 칸을 클릭해 직접 붕괴시키고 제약 파동을 일으켜 보세요": "Click a faint, undecided cell to collapse its superposition and set off a wave of constraints",
+    "남은 가능성 수 표시": "Show remaining possibilities",
     "황금각 잎차례 (Golden-Angle Phyllotaxis)": "Golden-Angle Phyllotaxis — Vogel’s Sunflower",
     "씨앗마다 137.508°씩 돌아 앉았을 뿐인데, 해바라기는 빈틈없이 맞물린 나선의 우주가 됩니다": "Each seed simply turns 137.508° from the last — and the sunflower becomes a gapless universe of interlocking spirals",
     "캔버스를 좌우로 드래그해 발산각을 미세하게 비틀어 보세요 — 황금각에서 조금만 어긋나도 나선이 직선 바큇살로 무너집니다": "Drag left or right on the canvas to fine-tune the divergence angle — stray even slightly from the golden angle and the spirals collapse into straight spokes",
@@ -1334,6 +1336,8 @@
   // =========================================================================
   const fourierExhibit = (() => {
     const N = 160;
+    const S = 960;          // samples of the reconstructed curve per period
+    const CHUNK = 12;       // samples per ribbon stroke (batched for speed)
     let preset = 'heart';
     let targetPts = [];
     let coeffs = []; // { freq, re, im, amp, phase }
@@ -1342,31 +1346,55 @@
     let showCircles = true;
     let showTarget = true;
     let t = 0;
-    let trail = [];
+    let drawn = 0;          // fraction of one period traced since the curve was loaded (saturates past 1)
+    let flourish = 0;       // 1 → 0 after the curve first closes
+    let curve = null;       // Float32Array [x0,y0,x1,y1,...] partial-sum curve, relative to centre
+    let curveK = -1;
     let isDrawing = false;
     let rawDraw = [];
     let harmonicsSlider = null;
     let spectrumCanvas = null;
+    let bg = null, bgKey = '';
+    let ribbonCols = [];    // per-chunk rgb for the current theme
+    let ribbonLight = null;
+
+    // Curated cyclic gradient along the curve (seamless at the closing point)
+    const STOPS_DARK = [[103, 232, 249], [167, 139, 250], [244, 114, 182], [253, 186, 116], [103, 232, 249]];
+    const STOPS_LIGHT = [[8, 145, 178], [109, 40, 217], [219, 39, 119], [217, 119, 6], [8, 145, 178]];
+
+    function gradAt(stops, f) {
+      const seg = f * (stops.length - 1);
+      const i = Math.min(stops.length - 2, Math.floor(seg));
+      const k = seg - i;
+      const a = stops[i], b = stops[i + 1];
+      return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k].map(Math.round);
+    }
+
+    function ensureRibbonCols(pal) {
+      if (ribbonLight === pal.light && ribbonCols.length) return;
+      ribbonLight = pal.light;
+      const stops = pal.light ? STOPS_LIGHT : STOPS_DARK;
+      ribbonCols = [];
+      const nC = Math.ceil(S / CHUNK);
+      for (let c = 0; c < nC; c++) ribbonCols.push(gradAt(stops, (c + 0.5) / nC));
+    }
 
     function generatePreset(name) {
       const pts = [];
-      const scale = Math.min(W, H) * 0.34;
       for (let i = 0; i < N; i++) {
         const a = (i / N) * Math.PI * 2;
         let x = 0, y = 0;
         if (name === 'heart') {
           x = 16 * Math.pow(Math.sin(a), 3);
           y = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a));
-          x *= scale / 18;
-          y *= scale / 18;
         } else if (name === 'trefoil') {
-          x = (Math.sin(a) + 2 * Math.sin(2 * a)) * (scale / 3.2);
-          y = (Math.cos(a) - 2 * Math.cos(2 * a)) * (scale / 3.2);
+          x = Math.sin(a) + 2 * Math.sin(2 * a);
+          y = Math.cos(a) - 2 * Math.cos(2 * a);
         } else if (name === 'star') {
           const verts = [];
           for (let k = 0; k < 10; k++) {
             const ang = (k / 10) * Math.PI * 2 - Math.PI / 2;
-            const r = k % 2 === 0 ? scale : scale * 0.42;
+            const r = k % 2 === 0 ? 1 : 0.42;
             verts.push({ x: Math.cos(ang) * r, y: Math.sin(ang) * r });
           }
           const seg = (i / N) * 10;
@@ -1377,16 +1405,25 @@
           y = p0.y + (p1.y - p0.y) * frac;
         } else if (name === 'infinity') {
           const denom = 1 + Math.sin(a) * Math.sin(a);
-          x = (Math.cos(a) / denom) * scale * 1.15;
-          y = (Math.sin(a) * Math.cos(a) / denom) * scale * 1.15;
+          x = Math.cos(a) / denom;
+          y = Math.sin(a) * Math.cos(a) / denom;
         } else if (name === 'butterfly') {
           const r = Math.exp(Math.cos(a)) - 2 * Math.cos(4 * a) + Math.pow(Math.sin(a / 12), 5);
-          x = Math.sin(a) * r * (scale / 3.4);
-          y = -Math.cos(a) * r * (scale / 3.4);
+          x = Math.sin(a) * r;
+          y = -Math.cos(a) * r;
         }
         pts.push({ x, y });
       }
-      return pts;
+      // Fit the figure to the frame: centred, filling ~80% of the canvas
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const p of pts) {
+        if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+      }
+      const bw = Math.max(1e-6, maxX - minX), bh = Math.max(1e-6, maxY - minY);
+      const s = Math.min((W * 0.80) / bw, (H * 0.78) / bh);
+      const mx = (minX + maxX) / 2, my = (minY + maxY) / 2;
+      return pts.map(p => ({ x: (p.x - mx) * s, y: (p.y - my) * s }));
     }
 
     function resamplePath(raw, count) {
@@ -1442,11 +1479,32 @@
       return out;
     }
 
+    // The K-term partial sum, sampled once per period: the ribbon is drawn from this
+    function buildCurve() {
+      const count = Math.min(harmonics, coeffs.length);
+      if (!curve) curve = new Float32Array(S * 2);
+      for (let j = 0; j < S; j++) {
+        const tt = (j / S) * Math.PI * 2;
+        let x = 0, y = 0;
+        for (let i = 0; i < count; i++) {
+          const c = coeffs[i];
+          const a = c.freq * tt + c.phase;
+          x += c.amp * Math.cos(a);
+          y += c.amp * Math.sin(a);
+        }
+        curve[j * 2] = x;
+        curve[j * 2 + 1] = y;
+      }
+      curveK = count;
+    }
+
     function loadPoints(pts) {
       targetPts = pts;
       coeffs = computeDFT(pts);
       t = 0;
-      trail = [];
+      drawn = 0;
+      flourish = 0;
+      buildCurve();
       drawSpectrum();
     }
 
@@ -1460,10 +1518,13 @@
       const count = Math.min(48, coeffs.length);
       const maxAmp = coeffs[0].amp || 1;
       const bw = sw / count;
+      const stops = pal.light ? STOPS_LIGHT : STOPS_DARK;
       for (let i = 0; i < count; i++) {
         const active = i < harmonics;
-        const h = Math.max(2, (coeffs[i].amp / maxAmp) * (sh - 6));
-        sctx.fillStyle = active ? pal.accent1 : pal.subtleStroke;
+        // sqrt scale so the long tail of small circles stays visible
+        const h = Math.max(2, Math.sqrt(coeffs[i].amp / maxAmp) * (sh - 6));
+        const c = gradAt(stops, Math.min(0.75, i / count));
+        sctx.fillStyle = active ? `rgb(${c[0]},${c[1]},${c[2]})` : pal.subtleStroke;
         sctx.fillRect(i * bw + 1, sh - h, Math.max(1, bw - 2), h);
       }
     }
@@ -1488,6 +1549,7 @@
         value: preset,
         onChange: (v) => {
           preset = v;
+          rawDraw = [];
           loadPoints(generatePreset(preset));
         }
       });
@@ -1498,7 +1560,7 @@
         format: v => tr(`${v}개`, `${v}`),
         onChange: (v) => {
           harmonics = v;
-          trail = [];
+          buildCurve(); // the traced figure re-forms live with the new number of circles
           drawSpectrum();
         }
       });
@@ -1539,46 +1601,155 @@
       if (isDrawing) return;
       const dt = (Math.PI * 2 / N) * 0.45 * speed;
       t += dt;
-      if (t >= Math.PI * 2) {
-        t -= Math.PI * 2;
+      if (t >= Math.PI * 2) t -= Math.PI * 2;
+      if (drawn < 1) {
+        drawn += dt / (Math.PI * 2);
+        if (drawn >= 1) { drawn = 1.0001; flourish = 1; }
+      } else {
+        drawn = 1.0001;
+      }
+      if (flourish > 0) flourish = Math.max(0, flourish - 0.011);
+    }
+
+    function ensureBg(pal) {
+      const key = `${W}x${H}:${pal.light}`;
+      if (bg && bgKey === key) return;
+      bgKey = key;
+      bg = document.createElement('canvas');
+      bg.width = Math.max(1, Math.round(W * DPR));
+      bg.height = Math.max(1, Math.round(H * DPR));
+      const g = bg.getContext('2d');
+      g.setTransform(DPR, 0, 0, DPR, 0, 0);
+      g.fillStyle = pal.canvasBg;
+      g.fillRect(0, 0, W, H);
+      const R = Math.hypot(W, H) * 0.6;
+      const rg = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, R);
+      if (pal.light) {
+        rg.addColorStop(0, 'rgba(255,255,255,0.9)');
+        rg.addColorStop(0.55, 'rgba(241,245,249,0.4)');
+        rg.addColorStop(1, 'rgba(203,213,225,0.55)');
+      } else {
+        rg.addColorStop(0, 'rgba(49, 46, 129, 0.22)');
+        rg.addColorStop(0.5, 'rgba(15, 23, 42, 0.10)');
+        rg.addColorStop(1, 'rgba(0, 0, 0, 0.55)');
+      }
+      g.fillStyle = rg;
+      g.fillRect(0, 0, W, H);
+      // a few faint concentric guide rings around the origin, like an orrery
+      g.strokeStyle = pal.light ? 'rgba(15,23,42,0.05)' : 'rgba(148,163,184,0.05)';
+      g.lineWidth = 1;
+      const m = Math.min(W, H);
+      for (let r = m * 0.12; r < m * 0.75; r += m * 0.12) {
+        g.beginPath(); g.arc(W / 2, H / 2, r, 0, Math.PI * 2); g.stroke();
+      }
+    }
+
+    // Stroke the ribbon: chunks of the partial-sum curve, alpha by "age" behind the pen
+    function drawRibbon(pal, cx, cy, penX, penY) {
+      ensureRibbonCols(pal);
+      const head = (t / (Math.PI * 2)) * S;            // fractional sample index of the pen
+      const complete = drawn >= 1;
+      const fl = flourish * flourish;
+      const floor = (pal.light ? 0.5 : 0.32) + 0.55 * fl;
+      const tau = 0.22;                                 // tail length, in periods
+      const nC = Math.ceil(S / CHUNK);
+      const headIdx = Math.floor(head);
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'butt'; // butt caps: no bright beads where translucent chunks meet
+
+      const passes = pal.light ? [0] : [1, 0];          // 1 = soft glow underlay, 0 = core
+      for (const pass of passes) {
+        for (let c = 0; c < nC; c++) {
+          const j0 = c * CHUNK;
+          let j1 = Math.min(S, j0 + CHUNK);
+          // age of the chunk midpoint, in periods behind the pen
+          let age = (head - (j0 + j1) / 2) / S;
+          if (complete) { age = ((age % 1) + 1) % 1; }
+          else if (j0 > headIdx) continue;                // not traced yet
+          else if (age < 0) age = 0;
+          let partial = !complete && headIdx < j1;        // chunk containing the pen during the first pass
+          if (complete && headIdx >= j0 && headIdx < j1) partial = true;
+          const fresh = partial ? 1 : Math.exp(-age / tau);
+          const a = Math.min(1, floor + (1 - floor) * fresh);
+          const col = ribbonCols[c];
+          if (pass === 1) {
+            ctx.strokeStyle = `rgba(${col[0]},${col[1]},${col[2]},${(0.05 + 0.16 * fresh + 0.18 * fl).toFixed(3)})`;
+            ctx.lineWidth = 7 + 7 * fresh + 6 * fl;
+          } else {
+            ctx.strokeStyle = `rgba(${col[0]},${col[1]},${col[2]},${a.toFixed(3)})`;
+            ctx.lineWidth = (pal.light ? 1.7 : 1.3) + 2.4 * fresh + 1.2 * fl;
+          }
+          ctx.beginPath();
+          if (partial) {
+            // the chunk under the pen: draw the part behind it and (once complete) the older part ahead of it
+            ctx.moveTo(cx + curve[j0 * 2], cy + curve[j0 * 2 + 1]);
+            for (let j = j0 + 1; j <= headIdx; j++) ctx.lineTo(cx + curve[j * 2], cy + curve[j * 2 + 1]);
+            ctx.lineTo(penX, penY);
+            ctx.stroke();
+            if (complete) {
+              const old = Math.min(1, floor + (1 - floor) * Math.exp(-1 / tau));
+              ctx.strokeStyle = pass === 1
+                ? `rgba(${col[0]},${col[1]},${col[2]},${(0.05 + 0.18 * fl).toFixed(3)})`
+                : `rgba(${col[0]},${col[1]},${col[2]},${old.toFixed(3)})`;
+              ctx.lineWidth = pass === 1 ? 7 + 6 * fl : (pal.light ? 1.7 : 1.3) + 1.2 * fl;
+              ctx.beginPath();
+              ctx.moveTo(penX, penY);
+              for (let j = headIdx + 1; j <= j1; j++) { const jj = j % S; ctx.lineTo(cx + curve[jj * 2], cy + curve[jj * 2 + 1]); }
+              ctx.stroke();
+            }
+            continue;
+          }
+          ctx.moveTo(cx + curve[j0 * 2], cy + curve[j0 * 2 + 1]);
+          for (let j = j0 + 1; j <= j1; j++) { const jj = j % S; ctx.lineTo(cx + curve[jj * 2], cy + curve[jj * 2 + 1]); }
+          ctx.stroke();
+        }
       }
     }
 
     function render() {
       const pal = getPalette();
-      ctx.fillStyle = pal.canvasBg;
-      ctx.fillRect(0, 0, W, H);
+      ensureBg(pal);
+      ctx.drawImage(bg, 0, 0, W, H);
 
       const cx = W / 2, cy = H / 2;
 
-      // Subtle axes
-      ctx.strokeStyle = pal.gridLine;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(0, cy); ctx.lineTo(W, cy);
-      ctx.moveTo(cx, 0); ctx.lineTo(cx, H);
-      ctx.stroke();
-
       if (isDrawing) {
-        ctx.strokeStyle = pal.accent1;
-        ctx.lineWidth = 2.5;
+        ensureRibbonCols(pal);
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        ctx.beginPath();
-        rawDraw.forEach((p, idx) => {
-          if (idx === 0) ctx.moveTo(cx + p.x, cy + p.y);
-          else ctx.lineTo(cx + p.x, cy + p.y);
-        });
-        ctx.stroke();
+        const n = rawDraw.length;
+        const passes = pal.light ? [0] : [1, 0];
+        const step = 6; // a few points per stroke; butt caps so the translucent glow has no beads
+        for (const pass of passes) {
+          ctx.lineCap = pass ? 'butt' : 'round';
+          for (let i = 1; i < n; i += step) {
+            const col = ribbonCols[Math.floor((i / Math.max(1, n)) * (ribbonCols.length - 1))];
+            ctx.strokeStyle = pass ? `rgba(${col[0]},${col[1]},${col[2]},0.14)` : `rgb(${col[0]},${col[1]},${col[2]})`;
+            ctx.lineWidth = pass ? 12 : 2.8;
+            ctx.beginPath();
+            ctx.moveTo(cx + rawDraw[i - 1].x, cy + rawDraw[i - 1].y);
+            for (let j = i; j < Math.min(n, i + step); j++) ctx.lineTo(cx + rawDraw[j].x, cy + rawDraw[j].y);
+            ctx.stroke();
+          }
+        }
+        if (n > 0) {
+          const p = rawDraw[n - 1];
+          ctx.fillStyle = pal.light ? '#0f172a' : '#ffffff';
+          ctx.beginPath(); ctx.arc(cx + p.x, cy + p.y, 3.2, 0, Math.PI * 2); ctx.fill();
+        }
         canvasMetrics.textContent = tr(`그리는 중... (${rawDraw.length} pts)`, `Drawing... (${rawDraw.length} pts)`);
         return;
       }
 
-      // Faint target silhouette
+      const count = Math.min(harmonics, coeffs.length);
+      if (curveK !== count) buildCurve();
+
+      // Faint target silhouette: a dotted guide
       if (showTarget && targetPts.length > 1) {
-        ctx.strokeStyle = pal.subtleStroke;
-        ctx.lineWidth = 1.25;
-        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = pal.light ? 'rgba(15,23,42,0.22)' : 'rgba(203,213,225,0.22)';
+        ctx.lineWidth = 1.2;
+        ctx.lineCap = 'round';
+        ctx.setLineDash([0.1, 6]);
         ctx.beginPath();
         targetPts.forEach((p, idx) => {
           if (idx === 0) ctx.moveTo(cx + p.x, cy + p.y);
@@ -1589,63 +1760,72 @@
         ctx.setLineDash([]);
       }
 
-      // Compute epicycle chain
+      // Epicycle chain (positions)
+      const chain = [cx, cy];
       let x = cx, y = cy;
-      const count = Math.min(harmonics, coeffs.length);
       for (let i = 0; i < count; i++) {
         const c = coeffs[i];
-        const prevX = x, prevY = y;
         const angle = c.freq * t + c.phase;
         x += c.amp * Math.cos(angle);
         y += c.amp * Math.sin(angle);
+        chain.push(x, y);
+      }
 
-        if (showCircles && c.amp > 1.2) {
-          ctx.strokeStyle = pal.light ? 'rgba(2, 132, 199, 0.22)' : 'rgba(56, 189, 248, 0.20)';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.arc(prevX, prevY, c.amp, 0, Math.PI * 2);
-          ctx.stroke();
+      // The luminous traced ribbon
+      drawRibbon(pal, cx, cy, x, y);
 
-          ctx.strokeStyle = pal.light ? 'rgba(15, 23, 42, 0.35)' : 'rgba(226, 232, 240, 0.45)';
-          ctx.lineWidth = i < 3 ? 1.5 : 1;
+      // Delicate rings and arms on top (larger rings fainter)
+      if (showCircles) {
+        const ringRGB = pal.light ? '30, 58, 138' : '186, 230, 253';
+        ctx.lineWidth = 1;
+        for (let i = 0; i < count; i++) {
+          const r = coeffs[i].amp;
+          if (r < 0.8) break; // sorted by amplitude
+          const a = Math.max(0.05, Math.min(pal.light ? 0.32 : 0.38, 2.4 / Math.sqrt(r + 4)));
+          ctx.strokeStyle = `rgba(${ringRGB}, ${(a * (pal.light ? 0.8 : 0.7)).toFixed(3)})`;
           ctx.beginPath();
-          ctx.moveTo(prevX, prevY);
-          ctx.lineTo(x, y);
+          ctx.arc(chain[i * 2], chain[i * 2 + 1], r, 0, Math.PI * 2);
           ctx.stroke();
+        }
+        // arms: brighten toward the pen
+        const armRGB = pal.light ? '15, 23, 42' : '226, 232, 240';
+        for (let i = 0; i < count; i++) {
+          const r = coeffs[i].amp;
+          if (r < 0.5) break;
+          const f = count > 1 ? i / (count - 1) : 1;
+          ctx.strokeStyle = `rgba(${armRGB}, ${(0.22 + 0.4 * f).toFixed(3)})`;
+          ctx.lineWidth = i < 2 ? 1.4 : 1;
+          ctx.beginPath();
+          ctx.moveTo(chain[i * 2], chain[i * 2 + 1]);
+          ctx.lineTo(chain[i * 2 + 2], chain[i * 2 + 3]);
+          ctx.stroke();
+        }
+        // pivot beads on the largest few circles
+        ctx.fillStyle = pal.light ? 'rgba(15,23,42,0.45)' : 'rgba(226,232,240,0.6)';
+        for (let i = 0; i < Math.min(count, 6); i++) {
+          ctx.beginPath(); ctx.arc(chain[i * 2], chain[i * 2 + 1], i === 0 ? 2.2 : 1.6, 0, Math.PI * 2); ctx.fill();
         }
       }
 
-      if (isPlaying) {
-        trail.push({ x, y });
-        const maxTrail = Math.floor(N * 2.1 / Math.max(0.4, speed * 0.5));
-        if (trail.length > Math.min(600, Math.max(220, maxTrail))) {
-          trail.shift();
-        }
-      }
+      // Bright pen tip with a soft halo (bigger during the completion flourish)
+      const headCol = ribbonCols[Math.min(ribbonCols.length - 1, Math.floor((t / (Math.PI * 2)) * ribbonCols.length))];
+      const haloR = 16 + 26 * flourish;
+      const hg = ctx.createRadialGradient(x, y, 0, x, y, haloR);
+      hg.addColorStop(0, `rgba(${headCol[0]},${headCol[1]},${headCol[2]},${pal.light ? 0.45 : 0.6})`);
+      hg.addColorStop(1, `rgba(${headCol[0]},${headCol[1]},${headCol[2]},0)`);
+      ctx.fillStyle = hg;
+      ctx.beginPath(); ctx.arc(x, y, haloR, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = pal.light ? `rgb(${headCol[0]},${headCol[1]},${headCol[2]})` : '#ffffff';
+      ctx.beginPath(); ctx.arc(x, y, 3.4, 0, Math.PI * 2); ctx.fill();
 
-      // Glowing harmonic trail
-      if (trail.length > 1) {
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        for (let i = 1; i < trail.length; i++) {
-          const frac = i / trail.length;
-          const hue = (195 + frac * 140) % 360;
-          ctx.strokeStyle = pal.light
-            ? `hsla(${hue}, 82%, 42%, ${0.15 + frac * 0.85})`
-            : `hsla(${hue}, 92%, 65%, ${0.12 + frac * 0.88})`;
-          ctx.lineWidth = 1.5 + frac * 2.2;
-          ctx.beginPath();
-          ctx.moveTo(trail[i - 1].x, trail[i - 1].y);
-          ctx.lineTo(trail[i].x, trail[i].y);
-          ctx.stroke();
-        }
+      // Completion flourish: a soft ring breathing out from the closing point
+      if (flourish > 0) {
+        const k = 1 - flourish;
+        const rr = 6 + k * Math.min(W, H) * 0.16;
+        ctx.strokeStyle = `rgba(${headCol[0]},${headCol[1]},${headCol[2]},${(flourish * 0.5).toFixed(3)})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(cx + curve[0], cy + curve[1], rr, 0, Math.PI * 2); ctx.stroke();
       }
-
-      // Pen tip glow
-      ctx.fillStyle = pal.accent2;
-      ctx.beginPath();
-      ctx.arc(x, y, 4.2, 0, Math.PI * 2);
-      ctx.fill();
 
       const totalEnergy = coeffs.reduce((s, c) => s + c.amp * c.amp, 0) || 1;
       const usedEnergy = coeffs.slice(0, count).reduce((s, c) => s + c.amp * c.amp, 0);
@@ -1670,6 +1850,8 @@
       isDrawing = false;
       if (rawDraw.length > 8) {
         loadPoints(resamplePath(rawDraw, N));
+      } else {
+        rawDraw = [];
       }
     }
 
@@ -1681,8 +1863,8 @@
       formula: 'X[k] = (1/N) · Σ z[n] · e^(−i·2π·k·n / N)',
       tip: '팁: "회전 원 개수(K)" 슬라이더를 3개에서 60개까지 천천히 올려보세요. 적은 원들이 전체 형태를 잡고, 작은 원들이 디테일을 조각합니다.',
       init, buildControls, update, render,
-      onThemeChange: drawSpectrum,
-      onResize: () => { if (!rawDraw.length) loadPoints(generatePreset(preset)); },
+      onThemeChange: () => { ribbonCols = []; drawSpectrum(); },
+      onResize: () => { bg = null; if (!rawDraw.length) loadPoints(generatePreset(preset)); },
       reset: () => { rawDraw = []; loadPoints(generatePreset(preset)); },
       onPointerDown, onPointerMove, onPointerUp
     };
@@ -1692,7 +1874,10 @@
   // EXHIBIT 2: CRAIG REYNOLDS' BOIDS
   // =========================================================================
   const boidsExhibit = (() => {
-    const COUNT = 150;
+    const TRAIL = 22;          // history samples per boid (comet tail)
+    const STRIDE = 2;          // frames between history samples (tail spans TRAIL*STRIDE frames)
+    const BANDS = 6;           // tail drawn in batched alpha/width bands
+    const NCOL = 16;           // heading colour buckets
     let boids = [];
     let wSep = 1.6, wAli = 1.2, wCoh = 1.0, radius = 58;
     let inspectIdx = 0;
@@ -1700,24 +1885,63 @@
     let cursorMode = 'repel'; // 'repel' | 'attract'
     let pointer = { active: false, x: 0, y: 0 };
     let sliders = {};
+    let frame = 0;
+    let bg = null, bgKey = '';
+    let colKey = '', bodyCols = [], tailCols = [];
+
+    // Curated cyclic palette by heading: teal → sky → violet → rose → amber → teal
+    const HUES_DARK = [[94, 234, 212], [125, 211, 252], [167, 139, 250], [244, 114, 182], [253, 186, 116]];
+    const HUES_LIGHT = [[13, 148, 136], [2, 132, 199], [109, 40, 217], [219, 39, 119], [217, 119, 6]];
+
+    function cyc(stops, f) {
+      const n = stops.length;
+      const seg = (((f % 1) + 1) % 1) * n;
+      const i = Math.floor(seg) % n, k = seg - Math.floor(seg);
+      const a = stops[i], b = stops[(i + 1) % n];
+      const s = k * k * (3 - 2 * k);
+      return [0, 1, 2].map(c => Math.round(a[c] + (b[c] - a[c]) * s));
+    }
+
+    function ensureColors(pal) {
+      const key = pal.light ? 'l' : 'd';
+      if (key === colKey) return;
+      colKey = key;
+      bodyCols = []; tailCols = [];
+      const stops = pal.light ? HUES_LIGHT : HUES_DARK;
+      for (let i = 0; i < NCOL; i++) {
+        const c = cyc(stops, i / NCOL);
+        tailCols.push(c);
+        // body: a touch lighter in the dark theme so heads read as bright sparks
+        bodyCols.push(pal.light ? c.map(v => Math.round(v * 0.85)) : c.map(v => Math.round(v + (255 - v) * 0.45)));
+      }
+    }
+
+    function boidCount() {
+      return Math.round(Math.max(150, Math.min(440, (W * H) / 1150)));
+    }
 
     function spawnBoids() {
       boids = [];
-      for (let i = 0; i < COUNT; i++) {
+      const n = boidCount();
+      for (let i = 0; i < n; i++) {
         const ang = Math.random() * Math.PI * 2;
         const spd = 2.0 + Math.random() * 1.4;
+        const x = Math.random() * W;
+        const y = Math.random() * H;
+        const hist = new Float32Array(TRAIL * 2);
+        for (let k = 0; k < TRAIL; k++) { hist[k * 2] = x; hist[k * 2 + 1] = y; }
         boids.push({
-          x: Math.random() * W,
-          y: Math.random() * H,
+          x, y,
           vx: Math.cos(ang) * spd,
           vy: Math.sin(ang) * spd,
-          trail: [],
+          tr: hist, head: 0, len: 1,
           sep: { x: 0, y: 0 },
           ali: { x: 0, y: 0 },
           coh: { x: 0, y: 0 }
         });
       }
       inspectIdx = 0;
+      frame = 0;
     }
 
     function applyPreset(name) {
@@ -1792,27 +2016,46 @@
     }
 
     function update() {
+      frame++;
       const maxSpeed = 3.6;
       const minSpeed = 1.6;
       const r2 = radius * radius;
       const sepR2 = (radius * 0.44) * (radius * 0.44);
+      // The sky has soft edges: near a border every boid banks back inward (an environmental
+      // constraint, like Reynolds' obstacle avoidance), so flocks keep turning, folding and merging.
+      const margin = Math.min(W, H) * 0.14;
+      const turn = 0.32;
+      const n = boids.length;
 
-      for (let i = 0; i < boids.length; i++) {
+      // uniform grid (cell = perception radius) so each boid only checks the 3×3 cells around it
+      const cell = Math.max(8, radius);
+      const cols = Math.max(1, Math.ceil(W / cell)), rows = Math.max(1, Math.ceil(H / cell));
+      const headArr = new Int32Array(cols * rows).fill(-1);
+      const nextArr = new Int32Array(n);
+      for (let i = 0; i < n; i++) {
+        const cx = Math.min(cols - 1, Math.max(0, Math.floor(boids[i].x / cell)));
+        const cy = Math.min(rows - 1, Math.max(0, Math.floor(boids[i].y / cell)));
+        const c = cy * cols + cx;
+        nextArr[i] = headArr[c];
+        headArr[c] = i;
+      }
+
+      for (let i = 0; i < n; i++) {
         const b = boids[i];
         let sepX = 0, sepY = 0, sepN = 0;
         let aliX = 0, aliY = 0, aliN = 0;
         let cohX = 0, cohY = 0, cohN = 0;
+        const gx = Math.min(cols - 1, Math.max(0, Math.floor(b.x / cell)));
+        const gy = Math.min(rows - 1, Math.max(0, Math.floor(b.y / cell)));
 
-        for (let j = 0; j < boids.length; j++) {
+        for (let yy = Math.max(0, gy - 1); yy <= Math.min(rows - 1, gy + 1); yy++)
+        for (let xx = Math.max(0, gx - 1); xx <= Math.min(cols - 1, gx + 1); xx++)
+        for (let j = headArr[yy * cols + xx]; j !== -1; j = nextArr[j]) {
           if (i === j) continue;
           const o = boids[j];
-          let dx = o.x - b.x;
-          let dy = o.y - b.y;
-          // Toroidal shortest delta
-          if (dx > W * 0.5) dx -= W;
-          else if (dx < -W * 0.5) dx += W;
-          if (dy > H * 0.5) dy -= H;
-          else if (dy < -H * 0.5) dy += H;
+          const dx = o.x - b.x;
+          if (dx > radius || dx < -radius) continue;
+          const dy = o.y - b.y;
 
           const d2 = dx * dx + dy * dy;
           if (d2 < r2 && d2 > 0.001) {
@@ -1831,6 +2074,7 @@
         b.sep.x = 0; b.sep.y = 0;
         b.ali.x = 0; b.ali.y = 0;
         b.coh.x = 0; b.coh.y = 0;
+        b.nb = aliN;
 
         if (sepN > 0) {
           b.sep.x = sepX * 1.4;
@@ -1863,6 +2107,11 @@
           }
         }
 
+        if (b.x < margin) { const k = 1 - b.x / margin; ax += turn * k * k; }
+        else if (b.x > W - margin) { const k = 1 - (W - b.x) / margin; ax -= turn * k * k; }
+        if (b.y < margin) { const k = 1 - b.y / margin; ay += turn * k * k; }
+        else if (b.y > H - margin) { const k = 1 - (H - b.y) / margin; ay -= turn * k * k; }
+
         b.vx += ax;
         b.vy += ay;
         const spd = Math.hypot(b.vx, b.vy) || 1;
@@ -1870,18 +2119,49 @@
         else if (spd < minSpeed) { b.vx = (b.vx / spd) * minSpeed; b.vy = (b.vy / spd) * minSpeed; }
       }
 
-      for (let i = 0; i < boids.length; i++) {
+      for (let i = 0; i < n; i++) {
         const b = boids[i];
-        const prevX = b.x, prevY = b.y;
-        b.x = (b.x + b.vx + W) % W;
-        b.y = (b.y + b.vy + H) % H;
-        if (Math.hypot(b.x - prevX, b.y - prevY) > 40) {
-          b.trail = [];
-        } else {
-          b.trail.push({ x: b.x, y: b.y });
-          if (b.trail.length > 10) b.trail.shift();
+        b.x = Math.max(1, Math.min(W - 1, b.x + b.vx));
+        b.y = Math.max(1, Math.min(H - 1, b.y + b.vy));
+        // the head sample always tracks the boid; a new sample is laid down every STRIDE frames
+        if (frame % STRIDE === 0) {
+          b.head = (b.head + 1) % TRAIL;
+          if (b.len < TRAIL) b.len++;
         }
+        b.tr[b.head * 2] = b.x;
+        b.tr[b.head * 2 + 1] = b.y;
       }
+    }
+
+    function ensureBg(pal) {
+      const key = `${W}x${H}:${pal.light}`;
+      if (bg && bgKey === key) return;
+      bgKey = key;
+      bg = document.createElement('canvas');
+      bg.width = Math.max(1, Math.round(W * DPR));
+      bg.height = Math.max(1, Math.round(H * DPR));
+      const g = bg.getContext('2d');
+      g.setTransform(DPR, 0, 0, DPR, 0, 0);
+      g.fillStyle = pal.canvasBg;
+      g.fillRect(0, 0, W, H);
+      // dusk sky: a faint warm glow low on the horizon, deep blue above
+      const lg = g.createLinearGradient(0, 0, 0, H);
+      if (pal.light) {
+        lg.addColorStop(0, 'rgba(224, 242, 254, 0.9)');
+        lg.addColorStop(0.65, 'rgba(248, 250, 252, 0.5)');
+        lg.addColorStop(1, 'rgba(254, 243, 199, 0.55)');
+      } else {
+        lg.addColorStop(0, 'rgba(8, 12, 28, 0.6)');
+        lg.addColorStop(0.6, 'rgba(23, 30, 66, 0.35)');
+        lg.addColorStop(1, 'rgba(76, 29, 72, 0.32)');
+      }
+      g.fillStyle = lg;
+      g.fillRect(0, 0, W, H);
+      const rg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.2, W / 2, H / 2, Math.hypot(W, H) * 0.62);
+      rg.addColorStop(0, 'rgba(0,0,0,0)');
+      rg.addColorStop(1, pal.light ? 'rgba(148,163,184,0.18)' : 'rgba(0,0,0,0.45)');
+      g.fillStyle = rg;
+      g.fillRect(0, 0, W, H);
     }
 
     function drawArrow(x1, y1, dx, dy, color) {
@@ -1893,24 +2173,31 @@
       ctx.strokeStyle = color;
       ctx.fillStyle = color;
       ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.lineTo(x2, y2);
       ctx.stroke();
-      const head = 6;
+      const head = 6.5;
       const ang = Math.atan2(ny, nx);
       ctx.beginPath();
-      ctx.moveTo(x2, y2);
-      ctx.lineTo(x2 - head * Math.cos(ang - 0.5), y2 - head * Math.sin(ang - 0.5));
-      ctx.lineTo(x2 - head * Math.cos(ang + 0.5), y2 - head * Math.sin(ang + 0.5));
+      ctx.moveTo(x2 + nx * 2, y2 + ny * 2);
+      ctx.lineTo(x2 - head * Math.cos(ang - 0.45), y2 - head * Math.sin(ang - 0.45));
+      ctx.lineTo(x2 - head * Math.cos(ang + 0.45), y2 - head * Math.sin(ang + 0.45));
       ctx.closePath();
       ctx.fill();
     }
 
+    function colorIndex(b) {
+      const ang = Math.atan2(b.vy, b.vx);
+      return Math.floor(((ang / (Math.PI * 2)) + 1) * NCOL) % NCOL;
+    }
+
     function render() {
       const pal = getPalette();
-      ctx.fillStyle = pal.canvasBg;
-      ctx.fillRect(0, 0, W, H);
+      ensureBg(pal);
+      ensureColors(pal);
+      ctx.drawImage(bg, 0, 0, W, H);
 
       // Compute alignment order parameter (polarization)
       let sumVx = 0, sumVy = 0;
@@ -1921,76 +2208,135 @@
       }
       const orderParam = Math.hypot(sumVx, sumVy) / (boids.length || 1);
 
-      // Inspector spotlight
       const focus = showInspector ? boids[inspectIdx] : null;
+
+      // Pointer aura: a soft breathing field
+      if (pointer.active) {
+        const col = cursorMode === 'attract' ? pal.accent3 : pal.accent2;
+        const rgb = cursorMode === 'attract'
+          ? (pal.light ? '5,150,105' : '52,211,153')
+          : (pal.light ? '225,29,72' : '251,113,133');
+        const breathe = 0.5 + 0.5 * Math.sin(frame * 0.12);
+        const rg = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 150);
+        rg.addColorStop(0, `rgba(${rgb},${0.16 + 0.06 * breathe})`);
+        rg.addColorStop(1, `rgba(${rgb},0)`);
+        ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.arc(pointer.x, pointer.y, 150, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = col;
+        ctx.globalAlpha = 0.7;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(pointer.x, pointer.y, 18 + 4 * breathe, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      // Inspector: perception disc + sight lines to neighbours (under the flock)
       if (focus) {
-        ctx.strokeStyle = pal.light ? 'rgba(2, 132, 199, 0.35)' : 'rgba(56, 189, 248, 0.32)';
-        ctx.fillStyle = pal.light ? 'rgba(2, 132, 199, 0.06)' : 'rgba(56, 189, 248, 0.06)';
-        ctx.lineWidth = 1.25;
-        ctx.setLineDash([4, 4]);
+        const rgb = pal.light ? '2,132,199' : '125,211,252';
+        const dg = ctx.createRadialGradient(focus.x, focus.y, 0, focus.x, focus.y, radius);
+        dg.addColorStop(0, `rgba(${rgb},0.02)`);
+        dg.addColorStop(1, `rgba(${rgb},0.10)`);
+        ctx.fillStyle = dg;
+        ctx.strokeStyle = `rgba(${rgb},0.45)`;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 5]);
         ctx.beginPath();
         ctx.arc(focus.x, focus.y, radius, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
         ctx.setLineDash([]);
-      }
-
-      // Pointer aura
-      if (pointer.active) {
-        const col = cursorMode === 'attract' ? pal.accent3 : pal.accent2;
-        ctx.strokeStyle = col;
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = `rgba(${rgb},0.22)`;
         ctx.beginPath();
-        ctx.arc(pointer.x, pointer.y, 22, 0, Math.PI * 2);
+        for (let i = 0; i < boids.length; i++) {
+          if (i === inspectIdx) continue;
+          const o = boids[i];
+          if (Math.hypot(o.x - focus.x, o.y - focus.y) < radius) {
+            ctx.moveTo(focus.x, focus.y);
+            ctx.lineTo(o.x, o.y);
+          }
+        }
         ctx.stroke();
       }
 
-      // Draw boids & trails
-      for (let i = 0; i < boids.length; i++) {
-        const b = boids[i];
-        const ang = Math.atan2(b.vy, b.vx);
-        const hue = ((ang / (Math.PI * 2)) * 360 + 360) % 360;
-        const isFocus = showInspector && i === inspectIdx;
-        const isNeighbor = focus && !isFocus && Math.hypot(b.x - focus.x, b.y - focus.y) < radius;
-
-        // Motion trail
-        if (b.trail.length > 1) {
-          ctx.strokeStyle = pal.light
-            ? `hsla(${hue}, 72%, 44%, 0.25)`
-            : `hsla(${hue}, 88%, 65%, 0.28)`;
-          ctx.lineWidth = isFocus ? 2.2 : 1.3;
+      // Comet tails, batched by colour bucket and age band
+      const per = (TRAIL - 1) / BANDS;
+      const buckets = [];
+      for (let c = 0; c < NCOL; c++) buckets.push([]);
+      for (let i = 0; i < boids.length; i++) buckets[colorIndex(boids[i])].push(boids[i]);
+      ctx.lineCap = 'butt';
+      ctx.lineJoin = 'bevel';
+      for (let band = 0; band < BANDS; band++) {
+        const k0 = Math.floor(band * per), k1 = Math.floor((band + 1) * per); // k = samples behind the head
+        const f = 1 - band / BANDS;                                              // 1 near the head
+        const alpha = pal.light ? 0.06 + 0.6 * f * f : 0.05 + 0.7 * f * f;
+        ctx.lineWidth = 1; // hairline tails: slender, and far cheaper to rasterise than wide strokes
+        for (let c = 0; c < NCOL; c++) {
+          const list = buckets[c];
+          if (!list.length) continue;
+          const col = tailCols[c];
+          ctx.strokeStyle = `rgba(${col[0]},${col[1]},${col[2]},${alpha.toFixed(3)})`;
           ctx.beginPath();
-          b.trail.forEach((p, idx) => {
-            if (idx === 0) ctx.moveTo(p.x, p.y);
-            else ctx.lineTo(p.x, p.y);
-          });
+          for (const b of list) {
+            const kmax = Math.min(k1, b.len - 1);
+            if (kmax <= k0) continue;
+            let idx = (b.head - k0 + TRAIL) % TRAIL;
+            let px = b.tr[idx * 2], py = b.tr[idx * 2 + 1];
+            ctx.moveTo(px, py);
+            for (let k = k0 + 1; k <= kmax; k++) {
+              idx = (b.head - k + TRAIL) % TRAIL;
+              const x = b.tr[idx * 2], y = b.tr[idx * 2 + 1];
+              if (Math.abs(x - px) > 40 || Math.abs(y - py) > 40) ctx.moveTo(x, y); // e.g. after a resize
+              else ctx.lineTo(x, y);
+              px = x; py = y;
+            }
+          }
           ctx.stroke();
         }
-
-        // Boid chevron
-        ctx.save();
-        ctx.translate(b.x, b.y);
-        ctx.rotate(ang);
-        const sz = isFocus ? 8.5 : 5.6;
-        ctx.fillStyle = isFocus
-          ? pal.accent4
-          : isNeighbor
-            ? pal.accent1
-            : pal.light
-              ? `hsl(${hue}, 78%, 42%)`
-              : `hsl(${hue}, 90%, 68%)`;
-        ctx.beginPath();
-        ctx.moveTo(sz, 0);
-        ctx.lineTo(-sz * 0.75, sz * 0.55);
-        ctx.lineTo(-sz * 0.4, 0);
-        ctx.lineTo(-sz * 0.75, -sz * 0.55);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
       }
 
-      // Draw 3 force vectors on focus boid
+      // Slender bodies (one fill per colour bucket)
+      const L = 5.8, Wd = 1.5;
+      for (let c = 0; c < NCOL; c++) {
+        const list = buckets[c];
+        if (!list.length) continue;
+        const col = bodyCols[c];
+        ctx.fillStyle = `rgb(${col[0]},${col[1]},${col[2]})`;
+        ctx.beginPath();
+        for (const b of list) {
+          const s = Math.hypot(b.vx, b.vy) || 1;
+          const ux = b.vx / s, uy = b.vy / s;
+          const px = -uy, py = ux;
+          ctx.moveTo(b.x + ux * L, b.y + uy * L);
+          ctx.lineTo(b.x - ux * L * 0.75 + px * Wd, b.y - uy * L * 0.75 + py * Wd);
+          ctx.lineTo(b.x - ux * L * 0.35, b.y - uy * L * 0.35);
+          ctx.lineTo(b.x - ux * L * 0.75 - px * Wd, b.y - uy * L * 0.75 - py * Wd);
+          ctx.closePath();
+        }
+        ctx.fill();
+      }
+
+      // Focus boid: highlighted tail, ring and the 3 force vectors
       if (focus) {
+        const amber = pal.light ? '217,119,6' : '251,191,36';
+        ctx.strokeStyle = `rgba(${amber},0.85)`;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        let px = focus.x, py = focus.y;
+        ctx.moveTo(px, py);
+        for (let k = 1; k < focus.len; k++) {
+          const idx = (focus.head - k + TRAIL) % TRAIL;
+          const x = focus.tr[idx * 2], y = focus.tr[idx * 2 + 1];
+          if (Math.abs(x - px) > 40 || Math.abs(y - py) > 40) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          px = x; py = y;
+        }
+        ctx.stroke();
+        ctx.fillStyle = pal.accent4;
+        ctx.beginPath(); ctx.arc(focus.x, focus.y, 3.6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = `rgba(${amber},0.6)`;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(focus.x, focus.y, 9, 0, Math.PI * 2); ctx.stroke();
+
         drawArrow(focus.x, focus.y, focus.sep.x * wSep * 22, focus.sep.y * wSep * 22, pal.accent2);
         drawArrow(focus.x, focus.y, focus.ali.x * wAli * 18, focus.ali.y * wAli * 18, pal.accent1);
         drawArrow(focus.x, focus.y, focus.coh.x * wCoh * 26, focus.coh.y * wCoh * 26, pal.accent3);
@@ -2008,7 +2354,8 @@
       tip: '팁: 정렬(Alignment)을 0으로 내리면 웅성거리는 벌떼가 되고, 응집(Cohesion)을 0으로 내리면 흩어지는 입자가 됩니다.',
       init: spawnBoids,
       buildControls, update, render,
-      onResize: () => {},
+      onResize: () => { bg = null; },
+      onThemeChange: () => { bg = null; colKey = ''; },
       reset: spawnBoids,
       onPointerDown: (pos) => { pointer = { active: true, x: pos.x, y: pos.y }; },
       onPointerMove: (pos) => { if (pointer.active) { pointer.x = pos.x; pointer.y = pos.y; } },
@@ -2025,7 +2372,7 @@
     let start = { c: 3, r: 12 };
     let goal = { c: 37, r: 12 };
     let weight = 1.0; // 0 = Dijkstra, 1 = A*, 2.5 = Greedy
-    let speed = 8; // steps per frame
+    let speed = 5; // steps per frame
     let mapType = 'trap';
 
     // Search state
@@ -2039,6 +2386,11 @@
     let maxG = 1;
     let visitedCount = 0;
     let status = 'searching'; // 'searching' | 'found' | 'none'
+    let tClosed = new Float64Array(0); // when each node was settled (for the wave crest)
+    let foundT = -1;                   // when the goal was reached (path thread animation)
+    let searchT0 = 0;
+    let wallVersion = 0;
+    const now = () => performance.now() / 1000;
 
     // Pointer interaction
     let dragMode = null; // 'start' | 'goal' | 'draw' | 'erase'
@@ -2063,6 +2415,10 @@
       maxG = 1;
       visitedCount = 0;
       status = 'searching';
+      tClosed = new Float64Array(total);
+      foundT = -1;
+      searchT0 = now();
+      wallVersion++;
 
       const sIdx = idx(start.c, start.r);
       gScore[sIdx] = 0;
@@ -2161,6 +2517,7 @@
       openSet.splice(bestPos, 1);
       inOpen[bestIdx] = 0;
       closed[bestIdx] = 1;
+      tClosed[bestIdx] = now();
       visitedCount++;
 
       const cc = bestIdx % COLS;
@@ -2169,6 +2526,7 @@
 
       if (cc === goal.c && cr === goal.r) {
         status = 'found';
+        foundT = now();
         let curr = bestIdx;
         while (curr !== -1) {
           path.push({ c: curr % COLS, r: Math.floor(curr / COLS) });
@@ -2206,10 +2564,10 @@
     }
 
     function getCellMetrics() {
-      const pad = 16;
-      const cell = Math.floor(Math.min((W - pad * 2) / COLS, (H - pad * 2) / ROWS));
-      const ox = Math.floor((W - cell * COLS) / 2);
-      const oy = Math.floor((H - cell * ROWS) / 2);
+      const pad = Math.min(W, H) < 420 ? 8 : 18;
+      const cell = Math.min((W - pad * 2) / COLS, (H - pad * 2) / ROWS);
+      const ox = (W - cell * COLS) / 2;
+      const oy = (H - cell * ROWS) / 2;
       return { cell, ox, oy };
     }
 
@@ -2221,6 +2579,207 @@
       return { c, r };
     }
 
+    // ---------- the luminous field ----------
+    // Each cell is sampled S×S times with bilinear interpolation of its settled distance g,
+    // so the search reads as a smooth wave of light rather than a grid of squares.
+    const S = 6;
+    const FW = COLS * S, FH = ROWS * S;
+    let field = null, fctx = null, fimg = null, f32 = null;
+    const col0 = new Int32Array(FW), col1 = new Int32Array(FW), colF = new Float32Array(FW);
+    const row0 = new Int32Array(FH), row1 = new Int32Array(FH), rowF = new Float32Array(FH);
+    for (let p = 0; p < FW; p++) {
+      const u = (p + 0.5) / S - 0.5, c = Math.floor(u);
+      colF[p] = u - c; col0[p] = Math.max(0, c); col1[p] = Math.min(COLS - 1, c + 1);
+    }
+    for (let p = 0; p < FH; p++) {
+      const v = (p + 0.5) / S - 0.5, r = Math.floor(v);
+      rowF[p] = v - r; row0[p] = Math.max(0, r) * COLS; row1[p] = Math.min(ROWS - 1, r + 1) * COLS;
+    }
+    const cS = new Float32Array(COLS * ROWS);
+    const cA = new Float32Array(COLS * ROWS), cG = new Float32Array(COLS * ROWS), cC = new Float32Array(COLS * ROWS);
+
+    // Curated distance gradient (g = distance travelled): violet → blue → cyan → mint
+    const STOPS = {
+      dark: [[0, 132, 96, 255], [0.34, 70, 128, 255], [0.68, 38, 198, 232], [1, 120, 242, 204]],
+      light: [[0, 109, 40, 217], [0.34, 37, 99, 235], [0.68, 8, 145, 178], [1, 13, 148, 136]],
+    };
+    const LUT_N = 256;
+    const lutR = new Float32Array(LUT_N), lutG = new Float32Array(LUT_N), lutB = new Float32Array(LUT_N);
+    let lutLight = null;
+    function buildLUT(light) {
+      if (lutLight === light) return;
+      lutLight = light;
+      const st = STOPS[light ? 'light' : 'dark'];
+      for (let k = 0; k < LUT_N; k++) {
+        const v = k / (LUT_N - 1);
+        let j = 0; while (j < st.length - 2 && v > st[j + 1][0]) j++;
+        const a = st[j], b = st[j + 1], f = (v - a[0]) / (b[0] - a[0]);
+        lutR[k] = a[1] + (b[1] - a[1]) * f; lutG[k] = a[2] + (b[2] - a[2]) * f; lutB[k] = a[3] + (b[3] - a[3]) * f;
+      }
+    }
+
+    function renderField(pal, t) {
+      if (!field) {
+        field = document.createElement('canvas');
+        field.width = FW; field.height = FH;
+        fctx = field.getContext('2d');
+        fimg = fctx.createImageData(FW, FH);
+        f32 = new Uint32Array(fimg.data.buffer);
+      }
+      const light = pal.light;
+      buildLUT(light);
+      const n = COLS * ROWS;
+      for (let i = 0; i < n; i++) {
+        if (closed[i]) {
+          cA[i] = 1; cG[i] = gScore[i];
+          const age = t - tClosed[i];
+          cC[i] = Math.exp(-age / 0.45);
+        } else if (inOpen[i]) {
+          // the frontier burns brightest while searching, then cools to a quiet rim
+          cA[i] = 1; cG[i] = gScore[i];
+          cC[i] = foundT < 0 ? 0.95 : 0.22 + 0.73 * Math.exp(-(t - foundT) / 0.6);
+        } else { cA[i] = 0; cG[i] = 0; cC[i] = 0; }
+      }
+      // a softened copy of the visited mask shapes the wave's edge (rounder than the cell grid)
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          let sum = 0, wsum = 0;
+          for (let dr = -1; dr <= 1; dr++) {
+            const rr = r + dr; if (rr < 0 || rr >= ROWS) continue;
+            for (let dc = -1; dc <= 1; dc++) {
+              const cc = c + dc; if (cc < 0 || cc >= COLS) continue;
+              const w = (dr === 0 ? 2 : 1) * (dc === 0 ? 2 : 1);
+              sum += w * cA[rr * COLS + cc]; wsum += w;
+            }
+          }
+          cS[r * COLS + c] = cA[r * COLS + c] ? Math.max(0.66, sum / wsum) : Math.min(0.45, sum / wsum);
+        }
+      }
+      const gScale = Math.max(10, heuristic(start.c, start.r, goal.c, goal.r) * 1.15);
+      const STEP = 2.5;
+      // once the goal is found, a slow pulse keeps travelling outward from S along g
+      let ripR = -99;
+      if (foundT >= 0) {
+        const per = (gScale * 1.25 + 12) / 9;
+        const tt = (t - foundT - 1.2);
+        if (tt > 0) ripR = (tt % (per + 1.8)) * 9 - 4;
+      }
+      const top = LUT_N - 1;
+      for (let py = 0; py < FH; py++) {
+        const r0 = row0[py], r1 = row1[py], fy = rowF[py], gy = 1 - fy;
+        const rowOff = py * FW;
+        for (let px = 0; px < FW; px++) {
+          const c0 = col0[px], c1 = col1[px], fx = colF[px], gx = 1 - fx;
+          const i00 = r0 + c0, i10 = r0 + c1, i01 = r1 + c0, i11 = r1 + c1;
+          const w00 = gx * gy * cA[i00], w10 = fx * gy * cA[i10], w01 = gx * fy * cA[i01], w11 = fx * fy * cA[i11];
+          const a = w00 + w10 + w01 + w11;
+          const sm = gx * gy * cS[i00] + fx * gy * cS[i10] + gx * fy * cS[i01] + fx * fy * cS[i11];
+          if (a < 0.01 || sm < 0.3) { f32[rowOff + px] = 0; continue; }
+          const inv = 1 / a;
+          const g = (w00 * cG[i00] + w10 * cG[i10] + w01 * cG[i01] + w11 * cG[i11]) * inv;
+          const cr = (w00 * cC[i00] + w10 * cC[i10] + w01 * cC[i01] + w11 * cC[i11]) * inv;
+          let al = (sm - 0.3) / 0.3; if (al > 1) al = 1;
+          al = al * al * (3 - 2 * al);
+          // contour lines every STEP units of distance: Dijkstra's rings, A*'s stretched bands
+          const q = g / STEP, d = Math.abs(q - Math.round(q)) * STEP;
+          const line = d < 0.2 ? 1 - d / 0.2 : 0;
+          const dr = g - ripR, rip = ripR > -50 ? Math.exp(-(dr * dr) / 5) : 0;
+          let k = (g / gScale) * top; if (k > top) k = top;
+          k = k | 0;
+          let R, G, B, A;
+          if (!light) {
+            const I = 0.27 + 0.62 * cr + 0.3 * line + 0.42 * rip;
+            const wh = cr * cr * 0.36 + rip * 0.12;
+            R = lutR[k] * I + 255 * wh; G = lutG[k] * I + 255 * wh; B = lutB[k] * I + 255 * wh;
+            A = al * 255;
+          } else {
+            R = lutR[k]; G = lutG[k]; B = lutB[k];
+            A = al * 255 * Math.min(1, 0.2 + 0.42 * cr + 0.28 * line + 0.3 * rip);
+          }
+          if (R > 255) R = 255; if (G > 255) G = 255; if (B > 255) B = 255;
+          f32[rowOff + px] = ((A | 0) << 24 >>> 0) | ((B | 0) << 16) | ((G | 0) << 8) | (R | 0);
+        }
+      }
+      fctx.putImageData(fimg, 0, 0);
+    }
+
+    // ---------- walls: merged, rounded stones ----------
+    let wallPath = null, wallKey = '';
+    function getWallPath(cell, ox, oy) {
+      const key = `${wallVersion}|${cell}|${ox}|${oy}`;
+      if (key === wallKey && wallPath) return wallPath;
+      wallKey = key;
+      const p = new Path2D();
+      const rad = cell * 0.44;
+      const isW = (c, r) => c >= 0 && c < COLS && r >= 0 && r < ROWS && grid[idx(c, r)] === 1;
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (!isW(c, r)) continue;
+          const x = ox + (c + 0.5) * cell, y = oy + (r + 0.5) * cell;
+          p.moveTo(x + rad, y);
+          p.arc(x, y, rad, 0, Math.PI * 2);
+          if (isW(c + 1, r)) p.rect(x, y - rad, cell, rad * 2);
+          if (isW(c, r + 1)) p.rect(x - rad, y, rad * 2, cell);
+          if (isW(c + 1, r) && isW(c, r + 1) && isW(c + 1, r + 1)) p.rect(x, y, cell, cell);
+        }
+      }
+      wallPath = p;
+      return p;
+    }
+
+    // ---------- the path thread ----------
+    let thread = null, threadKey = -1;
+    function getThread(cell, ox, oy) {
+      const key = foundT * 1000 + cell + ox * 7 + oy * 13;
+      if (thread && threadKey === key) return thread;
+      threadKey = key;
+      let pts = path.map(p => [ox + (p.c + 0.5) * cell, oy + (p.r + 0.5) * cell]);
+      // Chaikin corner-cutting: the grid staircase relaxes into a drawn line
+      for (let it = 0; it < 3 && pts.length > 2; it++) {
+        const out = [pts[0]];
+        for (let i = 0; i < pts.length - 1; i++) {
+          const a = pts[i], b = pts[i + 1];
+          out.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25]);
+          out.push([a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+        }
+        out.push(pts[pts.length - 1]);
+        pts = out;
+      }
+      const cum = [0];
+      for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+      thread = { pts, cum, len: cum[cum.length - 1] };
+      return thread;
+    }
+    function pointAt(th, L) {
+      const { pts, cum } = th;
+      let i = 1; while (i < pts.length - 1 && cum[i] < L) i++;
+      const f = Math.max(0, Math.min(1, (L - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1])));
+      return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f, i];
+    }
+    function strokeThread(th, L) {
+      const [hx, hy, k] = pointAt(th, L);
+      ctx.beginPath();
+      ctx.moveTo(th.pts[0][0], th.pts[0][1]);
+      for (let i = 1; i < k; i++) ctx.lineTo(th.pts[i][0], th.pts[i][1]);
+      ctx.lineTo(hx, hy);
+      ctx.stroke();
+      return [hx, hy];
+    }
+
+    let glowSpr = null, glowKey = '';
+    function glowSprite(rgb) {
+      if (glowSpr && glowKey === rgb) return glowSpr;
+      glowKey = rgb;
+      glowSpr = document.createElement('canvas');
+      glowSpr.width = glowSpr.height = 64;
+      const g = glowSpr.getContext('2d');
+      const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, `rgba(${rgb}, 1)`);
+      gr.addColorStop(0.3, `rgba(${rgb}, 0.45)`);
+      gr.addColorStop(1, `rgba(${rgb}, 0)`);
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+      return glowSpr;
+    }
     let weightSlider = null;
     function buildControls() {
       controlsPanel.innerHTML = '';
@@ -2288,73 +2847,150 @@
       }
     }
 
-    function render() {
-      const pal = getPalette();
-      ctx.fillStyle = pal.canvasBg;
-      ctx.fillRect(0, 0, W, H);
-
-      const { cell, ox, oy } = getCellMetrics();
-
-      // Grid background & cells
+    let underLayer = null, overLayer = null, layerKey = '';
+    function buildLayers(pal, cell, ox, oy) {
+      const light = pal.light;
+      const key = `${wallVersion}|${W}|${H}|${DPR}|${light}`;
+      if (key === layerKey && underLayer) return;
+      layerKey = key;
+      const mk = (cv) => {
+        cv = cv || document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(W * DPR)); cv.height = Math.max(1, Math.round(H * DPR));
+        const g = cv.getContext('2d'); g.setTransform(DPR, 0, 0, DPR, 0, 0);
+        return [cv, g];
+      };
+      let g;
+      [underLayer, g] = mk(underLayer);
+      g.fillStyle = pal.canvasBg;
+      g.fillRect(0, 0, W, H);
+      g.fillStyle = light ? 'rgba(15, 23, 42, 0.13)' : 'rgba(148, 163, 184, 0.13)';
+      g.beginPath();
+      const dot = Math.max(1, cell * 0.08);
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
-          const i = idx(c, r);
-          const x = ox + c * cell;
-          const y = oy + r * cell;
+          if (grid[idx(c, r)] === 1) continue;
+          g.rect(ox + (c + 0.5) * cell - dot / 2, oy + (r + 0.5) * cell - dot / 2, dot, dot);
+        }
+      }
+      g.fill();
 
-          if (grid[i] === 1) {
-            ctx.fillStyle = pal.light ? '#334155' : '#263147';
-            ctx.fillRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
-          } else if (closed[i]) {
-            const ratio = Math.min(1, gScore[i] / Math.max(12, maxG));
-            const hue = 220 - ratio * 155; // deep blue -> cyan -> emerald -> gold
-            ctx.fillStyle = pal.light
-              ? `hsla(${hue}, 78%, 55%, 0.42)`
-              : `hsla(${hue}, 85%, 52%, 0.45)`;
-            ctx.fillRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
-          } else if (inOpen[i]) {
-            ctx.fillStyle = pal.light ? 'rgba(245, 158, 11, 0.55)' : 'rgba(251, 191, 36, 0.70)';
-            ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
-          } else {
-            ctx.strokeStyle = pal.gridLine;
-            ctx.lineWidth = 0.7;
-            ctx.strokeRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
+      [overLayer, g] = mk(overLayer);
+      const wp = getWallPath(cell, ox, oy);
+      g.save();
+      g.translate(0, Math.max(1.5, cell * 0.12));
+      g.fillStyle = light ? 'rgba(15, 23, 42, 0.16)' : 'rgba(0, 0, 0, 0.55)';
+      g.fill(wp);
+      g.translate(0, -Math.max(1.5, cell * 0.12) - Math.max(1, cell * 0.06));
+      g.fillStyle = light ? 'rgba(148, 163, 184, 0.9)' : 'rgba(148, 163, 200, 0.22)';
+      g.fill(wp);
+      g.restore();
+      const wg = g.createLinearGradient(0, oy, 0, oy + cell * ROWS);
+      if (light) { wg.addColorStop(0, '#334155'); wg.addColorStop(1, '#1e293b'); }
+      else { wg.addColorStop(0, '#1b2234'); wg.addColorStop(1, '#121827'); }
+      g.fillStyle = wg;
+      g.fill(wp);
+    }
+
+    function render() {
+      const pal = getPalette();
+      const light = pal.light;
+      const t = now();
+      const { cell, ox, oy } = getCellMetrics();
+
+      // Static layers (rebuilt only when the terrain, size or theme changes):
+      // under = a barely-there lattice of points on the ground; over = the wall stones
+      buildLayers(pal, cell, ox, oy);
+      ctx.drawImage(underLayer, 0, 0, W, H);
+
+      // The search wave
+      renderField(pal, t);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'low';
+      ctx.drawImage(field, ox, oy, cell * COLS, cell * ROWS);
+
+      // Walls as dark, softly embossed stones
+      ctx.drawImage(overLayer, 0, 0, W, H);
+
+      // The frontier: open nodes shimmer as fine sparks on the rim of the wave
+      if (status === 'searching') {
+        ctx.fillStyle = light ? 'rgba(255, 255, 255, 0.85)' : 'rgba(255, 255, 255, 0.75)';
+        ctx.beginPath();
+        const sr = Math.max(0.8, cell * 0.09);
+        for (const i of openSet) {
+          const x = ox + ((i % COLS) + 0.5) * cell, y = oy + (((i / COLS) | 0) + 0.5) * cell;
+          ctx.moveTo(x + sr, y);
+          ctx.arc(x, y, sr, 0, Math.PI * 2);
+        }
+        ctx.fill();
+      }
+
+      // The optimal path: a glowing thread drawn in once the goal is reached
+      const gold = light ? '217, 119, 6' : '252, 211, 77';
+      if (path.length > 1 && foundT >= 0) {
+        const th = getThread(cell, ox, oy);
+        const dur = 0.7 + Math.min(1.1, th.len / (cell * 40));
+        let p = Math.max(0, Math.min(1, (t - foundT) / dur));
+        p = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+        const L = th.len * p;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = `rgba(${gold}, ${light ? 0.22 : 0.2})`;
+        ctx.lineWidth = Math.max(6, cell * 0.75);
+        strokeThread(th, L);
+        ctx.strokeStyle = light ? '#d97706' : '#fcd34d';
+        ctx.lineWidth = Math.max(2.4, cell * 0.28);
+        strokeThread(th, L);
+        ctx.strokeStyle = light ? 'rgba(254, 240, 190, 0.95)' : '#fffbeb';
+        ctx.lineWidth = Math.max(1, cell * 0.08);
+        const [hx, hy] = strokeThread(th, L);
+        const gs = glowSprite(gold);
+        if (p < 1) {
+          const s = cell * 2.4;
+          ctx.drawImage(gs, hx - s / 2, hy - s / 2, s, s);
+        } else {
+          // a bead of light keeps running along the finished thread
+          const per = 1.4 + th.len / (cell * 30);
+          const u = ((t - foundT - dur) % (per + 1.2)) / per;
+          if (u <= 1) {
+            const [bx, by] = pointAt(th, th.len * u);
+            const s = cell * 1.8;
+            ctx.globalAlpha = Math.sin(Math.PI * u);
+            ctx.drawImage(gs, bx - s / 2, by - s / 2, s, s);
+            ctx.globalAlpha = 1;
           }
         }
       }
 
-      // Optimal path ribbon
-      if (path.length > 1) {
-        ctx.strokeStyle = pal.light ? '#d97706' : '#fde047';
-        ctx.lineWidth = Math.max(3, cell * 0.34);
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.beginPath();
-        path.forEach((p, k) => {
-          const px = ox + (p.c + 0.5) * cell;
-          const py = oy + (p.r + 0.5) * cell;
-          if (k === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        });
-        ctx.stroke();
-      }
-
-      // Start & Goal markers
-      const drawNode = (pt, color, label) => {
+      // Start & goal: luminous beacons
+      const drawNode = (pt, rgb, label, breathe) => {
         const px = ox + (pt.c + 0.5) * cell;
         const py = oy + (pt.r + 0.5) * cell;
-        ctx.fillStyle = color;
+        const rad = Math.max(6.5, cell * 0.46);
+        const gs = glowSprite(rgb);
+        const s = rad * (breathe ? 4.2 + 0.8 * Math.sin(t * 2.4) : 4);
+        ctx.globalAlpha = light ? 0.35 : 0.55;
+        ctx.drawImage(gs, px - s / 2, py - s / 2, s, s);
+        ctx.globalAlpha = 1;
+        if (breathe) {
+          const ph = (t * 0.6) % 1;
+          ctx.strokeStyle = `rgba(${rgb}, ${0.6 * (1 - ph)})`;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(px, py, rad * (1.2 + ph * 1.6), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = `rgb(${rgb})`;
         ctx.beginPath();
-        ctx.arc(px, py, cell * 0.44, 0, Math.PI * 2);
+        ctx.arc(px, py, rad, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.font = `bold ${Math.max(10, Math.floor(cell * 0.48))}px sans-serif`;
+        ctx.fillStyle = light ? '#ffffff' : '#0b1020';
+        ctx.font = `700 ${Math.max(8, Math.floor(rad * 1.05))}px ui-sans-serif, system-ui, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(label, px, py + 0.5);
       };
-      drawNode(start, pal.accent3, 'S');
-      drawNode(goal, pal.accent2, 'G');
+      drawNode(start, light ? '124, 58, 237' : '167, 139, 250', 'S', false);
+      drawNode(goal, gold, 'G', status !== 'found');
 
       const pathLen = status === 'found' ? gScore[idx(goal.c, goal.r)].toFixed(1) : (status === 'none' ? _t('차단됨') : _t('탐색 중'));
       canvasMetrics.textContent = tr(`방문 ${visitedCount}칸 · 경로 길이 ${pathLen}`, `Visited ${visitedCount} · path length ${pathLen}`);
@@ -3517,18 +4153,70 @@
   // EXHIBIT 8: CONWAY'S GAME OF LIFE (PHOSPHOR TRAILS)
   // =========================================================================
   const lifeExhibit = (() => {
-    const COLS = 80, ROWS = 52;
+    // The world is sized to the canvas (a torus of ~8.5 px cells) so it always fills the frame.
+    let COLS = 84, ROWS = 62;
     let cells = new Uint8Array(COLS * ROWS);
     let nextCells = new Uint8Array(COLS * ROWS);
     let age = new Uint16Array(COLS * ROWS);
     let trail = new Float32Array(COLS * ROWS);
-    let pattern = 'gun';
+    let pattern = 'soup';
     let brushMode = 'glider'; // 'cell' | 'glider'
     let genRate = 10; // generations per second
     let genCount = 0;
     let accTime = 0;
     let lastTick = performance.now();
     let painting = false;
+    // Cached layers: the world only changes once per generation, so redraw it only then
+    let dirty = true, layer = null, lctx = null, layerKey = '', pop = 0;
+    const TRAIL_DECAY = 0.87;
+    let field = new Float32Array(4), tmpF = new Float32Array(4);
+
+    // Offscreen afterglow field (one pixel per cell, smoothed when scaled up)
+    let off = null, offCtx = null, img = null, img32 = null;
+    // Pre-rendered soft rounded cell sprites, one per age band
+    let sprites = [], spriteKey = '';
+    // Afterglow LUT (alive = 1, recently dead fades toward 0)
+    const LUT_N = 256;
+    let lut = new Uint32Array(LUT_N), lutKey = '';
+
+    function alloc() {
+      const n = COLS * ROWS;
+      cells = new Uint8Array(n); nextCells = new Uint8Array(n);
+      age = new Uint16Array(n); trail = new Float32Array(n);
+      field = new Float32Array(n); tmpF = new Float32Array(n);
+      off = document.createElement('canvas');
+      off.width = COLS; off.height = ROWS;
+      offCtx = off.getContext('2d');
+      img = offCtx.createImageData(COLS, ROWS);
+      img32 = new Uint32Array(img.data.buffer);
+    }
+
+    function targetDims() {
+      const target = W < 520 ? 7 : 8.5;
+      return [Math.max(32, Math.round(W / target)), Math.max(24, Math.round(H / target))];
+    }
+
+    // Resize the torus to the canvas, keeping whatever lives in the middle
+    function fitGrid(keep) {
+      const [nc, nr] = targetDims();
+      if (nc === COLS && nr === ROWS && off) return false;
+      const oc = COLS, or = ROWS, oCells = cells, oAge = age, oTrail = trail;
+      COLS = nc; ROWS = nr;
+      alloc();
+      dirty = true;
+      if (keep && oCells.length) {
+        const dx = Math.floor((COLS - oc) / 2), dy = Math.floor((ROWS - or) / 2);
+        for (let r = 0; r < or; r++) {
+          const rr = r + dy; if (rr < 0 || rr >= ROWS) continue;
+          for (let c = 0; c < oc; c++) {
+            const cc = c + dx; if (cc < 0 || cc >= COLS) continue;
+            const i = rr * COLS + cc, j = r * oc + c;
+            cells[i] = oCells[j]; age[i] = oAge[j]; trail[i] = oTrail[j];
+          }
+        }
+      }
+      return true;
+    }
 
     function setCell(c, r, val = 1) {
       const cc = ((c % COLS) + COLS) % COLS;
@@ -3536,14 +4224,20 @@
       const i = rr * COLS + cc;
       cells[i] = val;
       if (val) { age[i] = 1; trail[i] = 1; }
+      dirty = true;
     }
 
     function stampCoords(coords, ox, oy) {
       for (const [x, y] of coords) setCell(ox + x, oy + y, 1);
     }
 
+    const GLIDER = [[1,0],[2,1],[0,2],[1,2],[2,2]];
+    const LWSS = [[1,0],[4,0],[0,1],[0,2],[4,2],[0,3],[1,3],[2,3],[3,3]];
+
     function loadPattern(name) {
       pattern = name;
+      dirty = true;
+      fitGrid(false);
       cells.fill(0);
       age.fill(0);
       trail.fill(0);
@@ -3558,30 +4252,46 @@
           [25,1],[25,2],[25,6],[25,7],
           [35,3],[35,4],[36,3],[36,4]
         ];
-        stampCoords(gun, 6, 8);
+        stampCoords(gun, Math.floor(COLS * 0.08), Math.floor(ROWS * 0.1));
       } else if (name === 'pulsar') {
+        // A lattice of period-3 pulsars, spaced far enough apart that they never touch
         const q = [[2,1],[3,1],[4,1],[1,2],[1,3],[1,4],[6,2],[6,3],[6,4],[2,6],[3,6],[4,6]];
-        const cx = Math.floor(COLS / 2), cy = Math.floor(ROWS / 2);
-        for (const [dx, dy] of q) {
-          setCell(cx + dx, cy + dy);
-          setCell(cx - dx, cy + dy);
-          setCell(cx + dx, cy - dy);
-          setCell(cx - dx, cy - dy);
+        const nx = Math.max(1, Math.floor(COLS / 19)), ny = Math.max(1, Math.floor(ROWS / 19));
+        const sx = COLS / nx, sy = ROWS / ny;
+        for (let a = 0; a < nx; a++) {
+          for (let b = 0; b < ny; b++) {
+            const cx = Math.floor(sx * (a + 0.5)), cy = Math.floor(sy * (b + 0.5));
+            for (const [dx, dy] of q) {
+              setCell(cx + dx, cy + dy);
+              setCell(cx - dx, cy + dy);
+              setCell(cx + dx, cy - dy);
+              setCell(cx - dx, cy - dy);
+            }
+          }
         }
       } else if (name === 'rpentomino') {
         const rp = [[1,0],[2,0],[0,1],[1,1],[1,2]];
         stampCoords(rp, Math.floor(COLS / 2) - 1, Math.floor(ROWS / 2) - 1);
       } else if (name === 'fleet') {
-        const lwss = [[1,0],[4,0],[0,1],[0,2],[4,2],[0,3],[1,3],[2,3],[3,3]];
-        stampCoords(lwss, 10, 12);
-        stampCoords(lwss, 26, 24);
-        stampCoords(lwss, 42, 36);
-        const glider = [[1,0],[2,1],[0,2],[1,2],[2,2]];
-        stampCoords(glider, 8, 34);
-        stampCoords(glider, 54, 10);
+        // Lanes of lightweight spaceships with gliders drifting between them
+        const lanes = Math.max(2, Math.floor(ROWS / 13));
+        for (let k = 0; k < lanes; k++) {
+          const y = Math.floor((k + 0.5) * ROWS / lanes) - 2;
+          const per = Math.max(1, Math.floor(COLS / 30));
+          for (let j = 0; j < per; j++) {
+            stampCoords(LWSS, Math.floor(((j + (k % 2) * 0.5) / per) * COLS) + 2, y);
+          }
+          if (k < lanes - 1) stampCoords(GLIDER, Math.floor(COLS * (0.15 + 0.7 * ((k * 0.618) % 1))), y + 6);
+        }
       } else {
-        for (let i = 0; i < cells.length; i++) {
-          if (Math.random() < 0.27) { cells[i] = 1; age[i] = 1; trail[i] = 1; }
+        // A primordial soup that fills the frame, densest in a soft central nebula
+        const cx = COLS / 2, cy = ROWS / 2, rx = COLS * 0.52, ry = ROWS * 0.56;
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const d = Math.hypot((c - cx) / rx, (r - cy) / ry);
+            const p = 0.34 * Math.max(0, Math.min(1, (1.08 - d) / 0.45));
+            if (Math.random() < p) { const i = r * COLS + c; cells[i] = 1; age[i] = 1; trail[i] = 1; }
+          }
         }
       }
     }
@@ -3606,20 +4316,93 @@
             trail[i] = 1.0;
           } else {
             age[i] = 0;
-            trail[i] *= 0.88;
+            trail[i] *= TRAIL_DECAY;
           }
         }
       }
       const tmp = cells; cells = nextCells; nextCells = tmp;
       genCount++;
+      dirty = true;
     }
 
     function getMetrics() {
-      const pad = 12;
-      const cell = Math.min((W - pad * 2) / COLS, (H - pad * 2) / ROWS);
+      const cell = Math.min(W / COLS, H / ROWS);
       const ox = (W - cell * COLS) * 0.5;
       const oy = (H - cell * ROWS) * 0.5;
       return { cell, ox, oy };
+    }
+
+    // ---------- palette ----------
+    // Bioluminescent afterglow: a living cell glows mint; as it dies the glow cools through
+    // ocean blue into violet and dissolves.
+    const GLOW = {
+      dark: [ // [v, r, g, b, alpha]
+        [0.00, 70, 40, 150, 0.00],
+        [0.10, 80, 46, 170, 0.10],
+        [0.30, 104, 70, 220, 0.24],
+        [0.55, 64, 120, 236, 0.34],
+        [0.85, 48, 196, 226, 0.44],
+        [1.00, 96, 236, 210, 0.52],
+      ],
+      light: [
+        [0.00, 147, 112, 219, 0.00],
+        [0.10, 139, 92, 246, 0.07],
+        [0.30, 124, 58, 237, 0.14],
+        [0.55, 59, 130, 246, 0.20],
+        [0.85, 14, 165, 180, 0.27],
+        [1.00, 13, 148, 136, 0.32],
+      ]
+    };
+    // Cell colors by age: newborn → young → adult → settled still-life
+    const CELL_COLS = {
+      dark: ['#f2fffb', '#c4fff1', '#7cf3dd', '#44d7d2', '#5ab1f5'],
+      light: ['#0b3f3c', '#0c5e57', '#0f7c71', '#13799c', '#4f46e5'],
+    };
+    function ageBand(a) { return a <= 1 ? 0 : a === 2 ? 1 : a <= 5 ? 2 : a <= 15 ? 3 : 4; }
+
+    function buildLUT(light) {
+      const key = light ? 'l' : 'd';
+      if (key === lutKey) return;
+      lutKey = key;
+      const st = GLOW[light ? 'light' : 'dark'];
+      for (let k = 0; k < LUT_N; k++) {
+        const v = k / (LUT_N - 1);
+        let j = 0; while (j < st.length - 2 && v > st[j + 1][0]) j++;
+        const a = st[j], b = st[j + 1];
+        const f = Math.max(0, Math.min(1, (v - a[0]) / (b[0] - a[0])));
+        const R = Math.round(a[1] + (b[1] - a[1]) * f);
+        const G = Math.round(a[2] + (b[2] - a[2]) * f);
+        const B = Math.round(a[3] + (b[3] - a[3]) * f);
+        const A = Math.round(255 * (a[4] + (b[4] - a[4]) * f));
+        lut[k] = (A << 24 >>> 0) | (B << 16) | (G << 8) | R;
+      }
+    }
+
+    function buildSprites(cell, light) {
+      const key = `${cell.toFixed(2)}|${DPR}|${light}`;
+      if (key === spriteKey) return;
+      spriteKey = key;
+      const px = Math.max(2, Math.ceil(cell * DPR));
+      sprites = CELL_COLS[light ? 'light' : 'dark'].map(col => {
+        const s = document.createElement('canvas');
+        s.width = px; s.height = px;
+        const g = s.getContext('2d');
+        const inset = px * 0.1, size = px - inset * 2, rad = px * 0.3;
+        g.fillStyle = col;
+        g.beginPath();
+        if (g.roundRect) g.roundRect(inset, inset, size, size, rad);
+        else g.rect(inset, inset, size, size);
+        g.fill();
+        // soft top-left sheen so each cell reads as a little lit bead
+        if (!light) {
+          const gr = g.createRadialGradient(px * 0.38, px * 0.36, 0, px * 0.38, px * 0.36, px * 0.55);
+          gr.addColorStop(0, 'rgba(255,255,255,0.45)');
+          gr.addColorStop(1, 'rgba(255,255,255,0)');
+          g.fillStyle = gr;
+          g.fill();
+        }
+        return s;
+      });
     }
 
     function buildControls() {
@@ -3660,7 +4443,7 @@
         type: 'button',
         class: 'w-full py-2 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer',
         text: '격자 모두 비우기',
-        onClick: () => { cells.fill(0); age.fill(0); trail.fill(0); genCount = 0; }
+        onClick: () => { cells.fill(0); age.fill(0); trail.fill(0); genCount = 0; dirty = true; }
       });
 
       controlsPanel.append(patGrp, brushGrp, rateSlider, clearBtn);
@@ -3678,42 +4461,71 @@
         accTime -= stepDur;
         steps++;
       }
+      if (steps === 4) accTime = 0;
+    }
+
+    function rebuild(pal, cell, ox, oy) {
+      // 1) Afterglow field: living cells and the fading heat of the recently dead,
+      //    one pixel per cell, scaled up with smoothing into a soft luminous haze.
+      const n = COLS * ROWS, top = LUT_N - 1;
+      for (let i = 0; i < n; i++) field[i] = cells[i] ? 1 : trail[i];
+      // soften with a small separable [1 2 1] blur (on the torus) so the glow spills past each cell
+      for (let r = 0; r < ROWS; r++) {
+        const row = r * COLS;
+        for (let c = 0; c < COLS; c++) {
+          const l = c === 0 ? COLS - 1 : c - 1, rt = c === COLS - 1 ? 0 : c + 1;
+          tmpF[row + c] = (field[row + l] + 2 * field[row + c] + field[row + rt]) * 0.25;
+        }
+      }
+      for (let r = 0; r < ROWS; r++) {
+        const up = (r === 0 ? ROWS - 1 : r - 1) * COLS, dn = (r === ROWS - 1 ? 0 : r + 1) * COLS, row = r * COLS;
+        for (let c = 0; c < COLS; c++) {
+          const v = Math.min(1, (tmpF[up + c] + 2 * tmpF[row + c] + tmpF[dn + c]) * 0.25 * 1.35);
+          img32[row + c] = v < 0.02 ? 0 : lut[(v * top) | 0];
+        }
+      }
+      offCtx.putImageData(img, 0, 0);
+
+      // 2) Living cells as soft rounded beads, colored by age
+      lctx.setTransform(1, 0, 0, 1, 0, 0);
+      lctx.clearRect(0, 0, layer.width, layer.height);
+      lctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      pop = 0;
+      for (let r = 0; r < ROWS; r++) {
+        const y = oy + r * cell, row = r * COLS;
+        for (let c = 0; c < COLS; c++) {
+          const i = row + c;
+          if (!cells[i]) continue;
+          pop++;
+          lctx.drawImage(sprites[ageBand(age[i])], ox + c * cell, y, cell, cell);
+        }
+      }
     }
 
     function render() {
       const pal = getPalette();
+      if (!off) fitGrid(true);
       ctx.fillStyle = pal.canvasBg;
       ctx.fillRect(0, 0, W, H);
 
       const { cell, ox, oy } = getMetrics();
-      let pop = 0;
-
-      for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          const i = r * COLS + c;
-          const x = ox + c * cell;
-          const y = oy + r * cell;
-          if (cells[i]) {
-            pop++;
-            const a = Math.min(1, age[i] / 24);
-            const hue = 175 + a * 75; // newborn cyan -> mature indigo/emerald
-            ctx.fillStyle = pal.light
-              ? `hsl(${hue}, 82%, ${42 + (1 - a) * 14}%)`
-              : `hsl(${hue}, 92%, ${58 + (1 - a) * 16}%)`;
-            ctx.fillRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
-          } else if (trail[i] > 0.04) {
-            ctx.fillStyle = pal.light
-              ? `rgba(14, 165, 233, ${trail[i] * 0.25})`
-              : `rgba(56, 189, 248, ${trail[i] * 0.30})`;
-            ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
-          }
-        }
+      buildLUT(pal.light);
+      buildSprites(cell, pal.light);
+      const key = `${W}|${H}|${DPR}|${pal.light}|${COLS}x${ROWS}`;
+      if (!layer || key !== layerKey) {
+        layerKey = key;
+        if (!layer) { layer = document.createElement('canvas'); }
+        layer.width = Math.max(1, Math.round(W * DPR));
+        layer.height = Math.max(1, Math.round(H * DPR));
+        lctx = layer.getContext('2d');
+        dirty = true;
       }
+      if (dirty) { rebuild(pal, cell, ox, oy); dirty = false; }
 
-      // Outer subtle border
-      ctx.strokeStyle = pal.gridLine;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(ox, oy, cell * COLS, cell * ROWS);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'low';
+      ctx.drawImage(off, ox, oy, cell * COLS, cell * ROWS);
+      ctx.drawImage(layer, 0, 0, W, H);
 
       canvasMetrics.textContent = tr(`세대 ${genCount} · 생존 세포 ${pop}`, `Gen ${genCount} · alive ${pop}`);
     }
@@ -3724,7 +4536,7 @@
       const r = Math.floor((pos.y - oy) / cell);
       if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return;
       if (brushMode === 'glider') {
-        if (isClick) stampCoords([[1,0],[2,1],[0,2],[1,2],[2,2]], c - 1, r - 1);
+        if (isClick) stampCoords(GLIDER, c - 1, r - 1);
       } else {
         setCell(c, r, 1);
       }
@@ -3737,9 +4549,9 @@
       desc: '1970년 존 콘웨이가 고안한 이 격자 세계의 법칙은 단 두 줄입니다. "이웃이 3개면 탄생하고, 2~3개면 생존하며, 그 외에는 죽는다." 그럼에도 이 단순한 세계는 스스로 복제하고 이동하는 글라이더와 튜링 완전한 논리 회로까지 품고 있습니다.',
       formula: 'Birth: N(x) = 3   |   Survival: N(x) ∈ {2, 3}',
       tip: '팁: "R-펜토미노"는 단 5개의 세포로 시작하지만 무려 1,103세대 동안 폭발적으로 진화하며 글라이더들을 쏟아냅니다.',
-      init: () => loadPattern('gun'),
+      init: () => loadPattern('soup'),
       buildControls, update, render,
-      onResize: () => {},
+      onResize: () => { fitGrid(true); },
       reset: () => loadPattern(pattern),
       onPointerDown: (pos) => { painting = true; applyBrush(pos, true); },
       onPointerMove: (pos) => { if (painting && brushMode === 'cell') applyBrush(pos, false); },
@@ -3762,27 +4574,41 @@
       7: 1.5, 11: 1.5, 13: 1.5, 14: 1.5, // T-junctions
       15: 0.9                           // cross
     };
+    const TILE_BIT = {}; TILES.forEach((t, k) => { TILE_BIT[t] = 1 << k; });
 
     let options = []; // array of arrays of valid tile masks per cell
     let collapsed = []; // -1 or tile mask
     let pulse = []; // visual flash intensity on propagation/collapse
+    let born = [];  // time (s) each cell's tile appears — staggered along the propagation wave
+    let phase = []; // per-cell shimmer phase
     let style = 'truchet'; // 'truchet' | 'circuit' | 'labyrinth'
     let speed = 3; // collapses per tick
+    let showNums = false;
     let tickAcc = 0;
     let collapsedCount = 0;
     let propWaves = 0;
+    let doneT = -1;
+
+    const now = () => performance.now() / 1000;
+    let tileCv = null, tileCtx = null;
 
     function initWFC() {
       const total = COLS * ROWS;
       options = Array.from({ length: total }, () => [...TILES]);
       collapsed = new Int8Array(total).fill(-1);
       pulse = new Float32Array(total).fill(0);
+      born = new Float64Array(total).fill(0);
+      phase = new Float32Array(total);
+      for (let i = 0; i < total; i++) phase[i] = Math.random() * Math.PI * 2;
       collapsedCount = 0;
       propWaves = 0;
+      doneT = -1;
     }
 
     function propagateFrom(startIdx) {
       const queue = [startIdx];
+      const dist = new Map([[startIdx, 0]]);
+      const t0 = now();
       const dirs = [
         { dc: 0, dr: -1, bit: 1, opp: 4 },
         { dc: 1, dr: 0, bit: 2, opp: 8 },
@@ -3793,6 +4619,7 @@
         const cur = queue.shift();
         const cc = cur % COLS, cr = Math.floor(cur / COLS);
         const curOpts = options[cur];
+        const dCur = dist.get(cur) || 0;
         for (const d of dirs) {
           const nc = cc + d.dc, nr = cr + d.dr;
           if (nc < 0 || nc >= COLS || nr < 0 || nr >= ROWS) continue;
@@ -3813,10 +4640,12 @@
             options[nIdx] = filtered;
             pulse[nIdx] = 0.85;
             propWaves++;
+            if (!dist.has(nIdx)) dist.set(nIdx, dCur + 1);
             if (filtered.length === 1) {
               collapsed[nIdx] = filtered[0];
               collapsedCount++;
               pulse[nIdx] = 1.0;
+              born[nIdx] = t0 + dist.get(nIdx) * 0.045; // domino ripple
             }
             queue.push(nIdx);
           }
@@ -3840,6 +4669,7 @@
       collapsed[cellIdx] = chosen;
       collapsedCount++;
       pulse[cellIdx] = 1.0;
+      born[cellIdx] = now();
       if (!propagateFrom(cellIdx)) {
         // Rare contradiction: cleanly restart
         initWFC();
@@ -3863,76 +4693,125 @@
     }
 
     function getMetrics() {
-      const pad = 18;
+      const pad = Math.min(W, H) < 420 ? 10 : 22;
       const cell = Math.floor(Math.min((W - pad * 2) / COLS, (H - pad * 2) / ROWS));
       const ox = Math.floor((W - cell * COLS) * 0.5);
       const oy = Math.floor((H - cell * ROWS) * 0.5);
       return { cell, ox, oy };
     }
 
-    function drawTile(x, y, s, mask, pal) {
-      const cx = x + s * 0.5, cy = y + s * 0.5;
-      const top = !!(mask & 1), right = !!(mask & 2), bottom = !!(mask & 4), left = !!(mask & 8);
+    // ---------- tile geometry (centre-lines) ----------
+    // Truchet: every junction is resolved into quarter arcs, so the finished plane is all curves.
+    const ARCS = {
+      3: ['TR'], 6: ['RB'], 9: ['TL'], 12: ['BL'],
+      7: ['TR', 'RB'], 11: ['TR', 'TL'], 13: ['TL', 'BL'], 14: ['RB', 'BL'],
+      15: ['TR', 'RB', 'BL', 'TL']
+    };
+    const ARC_GEO = { // corner (in cell units) + start angle
+      TR: [1, 0, Math.PI * 0.5], RB: [1, 1, Math.PI], BL: [0, 1, Math.PI * 1.5], TL: [0, 0, 0]
+    };
+    const EDGE = [[1, 0, -1], [2, 1, 0], [4, 0, 1], [8, -1, 0]]; // bit, dx, dy from centre
+
+    function traceTile(g, x, y, s, mask, st) {
       if (mask === 0) return;
-
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-
-      if (style === 'truchet') {
-        ctx.strokeStyle = pal.accent1;
-        ctx.lineWidth = Math.max(3, s * 0.22);
-        const r = s * 0.5;
-        ctx.beginPath();
-        // Pure curves
-        if (mask === 3) { ctx.arc(x + s, y, r, Math.PI * 0.5, Math.PI); }
-        else if (mask === 6) { ctx.arc(x + s, y + s, r, Math.PI, Math.PI * 1.5); }
-        else if (mask === 12) { ctx.arc(x, y + s, r, Math.PI * 1.5, Math.PI * 2); }
-        else if (mask === 9) { ctx.arc(x, y, r, 0, Math.PI * 0.5); }
-        else {
-          if (top) { ctx.moveTo(cx, y); ctx.lineTo(cx, cy); }
-          if (right) { ctx.moveTo(x + s, cy); ctx.lineTo(cx, cy); }
-          if (bottom) { ctx.moveTo(cx, y + s); ctx.lineTo(cx, cy); }
-          if (left) { ctx.moveTo(x, cy); ctx.lineTo(cx, cy); }
+      const cx = x + s * 0.5, cy = y + s * 0.5, h = s * 0.5;
+      if (st === 'truchet') {
+        if (mask === 5) { g.moveTo(cx, y); g.lineTo(cx, y + s); return; }
+        if (mask === 10) { g.moveTo(x, cy); g.lineTo(x + s, cy); return; }
+        for (const a of ARCS[mask]) {
+          const [kx, ky, a0] = ARC_GEO[a];
+          const ax = x + kx * s, ay = y + ky * s;
+          g.moveTo(ax + h * Math.cos(a0), ay + h * Math.sin(a0));
+          g.arc(ax, ay, h, a0, a0 + Math.PI * 0.5);
         }
-        ctx.stroke();
-        if (mask === 7 || mask === 11 || mask === 13 || mask === 14 || mask === 15) {
-          ctx.fillStyle = pal.accent4;
-          ctx.beginPath();
-          ctx.arc(cx, cy, s * 0.14, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      } else if (style === 'circuit') {
-        ctx.strokeStyle = pal.accent3;
-        ctx.lineWidth = Math.max(2.2, s * 0.14);
-        ctx.beginPath();
-        if (top) { ctx.moveTo(cx, y); ctx.lineTo(cx, cy); }
-        if (right) { ctx.moveTo(x + s, cy); ctx.lineTo(cx, cy); }
-        if (bottom) { ctx.moveTo(cx, y + s); ctx.lineTo(cx, cy); }
-        if (left) { ctx.moveTo(x, cy); ctx.lineTo(cx, cy); }
-        ctx.stroke();
-
-        ctx.fillStyle = pal.canvasBg;
-        ctx.strokeStyle = pal.accent3;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.arc(cx, cy, s * 0.15, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      } else {
-        // labyrinth double-walled stone corridor
-        ctx.strokeStyle = pal.light ? '#475569' : '#94a3b8';
-        ctx.lineWidth = Math.max(4, s * 0.34);
-        ctx.beginPath();
-        if (top) { ctx.moveTo(cx, y); ctx.lineTo(cx, cy); }
-        if (right) { ctx.moveTo(x + s, cy); ctx.lineTo(cx, cy); }
-        if (bottom) { ctx.moveTo(cx, y + s); ctx.lineTo(cx, cy); }
-        if (left) { ctx.moveTo(x, cy); ctx.lineTo(cx, cy); }
-        ctx.stroke();
-
-        ctx.strokeStyle = pal.accent5;
-        ctx.lineWidth = Math.max(1.5, s * 0.10);
-        ctx.stroke();
+        return;
       }
+      const edges = EDGE.filter(e => mask & e[0]);
+      if (st === 'circuit' && edges.length === 2 && mask !== 5 && mask !== 10) {
+        // 45° chamfered trace, like a routed PCB track
+        const k = s * 0.24;
+        const [a, b] = edges;
+        g.moveTo(cx + a[1] * h, cy + a[2] * h);
+        g.lineTo(cx + a[1] * k, cy + a[2] * k);
+        g.lineTo(cx + b[1] * k, cy + b[2] * k);
+        g.lineTo(cx + b[1] * h, cy + b[2] * h);
+        return;
+      }
+      if (edges.length === 2) {
+        const [a, b] = edges;
+        g.moveTo(cx + a[1] * h, cy + a[2] * h);
+        g.lineTo(cx, cy);
+        g.lineTo(cx + b[1] * h, cy + b[2] * h);
+        return;
+      }
+      for (const e of edges) { g.moveTo(cx + e[1] * h, cy + e[2] * h); g.lineTo(cx, cy); }
+    }
+    const isJunction = m => m === 7 || m === 11 || m === 13 || m === 14 || m === 15;
+
+    // ---------- palettes ----------
+    const STYLE_PAL = {
+      truchet: {
+        dark: { grad: ['#f6c453', '#f07a8e', '#9d7cf6'], core: 'rgba(255, 246, 228, 0.9)', ghost: '#c4b5fd', front: [246, 196, 83] },
+        light: { grad: ['#c77d04', '#d43f66', '#6644d8'], core: 'rgba(255, 255, 255, 0.85)', ghost: '#7c6fd6', front: [217, 119, 6] },
+      },
+      circuit: {
+        dark: { grad: ['#5eead4', '#34d399', '#38bdf8'], core: 'rgba(236, 255, 250, 0.85)', pad: '#fbbf24', ghost: '#7dd3c0', front: [52, 211, 153] },
+        light: { grad: ['#0f766e', '#047857', '#0369a1'], core: 'rgba(255, 255, 255, 0.8)', pad: '#b45309', ghost: '#3f9f8f', front: [4, 120, 87] },
+      },
+      labyrinth: {
+        dark: { grad: ['#d8c7a3', '#c9b48c', '#b9a6d6'], core: '#f2c14e', ghost: '#cbbfa6', front: [242, 193, 78] },
+        light: { grad: ['#57534e', '#44403c', '#4c3d75'], core: '#b45309', ghost: '#8a8173', front: [180, 83, 9] },
+      },
+    };
+
+    // Ghost sprites: the superposition of a cell's remaining tiles, each drawn at its probability
+    const ghostCache = new Map();
+    let ghostKey = '';
+    function ghostSprite(i, s, light) {
+      const key = `${style}|${s}|${DPR}|${light}`;
+      if (key !== ghostKey) { ghostCache.clear(); ghostKey = key; }
+      let bits = 0;
+      for (const t of options[i]) bits |= TILE_BIT[t];
+      let spr = ghostCache.get(bits);
+      if (spr) return spr;
+      const px = Math.ceil(s * DPR);
+      spr = document.createElement('canvas');
+      spr.width = px; spr.height = px;
+      const g = spr.getContext('2d');
+      g.scale(DPR, DPR);
+      const P = STYLE_PAL[style][light ? 'light' : 'dark'];
+      let sumW = 0;
+      for (const t of options[i]) sumW += WEIGHTS[t];
+      g.strokeStyle = P.ghost;
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      g.lineWidth = Math.max(1, s * 0.05);
+      for (const t of options[i]) {
+        if (t === 0) continue;
+        g.globalAlpha = Math.min(1, 0.25 + 1.6 * WEIGHTS[t] / sumW);
+        g.beginPath();
+        traceTile(g, 0, 0, s, t, style);
+        g.stroke();
+      }
+      ghostCache.set(bits, spr);
+      return spr;
+    }
+
+    // Soft radial glow sprite for the collapse front and the flash of each new tile
+    let glowSpr = null, glowKey = '';
+    function glowSprite(rgb) {
+      const key = rgb.join(',');
+      if (key === glowKey && glowSpr) return glowSpr;
+      glowKey = key;
+      glowSpr = document.createElement('canvas');
+      glowSpr.width = glowSpr.height = 64;
+      const g = glowSpr.getContext('2d');
+      const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, `rgba(${key}, 0.9)`);
+      gr.addColorStop(0.45, `rgba(${key}, 0.35)`);
+      gr.addColorStop(1, `rgba(${key}, 0)`);
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 64, 64);
+      return glowSpr;
     }
 
     function buildControls() {
@@ -3957,6 +4836,12 @@
         onChange: v => { speed = v; }
       });
 
+      const numToggle = makeToggle({
+        label: '남은 가능성 수 표시',
+        checked: showNums,
+        onChange: v => { showNums = v; }
+      });
+
       const stepBtn = el('button', {
         type: 'button',
         class: 'w-full py-2 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer',
@@ -3964,12 +4849,12 @@
         onClick: () => stepWFC()
       });
 
-      controlsPanel.append(styleGrp, spdSlider, stepBtn);
+      controlsPanel.append(styleGrp, spdSlider, numToggle, stepBtn);
     }
 
     function update() {
       for (let i = 0; i < pulse.length; i++) {
-        if (pulse[i] > 0.01) pulse[i] *= 0.88;
+        if (pulse[i] > 0.01) pulse[i] *= 0.9;
         else pulse[i] = 0;
       }
       tickAcc += speed * 0.14;
@@ -3979,48 +4864,235 @@
       }
     }
 
+    const easeOut = p => 1 - Math.pow(1 - p, 3);
+
     function render() {
       const pal = getPalette();
+      const light = pal.light;
+      const t = now();
       ctx.fillStyle = pal.canvasBg;
       ctx.fillRect(0, 0, W, H);
 
       const { cell, ox, oy } = getMetrics();
+      const P = STYLE_PAL[style][light ? 'light' : 'dark'];
+      const total = COLS * ROWS;
+      if (collapsedCount >= total && doneT < 0) doneT = t;
+      if (collapsedCount < total) doneT = -1;
 
+      // Per-cell reveal progress
+      const prog = new Float32Array(total);
+      for (let i = 0; i < total; i++) {
+        if (collapsed[i] === -1) continue;
+        prog[i] = Math.max(0, Math.min(1, (t - born[i]) / 0.55));
+      }
+
+      // 1) Collapse front: reduced-but-undecided cells glow warmly, new tiles flash
+      const glow = glowSprite(P.front);
+      ctx.save();
+      if (!light) ctx.globalCompositeOperation = 'lighter';
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
           const i = r * COLS + c;
-          const x = ox + c * cell;
-          const y = oy + r * cell;
-
-          // Subtle grid cell
-          ctx.strokeStyle = pal.gridLine;
-          ctx.lineWidth = 0.8;
-          ctx.strokeRect(x, y, cell, cell);
-
-          if (pulse[i] > 0.02) {
-            ctx.fillStyle = pal.light
-              ? `rgba(2, 132, 199, ${pulse[i] * 0.28})`
-              : `rgba(56, 189, 248, ${pulse[i] * 0.34})`;
-            ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
+          const x = ox + c * cell, y = oy + r * cell;
+          let a = 0;
+          if (collapsed[i] === -1) {
+            const n = options[i].length;
+            if (n < TILES.length) a = 0.05 + 0.22 * (1 - (n - 1) / (TILES.length - 1));
+            a += pulse[i] * 0.18;
+          } else if (prog[i] < 1 && t >= born[i]) {
+            a = (1 - prog[i]) * 0.45;
           }
-
-          if (collapsed[i] !== -1) {
-            drawTile(x, y, cell, collapsed[i], pal);
-          } else {
-            // Superposition entropy badge
-            const ent = options[i].length;
-            const ratio = ent / TILES.length;
-            ctx.fillStyle = ratio < 0.35
-              ? (pal.light ? 'rgba(217, 119, 6, 0.16)' : 'rgba(251, 191, 36, 0.16)')
-              : 'transparent';
-            ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
-            ctx.fillStyle = ratio < 0.35 ? pal.accent4 : pal.muted;
-            ctx.font = `600 ${Math.max(10, Math.floor(cell * 0.34))}px monospace`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(String(ent), x + cell * 0.5, y + cell * 0.5);
+          if (a > 0.01) {
+            ctx.globalAlpha = Math.min(1, a) * (light ? 0.35 : 1);
+            const gs = cell * 1.5;
+            ctx.drawImage(glow, x + cell / 2 - gs / 2, y + cell / 2 - gs / 2, gs, gs);
           }
         }
+      }
+      ctx.restore();
+
+      // 2) Superposition ghosts: the faint overlay of every tile a cell could still become
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const i = r * COLS + c;
+          if (collapsed[i] !== -1) continue;
+          const n = options[i].length;
+          const certainty = 1 - (n - 1) / (TILES.length - 1);
+          const shimmer = 0.78 + 0.22 * Math.sin(t * 1.6 + phase[i]);
+          ctx.globalAlpha = (0.16 + 0.42 * certainty) * shimmer * (light ? 1.15 : 1);
+          ctx.drawImage(ghostSprite(i, cell, light), ox + c * cell, oy + r * cell, cell, cell);
+          // a soft seed of light at the centre — larger while more possibilities remain
+          ctx.globalAlpha = 0.18 * shimmer + 0.1 * certainty;
+          ctx.fillStyle = P.ghost;
+          ctx.beginPath();
+          ctx.arc(ox + (c + 0.5) * cell, oy + (r + 0.5) * cell, Math.max(1, cell * (0.035 + 0.05 * n / TILES.length)), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      // 3) Collapsed tiles — a slowly turning gradient binds the whole plane into one piece
+      const gw = cell * COLS, gh = cell * ROWS;
+      const ang = 0.6 + Math.sin(t * 0.12) * 0.5;
+      const gcx = ox + gw / 2, gcy = oy + gh / 2, gl = Math.hypot(gw, gh) / 2;
+      const grad = ctx.createLinearGradient(gcx - Math.cos(ang) * gl, gcy - Math.sin(ang) * gl, gcx + Math.cos(ang) * gl, gcy + Math.sin(ang) * gl);
+      grad.addColorStop(0, P.grad[0]);
+      grad.addColorStop(0.5, P.grad[1]);
+      grad.addColorStop(1, P.grad[2]);
+
+      // Completion sweep: a band of light crosses the finished tiling once
+      const sweepPos = doneT >= 0 ? ((t - doneT - 0.3) / 2.2) * (COLS + ROWS + 8) - 4 : -99;
+
+      const passes = style === 'truchet'
+        ? [{ w: 0.26, col: grad, a: light ? 1 : 0.92 }, { w: 0.045, col: P.core, a: 0.9, min: 1 }]
+        : style === 'circuit'
+          ? [{ w: 0.2, col: grad, a: light ? 0.18 : 0.22 }, { w: 0.075, col: grad, a: 1, min: 1.5 }, { w: 0.025, col: P.core, a: 0.8, min: 0.8 }]
+          : [{ w: 0.5, col: grad, a: 1, cap: 'butt' }, { w: 0.5, col: pal.canvasBg, a: 1, inner: true, cap: 'butt' }, { w: 0.03, col: P.core, a: 0.85, dash: true, min: 1 }];
+
+      ctx.lineJoin = 'round';
+      for (const ps of passes) {
+        ctx.strokeStyle = ps.col;
+        ctx.fillStyle = ps.col;
+        ctx.lineCap = ps.cap || 'round';
+        if (ps.dash) ctx.setLineDash([cell * 0.06, cell * 0.12]);
+        let lwFull = ps.w * cell;
+        if (ps.inner) lwFull = Math.max(1, lwFull - 2 * Math.max(1.2, cell * 0.05));
+        lwFull = Math.max(ps.min || 0, lwFull);
+        const fillJ = style === 'labyrinth' && !ps.dash;
+        // settled tiles share one path (one stroke per pass); tiles still easing in are drawn singly
+        const settled = new Path2D(), joints = new Path2D();
+        let anySettled = false;
+        for (let i = 0; i < total; i++) {
+          const m = collapsed[i];
+          if (m === -1 || m === 0 || prog[i] <= 0) continue;
+          const c = i % COLS, r = (i / COLS) | 0;
+          const jx = ox + (c + 0.5) * cell, jy = oy + (r + 0.5) * cell;
+          if (prog[i] >= 1) {
+            traceTile(settled, ox + c * cell, oy + r * cell, cell, m, style);
+            if (fillJ && isJunction(m)) { joints.moveTo(jx + lwFull / 2, jy); joints.arc(jx, jy, lwFull / 2, 0, Math.PI * 2); }
+            anySettled = true;
+            continue;
+          }
+          if (style === 'labyrinth') continue; // composited whole below
+          const e = easeOut(prog[i]);
+          const lw = lwFull * (0.55 + 0.45 * e);
+          ctx.globalAlpha = ps.a * e;
+          ctx.lineWidth = lw;
+          ctx.beginPath();
+          traceTile(ctx, ox + c * cell, oy + r * cell, cell, m, style);
+          ctx.stroke();
+          if (fillJ && isJunction(m)) {
+            // fill the junction so corridors merge cleanly
+            ctx.beginPath();
+            ctx.arc(jx, jy, lw / 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        if (anySettled) {
+          ctx.globalAlpha = ps.a;
+          ctx.lineWidth = lwFull;
+          ctx.stroke(settled);
+          if (fillJ) ctx.fill(joints);
+        }
+        if (ps.dash) ctx.setLineDash([]);
+      }
+
+      // Labyrinth tiles easing in: build each double-walled tile opaque, then fade it in whole
+      if (style === 'labyrinth') {
+        for (let i = 0; i < total; i++) {
+          const m = collapsed[i];
+          if (m <= 0 || prog[i] <= 0 || prog[i] >= 1) continue;
+          const c = i % COLS, r = (i / COLS) | 0;
+          const x = ox + c * cell, y = oy + r * cell;
+          const e = easeOut(prog[i]);
+          const tw = Math.ceil(cell * DPR) + 2;
+          if (!tileCv) { tileCv = document.createElement('canvas'); tileCtx = tileCv.getContext('2d'); }
+          if (tileCv.width < tw) { tileCv.width = tw; tileCv.height = tw; }
+          const g = tileCtx;
+          g.setTransform(1, 0, 0, 1, 0, 0);
+          g.clearRect(0, 0, tileCv.width, tileCv.height);
+          g.setTransform(DPR, 0, 0, DPR, -x * DPR, -y * DPR);
+          g.lineJoin = 'round';
+          for (const ps of passes) {
+            let lw = ps.w * cell;
+            if (ps.inner) lw = Math.max(1, lw - 2 * Math.max(1.2, cell * 0.05));
+            lw = Math.max(ps.min || 0, lw) * (0.7 + 0.3 * e);
+            g.strokeStyle = ps.col; g.fillStyle = ps.col;
+            g.lineCap = ps.cap || 'round';
+            g.globalCompositeOperation = ps.inner ? 'destination-out' : 'source-over';
+            g.setLineDash(ps.dash ? [cell * 0.06, cell * 0.12] : []);
+            g.globalAlpha = ps.a;
+            g.lineWidth = lw;
+            g.beginPath();
+            traceTile(g, x, y, cell, m, style);
+            g.stroke();
+            if (!ps.dash && isJunction(m)) {
+              g.beginPath(); g.arc(x + cell / 2, y + cell / 2, lw / 2, 0, Math.PI * 2); g.fill();
+            }
+          }
+          g.globalCompositeOperation = 'source-over';
+          g.setLineDash([]);
+          ctx.globalAlpha = e;
+          ctx.drawImage(tileCv, 0, 0, tw, tw, x, y, tw / DPR, tw / DPR);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // Circuit pads at the junctions
+      if (style === 'circuit') {
+        for (let i = 0; i < total; i++) {
+          const m = collapsed[i];
+          if (m === -1 || !isJunction(m) || prog[i] <= 0) continue;
+          const c = i % COLS, r = (i / COLS) | 0;
+          const e = easeOut(prog[i]);
+          ctx.globalAlpha = e;
+          ctx.fillStyle = pal.canvasBg;
+          ctx.strokeStyle = P.pad;
+          ctx.lineWidth = Math.max(1.2, cell * 0.045);
+          ctx.beginPath();
+          ctx.arc(ox + (c + 0.5) * cell, oy + (r + 0.5) * cell, cell * 0.13 * (0.6 + 0.4 * e), 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = P.pad;
+          ctx.beginPath();
+          ctx.arc(ox + (c + 0.5) * cell, oy + (r + 0.5) * cell, cell * 0.04, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Completion sweep highlight
+      if (sweepPos > -10 && sweepPos < COLS + ROWS + 10) {
+        ctx.strokeStyle = light ? 'rgba(255,255,255,0.9)' : 'rgba(255, 252, 240, 1)';
+        ctx.lineCap = 'round';
+        for (let i = 0; i < total; i++) {
+          const m = collapsed[i];
+          if (m <= 0) continue;
+          const c = i % COLS, r = (i / COLS) | 0;
+          const d = c + r - sweepPos;
+          const b = Math.exp(-(d * d) / 5);
+          if (b < 0.03) continue;
+          ctx.globalAlpha = b * (light ? 0.55 : 0.75);
+          ctx.lineWidth = Math.max(1.5, cell * (style === 'labyrinth' ? 0.06 : 0.09));
+          ctx.beginPath();
+          traceTile(ctx, ox + c * cell, oy + r * cell, cell, m, style);
+          ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      // Optional: remaining-possibility counts, small and quiet
+      if (showNums) {
+        ctx.font = `500 ${Math.max(8, Math.floor(cell * 0.22))}px ui-monospace, monospace`;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'bottom';
+        for (let i = 0; i < total; i++) {
+          if (collapsed[i] !== -1) continue;
+          const c = i % COLS, r = (i / COLS) | 0;
+          const n = options[i].length;
+          ctx.fillStyle = n < TILES.length ? P.grad[0] : pal.muted;
+          ctx.globalAlpha = n < TILES.length ? 0.95 : 0.55;
+          ctx.fillText(String(n), ox + (c + 1) * cell - cell * 0.08, oy + (r + 1) * cell - cell * 0.05);
+        }
+        ctx.globalAlpha = 1;
       }
 
       canvasMetrics.textContent = tr(`붕괴 ${collapsedCount}/${COLS * ROWS} · 제약 전파 ${propWaves}회`, `Collapsed ${collapsedCount}/${COLS * ROWS} · propagations ${propWaves}`);
@@ -4038,7 +5110,7 @@
     return {
       title: '파동 함수 붕괴 (Wave Function Collapse)',
       subtitle: '양자 중첩처럼 남아 있던 가능성들이 엔트로피를 따라 스스로 조화를 찾아내는 과정',
-      hint: '아직 확정되지 않은 숫자 칸(남은 가능성 수)을 클릭해 직접 붕괴시키고 제약 파동을 일으켜 보세요',
+      hint: '흐릿하게 겹쳐 있는 미확정 칸을 클릭해 직접 붕괴시키고 제약 파동을 일으켜 보세요',
       desc: '모든 칸은 처음에 12가지 가능한 타일이 중첩된 상태로 시작합니다. 매 순간 가장 불확실성(엔트로피)이 낮은 칸을 하나 확정하면, 그 제약이 이웃 칸들로 연쇄 전파되며 단 하나의 어긋남 없이 전체 회로와 미궁이 결정처럼 완성됩니다.',
       formula: 'Pick argmin H(cell) → Collapse → Propagate Constraints (AC-3)',
       tip: '팁: 일시정지 후 "최소 엔트로피 1칸 붕괴하기"를 누르거나 원하는 칸을 클릭해, 제약이 도미노처럼 퍼지는 모습을 천천히 관찰해 보세요.',
@@ -4054,49 +5126,97 @@
   // EXHIBIT 10: L-SYSTEM FRACTALS & SPACE-FILLING CURVES
   // =========================================================================
   const lsystemExhibit = (() => {
+    // Each preset carries its own curated ink: a few hues blended along the path (dark / light theme),
+    // how much its corners are rounded (0 = sharp turtle corners, 0.5 = midpoint-to-midpoint curves),
+    // and the stroke weight relative to one turtle step on screen.
     const PRESETS = {
       tree: {
         axiom: 'X',
         rules: { X: 'F+[[X]-X]-F[-FX]+X', F: 'FF' },
         angle: 25, depth: 5, maxDepth: 6, startAngle: -90, isTree: true,
-        ruleText: 'X → F+[[X]−X]−F[−FX]+X,  F → FF'
+        ruleText: 'X → F+[[X]−X]−F[−FX]+X,  F → FF',
+        round: 0, weight: 0.5,
+        ink: { dark: ['#b98b62', '#c2a35a', '#7fcf8a', '#c9f7d6', '#ffd1e3'], light: ['#6b4423', '#7a6a1f', '#2f7d4a', '#3f9a62', '#c2416f'] }
       },
       dragon: {
         axiom: 'FX',
         rules: { X: 'X+YF+', Y: '-FX-Y' },
-        angle: 90, depth: 11, maxDepth: 13, startAngle: 0, isTree: false,
-        ruleText: 'X → X+YF+,  Y → −FX−Y'
+        angle: 90, depth: 12, maxDepth: 13, startAngle: 45, starts: [45, 135], isTree: false,
+        ruleText: 'X → X+YF+,  Y → −FX−Y',
+        round: 0.5, weight: 0.3, minW: 1.2,
+        ink: { dark: ['#7f73ff', '#c26ef0', '#ff6f9c', '#ff9f72', '#ffd27a'], light: ['#3b2fb8', '#7e22ce', '#be185d', '#c2410c', '#a16207'] }
       },
       hilbert: {
         axiom: 'A',
         rules: { A: '-BF+AFA+FB-', B: '+AF-BFB-FA+' },
         angle: 90, depth: 5, maxDepth: 6, startAngle: 0, isTree: false,
-        ruleText: 'A → −BF+AFA+FB−,  B → +AF−BFB−FA+'
+        ruleText: 'A → −BF+AFA+FB−,  B → +AF−BFB−FA+',
+        round: 0.32, weight: 0.2,
+        ink: { dark: ['#2dd4bf', '#38bdf8', '#818cf8', '#c4b5fd', '#f0abfc'], light: ['#0f766e', '#0369a1', '#4338ca', '#6d28d9', '#a21caf'] }
       },
       koch: {
         axiom: 'F++F++F',
         rules: { F: 'F-F++F-F' },
         angle: 60, depth: 4, maxDepth: 5, startAngle: 0, isTree: false,
-        ruleText: 'F → F−F++F−F  (Axiom: F++F++F)'
+        ruleText: 'F → F−F++F−F  (Axiom: F++F++F)',
+        round: 0.1, weight: 0.3, minW: 1.7, fill: true,
+        ink: { dark: ['#67e8f9', '#a5b4fc', '#e9d5ff', '#a5b4fc', '#67e8f9'], light: ['#0e7490', '#4338ca', '#7e22ce', '#4338ca', '#0e7490'] }
       },
       sierpinski: {
         axiom: 'A',
         rules: { A: 'B-A-B', B: 'A+B+A' },
         angle: 60, depth: 6, maxDepth: 7, startAngle: 0, isTree: false,
-        ruleText: 'A → B−A−B,  B → A+B+A'
+        ruleText: 'A → B−A−B,  B → A+B+A',
+        round: 0.26, weight: 0.24,
+        ink: { dark: ['#fff1c1', '#fcd34d', '#fb923c', '#f43f5e', '#c084fc'], light: ['#92400e', '#b45309', '#c2410c', '#be123c', '#7e22ce'] }
       }
     };
 
     let preset = 'dragon';
-    let depth = 11;
+    let depth = 12;
     let angleDeg = 90;
-    let segments = []; // { x1, y1, x2, y2, depthRatio, idxRatio }
     let progress = 0;
-    let growSpeed = 0.015;
+    let growSpeed = 0.006;
     let depthSlider = null, angleSlider = null;
+    let startDeg = 45;                    // heading of the first step (some presets pick the best-framed one)
 
-    function rebuildGeometry() {
+    // geometry in screen space (CSS px), in drawing order
+    let n = 0;
+    let X1 = new Float32Array(0), Y1 = X1, X2 = X1, Y2 = X1, T = X1, LW = X1;
+    let cont = new Uint8Array(0);        // 1 if segment i starts where segment i−1 ended (one continuous stroke)
+    let stepPx = 1;
+    let fillPath = null, fillA = 0, cxF = 0, cyF = 0, rF = 1;   // a frosted pane inside closed curves
+
+    // the ink layer: segments are laid down once, as the pen passes, then the layer is blitted
+    const ink = document.createElement('canvas');
+    let ictx = ink.getContext('2d');
+    let inked = 0;
+    let inkKey = '';
+    let colorLut = [];
+    const BUCKETS = 96;
+
+    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const hexToRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+
+    function buildColors(light) {
+      const stops = PRESETS[preset].ink[light ? 'light' : 'dark'].map(hexToRgb);
+      colorLut = [];
+      for (let b = 0; b < BUCKETS; b++) {
+        const f = (b / (BUCKETS - 1)) * (stops.length - 1);
+        const i = Math.min(stops.length - 2, Math.floor(f)), u = f - i;
+        const a = stops[i], c = stops[i + 1];
+        colorLut.push(`rgb(${Math.round(a[0] + (c[0] - a[0]) * u)}, ${Math.round(a[1] + (c[1] - a[1]) * u)}, ${Math.round(a[2] + (c[2] - a[2]) * u)})`);
+      }
+    }
+
+    function rebuildGeometry(reframe) {
       const cfg = PRESETS[preset];
+      if (reframe || !cfg.starts || cfg.starts.indexOf(startDeg) < 0) startDeg = cfg.starts ? pickStart(cfg) : cfg.startAngle;
+      let str = expand(cfg);
+      return layout(cfg, str);
+    }
+
+    function expand(cfg) {
       let str = cfg.axiom;
       for (let d = 0; d < depth; d++) {
         let next = '';
@@ -4107,13 +5227,37 @@
         str = next;
         if (str.length > 90000) break;
       }
+      return str;
+    }
 
+    // the dragon has no natural "up": try each candidate heading and keep the one that frames largest
+    function pickStart(cfg) {
+      const str = expand(cfg);
+      const rad = (angleDeg * Math.PI) / 180;
+      let best = cfg.starts[0], bestScale = -1;
+      for (const st of cfg.starts) {
+        let x = 0, y = 0, a = (st * Math.PI) / 180, minX = 0, maxX = 0, minY = 0, maxY = 0;
+        for (let i = 0; i < str.length; i++) {
+          const ch = str[i];
+          if (ch === 'F') {
+            x += Math.cos(a); y += Math.sin(a);
+            if (x < minX) minX = x; if (x > maxX) maxX = x;
+            if (y < minY) minY = y; if (y > maxY) maxY = y;
+          } else if (ch === '+') a += rad; else if (ch === '-') a -= rad;
+        }
+        const sc = Math.min(W / Math.max(1e-4, maxX - minX), H / Math.max(1e-4, maxY - minY));
+        if (sc > bestScale * 1.02) { bestScale = sc; best = st; }
+      }
+      return best;
+    }
+
+    function layout(cfg, str) {
       // Turtle graphics pass to collect raw segments & bounds
       const rad = (angleDeg * Math.PI) / 180;
-      let x = 0, y = 0, a = (cfg.startAngle * Math.PI) / 180;
+      let x = 0, y = 0, a = (startDeg * Math.PI) / 180, dist = 0;
       const stack = [];
       const raw = [];
-      let minX = 0, maxX = 0, minY = 0, maxY = 0;
+      let minX = 0, maxX = 0, minY = 0, maxY = 0, maxLvl = 1, maxDist = 1;
 
       for (let i = 0; i < str.length; i++) {
         const ch = str[i];
@@ -4121,7 +5265,10 @@
           if (preset === 'hilbert' && ch !== 'F') continue;
           const nx = x + Math.cos(a);
           const ny = y + Math.sin(a);
-          raw.push({ x1: x, y1: y, x2: nx, y2: ny, lvl: stack.length });
+          dist++;
+          raw.push([x, y, nx, ny, stack.length, dist]);
+          if (stack.length > maxLvl) maxLvl = stack.length;
+          if (dist > maxDist) maxDist = dist;
           x = nx; y = ny;
           if (x < minX) minX = x; if (x > maxX) maxX = x;
           if (y < minY) minY = y; if (y > maxY) maxY = y;
@@ -4130,34 +5277,109 @@
         } else if (ch === '-') {
           a -= rad;
         } else if (ch === '[') {
-          stack.push({ x, y, a });
+          stack.push({ x, y, a, dist });
         } else if (ch === ']') {
           const s = stack.pop();
-          if (s) { x = s.x; y = s.y; a = s.a; }
+          if (s) { x = s.x; y = s.y; a = s.a; dist = s.dist; }
         }
       }
 
-      // Auto-fit into canvas with breathing margin
+      // a tree grows outward from its root: reveal its branches by distance along the stem
+      if (cfg.isTree) raw.sort((p, q) => p[5] - q[5]);
+
+      // Auto-fit the bounding box into the canvas with a breathing margin
       const spanX = Math.max(1e-4, maxX - minX);
       const spanY = Math.max(1e-4, maxY - minY);
-      const pad = 34;
+      const pad = Math.max(22, Math.min(W, H) * 0.075);
       const scale = Math.min((W - pad * 2) / spanX, (H - pad * 2) / spanY);
       const ox = (W - spanX * scale) * 0.5 - minX * scale;
       const oy = (H - spanY * scale) * 0.5 - minY * scale;
+      stepPx = scale;
 
-      const total = Math.max(1, raw.length);
-      let maxLvl = 1;
-      for (const s of raw) if (s.lvl > maxLvl) maxLvl = s.lvl;
-
-      segments = raw.map((s, idx) => ({
-        x1: ox + s.x1 * scale,
-        y1: oy + s.y1 * scale,
-        x2: ox + s.x2 * scale,
-        y2: oy + s.y2 * scale,
-        lvlRatio: s.lvl / maxLvl,
-        idxRatio: idx / total
-      }));
+      n = raw.length;
+      X1 = new Float32Array(n); Y1 = new Float32Array(n); X2 = new Float32Array(n); Y2 = new Float32Array(n);
+      T = new Float32Array(n); LW = new Float32Array(n); cont = new Uint8Array(n);
+      const base = Math.max(cfg.minW || 0.9, Math.min(cfg.isTree ? 5 : 3.4, scale * cfg.weight));
+      for (let i = 0; i < n; i++) {
+        const s = raw[i];
+        X1[i] = ox + s[0] * scale; Y1[i] = oy + s[1] * scale;
+        X2[i] = ox + s[2] * scale; Y2[i] = oy + s[3] * scale;
+        if (cfg.isTree) {
+          const lv = s[4] / maxLvl;
+          T[i] = s[5] / maxDist;
+          LW[i] = Math.max(0.7, base * Math.pow(1 - lv, 1.6) * 1.9 + 0.5);
+        } else {
+          T[i] = n > 1 ? i / (n - 1) : 0;
+          LW[i] = base;
+        }
+        cont[i] = i > 0 && Math.abs(X1[i] - X2[i - 1]) < 0.01 && Math.abs(Y1[i] - Y2[i - 1]) < 0.01 ? 1 : 0;
+      }
+      fillPath = null;
+      if (cfg.fill && n > 2) {
+        fillPath = new Path2D();
+        fillPath.moveTo(X1[0], Y1[0]);
+        for (let i = 0; i < n; i++) fillPath.lineTo(X2[i], Y2[i]);
+        fillPath.closePath();
+        cxF = W / 2; cyF = H / 2; rF = Math.max(spanX, spanY) * scale * 0.6;
+      }
+      fillA = 0;
+      inkKey = '';
       beautyFormula.textContent = cfg.ruleText;
+    }
+
+    function prepareInk(pal) {
+      const key = `${W}x${H}@${DPR}|${pal.light}|${preset}|${n}`;
+      if (key === inkKey) return;
+      inkKey = key;
+      const w = Math.max(1, Math.floor(W * DPR)), h = Math.max(1, Math.floor(H * DPR));
+      if (ink.width !== w || ink.height !== h) { ink.width = w; ink.height = h; ictx = ink.getContext('2d'); }
+      ictx.setTransform(1, 0, 0, 1, 0, 0);
+      ictx.clearRect(0, 0, w, h);
+      ictx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      ictx.lineCap = 'round';
+      ictx.lineJoin = 'round';
+      buildColors(pal.light);
+      inked = 0;
+    }
+
+    // lay down segments [a, b) on the ink layer, batching runs of equal colour and width into one path
+    function inkRange(a, b) {
+      if (b <= a) return;
+      const cfg = PRESETS[preset];
+      const c = cfg.round;
+      let curKey = -1, open = false;
+      const flush = () => { if (open) { ictx.stroke(); open = false; } };
+      for (let i = a; i < b; i++) {
+        const bucket = Math.min(BUCKETS - 1, (T[i] * (BUCKETS - 1) + 0.5) | 0);
+        const wq = Math.round(LW[i] * 4);
+        const key = bucket * 1000 + wq;
+        if (key !== curKey) {
+          flush();
+          curKey = key;
+          ictx.strokeStyle = colorLut[bucket];
+          ictx.lineWidth = wq / 4;
+          ictx.beginPath();
+          open = true;
+        }
+        const x1 = X1[i], y1 = Y1[i], x2 = X2[i], y2 = Y2[i];
+        if (c > 0) {
+          // round the corner: leave the vertex early and curve through it into the next step
+          const dx = x2 - x1, dy = y2 - y1;
+          const sx = cont[i] ? x1 + dx * c : x1, sy = cont[i] ? y1 + dy * c : y1;
+          const hasNext = i + 1 < n && cont[i + 1];
+          const ex = hasNext ? x2 - dx * c : x2, ey = hasNext ? y2 - dy * c : y2;
+          ictx.moveTo(sx, sy);
+          ictx.lineTo(ex, ey);
+          if (hasNext) {
+            const nx = X1[i + 1] + (X2[i + 1] - X1[i + 1]) * c, ny = Y1[i + 1] + (Y2[i + 1] - Y1[i + 1]) * c;
+            ictx.quadraticCurveTo(x2, y2, nx, ny);
+          }
+        } else {
+          ictx.moveTo(x1, y1);
+          ictx.lineTo(x2, y2);
+        }
+      }
+      flush();
     }
 
     function selectPreset(name) {
@@ -4168,7 +5390,7 @@
       progress = 0;
       if (depthSlider) { depthSlider._setMax(cfg.maxDepth); depthSlider._set(depth); }
       if (angleSlider) angleSlider._set(angleDeg);
-      rebuildGeometry();
+      rebuildGeometry(true);
     }
 
     function buildControls() {
@@ -4193,7 +5415,7 @@
         label: '재귀 세대 (Depth)',
         min: 1, max: cfg.maxDepth, step: 1, value: depth,
         format: v => tr(`${v}세대`, `depth ${v}`),
-        onChange: v => { depth = v; progress = 0; rebuildGeometry(); }
+        onChange: v => { depth = v; progress = 0; rebuildGeometry(true); }
       });
 
       angleSlider = makeSlider({
@@ -4205,8 +5427,8 @@
 
       const spdSlider = makeSlider({
         label: '성장 애니메이션 속도',
-        min: 0.004, max: 0.05, step: 0.002, value: growSpeed,
-        format: v => `${Math.round(v * 200)}×`,
+        min: 0.002, max: 0.05, step: 0.001, value: growSpeed,
+        format: v => `${parseFloat((v / 0.006).toFixed(v < 0.006 ? 2 : 1))}×`,
         onChange: v => { growSpeed = v; }
       });
 
@@ -4222,9 +5444,7 @@
     }
 
     function update() {
-      if (progress < 1) {
-        progress = Math.min(1, progress + growSpeed);
-      }
+      if (progress < 1) progress = Math.min(1, progress + growSpeed);
     }
 
     function render() {
@@ -4232,31 +5452,51 @@
       ctx.fillStyle = pal.canvasBg;
       ctx.fillRect(0, 0, W, H);
 
-      const drawCount = Math.floor(segments.length * progress);
-      const isTree = PRESETS[preset].isTree;
-      ctx.lineCap = 'round';
+      prepareInk(pal);
+      const shown = progress >= 1 ? 1 : ease(progress);
+      const drawCount = Math.min(n, Math.floor(n * shown));
+      if (drawCount < inked) { inkKey = ''; prepareInk(pal); }
+      inkRange(inked, drawCount);
+      inked = drawCount;
+      // once a closed curve is complete, a faint frosted pane settles inside it
+      if (fillPath && drawCount >= n) {
+        fillA = Math.min(1, fillA + 0.025);
+        const e = fillA * fillA * (3 - 2 * fillA);
+        const g = ctx.createRadialGradient(cxF, cyF, 0, cxF, cyF, rF);
+        g.addColorStop(0, pal.light ? `rgba(99, 102, 241, ${0.10 * e})` : `rgba(199, 210, 254, ${0.13 * e})`);
+        g.addColorStop(0.7, pal.light ? `rgba(14, 116, 144, ${0.06 * e})` : `rgba(103, 232, 249, ${0.05 * e})`);
+        g.addColorStop(1, pal.light ? `rgba(14, 116, 144, ${0.03 * e})` : `rgba(103, 232, 249, ${0.02 * e})`);
+        ctx.fillStyle = g;
+        ctx.fill(fillPath);
+      } else fillA = 0;
+      ctx.drawImage(ink, 0, 0, W, H);
 
-      for (let i = 0; i < drawCount; i++) {
-        const s = segments[i];
-        if (isTree) {
-          const hue = 115 + s.lvlRatio * 45;
-          const lum = pal.light ? 32 + s.lvlRatio * 18 : 44 + s.lvlRatio * 26;
-          ctx.strokeStyle = `hsl(${hue}, 65%, ${lum}%)`;
-          ctx.lineWidth = Math.max(0.8, (1 - s.lvlRatio) * 2.8);
-        } else {
-          const hue = (195 + s.idxRatio * 240) % 360;
-          ctx.strokeStyle = pal.light
-            ? `hsl(${hue}, 82%, 42%)`
-            : `hsl(${hue}, 92%, 64%)`;
-          ctx.lineWidth = segments.length > 4000 ? 1.15 : 1.7;
+      // the pen: a soft bead of light where the ink is still flowing
+      if (drawCount > 0 && drawCount < n) {
+        const cfg = PRESETS[preset];
+        const tips = cfg.isTree ? Math.min(14, drawCount) : 1;
+        const r = Math.max(2.2, Math.min(6, stepPx * 0.35));
+        for (let k = 0; k < tips; k++) {
+          const span = Math.min(drawCount, Math.max(tips, Math.ceil(n * 0.04)));
+          const i = drawCount - 1 - Math.floor((k * (span - 1)) / Math.max(1, tips - 1));
+          const x = X2[i], y = Y2[i];
+          const col = colorLut[Math.min(BUCKETS - 1, (T[i] * (BUCKETS - 1) + 0.5) | 0)];
+          const g = ctx.createRadialGradient(x, y, 0, x, y, r * 4);
+          g.addColorStop(0, pal.light ? 'rgba(15,23,42,0.35)' : 'rgba(255,255,255,0.9)');
+          g.addColorStop(0.25, col);
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.globalAlpha = cfg.isTree ? 0.45 : 0.9;
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(x, y, r * 4, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 1;
+          if (!cfg.isTree) {
+            ctx.fillStyle = pal.light ? '#0f172a' : '#ffffff';
+            ctx.beginPath(); ctx.arc(x, y, r * 0.55, 0, Math.PI * 2); ctx.fill();
+          }
         }
-        ctx.beginPath();
-        ctx.moveTo(s.x1, s.y1);
-        ctx.lineTo(s.x2, s.y2);
-        ctx.stroke();
       }
 
-      canvasMetrics.textContent = tr(`선분 ${drawCount}/${segments.length} · 각도 ${angleDeg}°`, `Segments ${drawCount}/${segments.length} · angle ${angleDeg}°`);
+      canvasMetrics.textContent = tr(`선분 ${drawCount}/${n} · 각도 ${angleDeg}°`, `Segments ${drawCount}/${n} · angle ${angleDeg}°`);
     }
 
     return {
@@ -4268,7 +5508,8 @@
       tip: '팁: "드래곤 커브"에서 각도를 90°에서 60°나 120°로 바꾸거나, "힐베르트 곡선"의 세대를 1→6까지 올려보세요.',
       init: () => selectPreset('dragon'),
       buildControls, update, render,
-      onResize: () => rebuildGeometry(),
+      onResize: () => rebuildGeometry(true),
+      onThemeChange: () => { inkKey = ''; },
       reset: () => { progress = 0; }
     };
   })();
@@ -4528,12 +5769,33 @@
     let done = false;
     let tickAcc = 0;
 
+    // Presentation state
+    let clock = 0;          // frames, advances only while playing
+    let degree = [];        // tree degree per star (lit when > 0)
+    let flashes = [];       // rejected Kruskal edges: { e, at }
+    let doneAt = -1;        // clock when the tree completed
+    let treeDist = null;    // path length from the root through the tree, per star
+    let treeSpan = 1;
+    let bg = null, bgKey = '';
+    let sprite = null, spriteKey = '';
+    let spikes = null;
+    let skySeed = 1;
+    let gen = 0;            // bumps whenever the graph or run restarts (invalidates the cached sky layer)
+
     function find(x) {
       while (dsuParent[x] !== x) {
         dsuParent[x] = dsuParent[dsuParent[x]];
         x = dsuParent[x];
       }
       return x;
+    }
+
+    function makeStar(x, y) {
+      // magnitude: most stars faint, a few bright; tint by "temperature"
+      const m = Math.pow(Math.random(), 2.2);
+      const r = Math.random();
+      const tint = r < 0.45 ? [191, 219, 254] : r < 0.8 ? [241, 245, 249] : [254, 230, 186];
+      return { x, y, mag: 0.35 + 0.65 * m, tint, phase: Math.random() * Math.PI * 2, tw: 0.02 + Math.random() * 0.03 };
     }
 
     function buildGraph() {
@@ -4563,9 +5825,20 @@
 
       dsuParent = Array.from({ length: n }, (_, i) => i);
       edgeCursor = 0;
+
+      degree = new Uint16Array(n);
+      gen++;
+      flashes = [];
+      doneAt = -1;
+      treeDist = null;
     }
 
+    // a rejected edge flashes for ~0.6 s at normal speed, shorter when racing so the sky never clutters
+    const flashLife = () => Math.max(12, Math.min(40, 9 / Math.max(0.05, speed * 0.14)));
+
+    let spawnW = 0, spawnH = 0;
     function spawnNodes() {
+      spawnW = W; spawnH = H;
       nodes = [];
       const pad = 42;
       if (layout === 'clusters') {
@@ -4578,30 +5851,37 @@
           const c = centers[i % centers.length];
           const ang = Math.random() * Math.PI * 2;
           const r = Math.pow(Math.random(), 0.65) * Math.min(W, H) * 0.22;
-          nodes.push({
-            x: Math.max(pad, Math.min(W - pad, c.x + Math.cos(ang) * r)),
-            y: Math.max(pad, Math.min(H - pad, c.y + Math.sin(ang) * r))
-          });
+          nodes.push(makeStar(
+            Math.max(pad, Math.min(W - pad, c.x + Math.cos(ang) * r)),
+            Math.max(pad, Math.min(H - pad, c.y + Math.sin(ang) * r))
+          ));
         }
       } else if (layout === 'ring') {
         const rBase = Math.min(W, H) * 0.36;
         for (let i = 0; i < nodeCount; i++) {
           const ang = (i / nodeCount) * Math.PI * 2;
           const r = rBase * (0.55 + 0.45 * Math.sin(ang * 3) + (Math.random() - 0.5) * 0.25);
-          nodes.push({
-            x: W * 0.5 + Math.cos(ang) * r,
-            y: H * 0.5 + Math.sin(ang) * r
-          });
+          nodes.push(makeStar(W * 0.5 + Math.cos(ang) * r, H * 0.5 + Math.sin(ang) * r));
         }
       } else {
         for (let i = 0; i < nodeCount; i++) {
-          nodes.push({
-            x: pad + Math.random() * (W - pad * 2),
-            y: pad + Math.random() * (H - pad * 2)
-          });
+          nodes.push(makeStar(pad + Math.random() * (W - pad * 2), pad + Math.random() * (H - pad * 2)));
         }
       }
+      skySeed = (Math.random() * 4294967296) >>> 0;
+      bg = null; // new sky for a new constellation
       buildGraph();
+    }
+
+    function addTreeEdge(e, from) {
+      e.at = clock;
+      e.idx = mstEdges.length;
+      e.from = from; // the endpoint the line grows out of (-1 = grows from both ends, Kruskal)
+      mstEdges.push(e);
+      activeEdge = e;
+      totalCost += e.w;
+      degree[e.u]++; degree[e.v]++;
+      if (mstEdges.length >= nodes.length - 1) done = true;
     }
 
     function stepMST() {
@@ -4614,12 +5894,10 @@
         for (let i = 0; i < allEdges.length; i++) {
           const e = allEdges[i];
           if (inTree[e.u] !== inTree[e.v]) {
+            const from = inTree[e.u] ? e.u : e.v;
             inTree[e.u] = 1;
             inTree[e.v] = 1;
-            mstEdges.push(e);
-            activeEdge = e;
-            totalCost += e.w;
-            if (mstEdges.length >= nodes.length - 1) done = true;
+            addTreeEdge(e, from);
             return;
           }
         }
@@ -4631,19 +5909,35 @@
           const ru = find(e.u), rv = find(e.v);
           if (ru !== rv) {
             dsuParent[ru] = rv;
-            mstEdges.push(e);
-            activeEdge = e;
-            totalCost += e.w;
-            if (mstEdges.length >= nodes.length - 1) done = true;
+            addTreeEdge(e, -1);
             return;
           } else {
             rejectedEdge = e;
             rejectedCount++;
+            flashes.push({ e, at: clock });
             return;
           }
         }
         done = true;
       }
+    }
+
+    // Distances from the root along the finished tree, for the completion shimmer
+    function computeTreeDist() {
+      const n = nodes.length;
+      const adj = Array.from({ length: n }, () => []);
+      for (const e of mstEdges) { adj[e.u].push([e.v, e.w]); adj[e.v].push([e.u, e.w]); }
+      treeDist = new Float32Array(n).fill(-1);
+      treeDist[0] = 0;
+      const stack = [0];
+      let maxD = 1;
+      while (stack.length) {
+        const a = stack.pop();
+        for (const [b, w] of adj[a]) {
+          if (treeDist[b] < 0) { treeDist[b] = treeDist[a] + w; if (treeDist[b] > maxD) maxD = treeDist[b]; stack.push(b); }
+        }
+      }
+      treeSpan = maxD;
     }
 
     function buildControls() {
@@ -4696,7 +5990,13 @@
     }
 
     function update() {
-      if (done) return;
+      clock++;
+      const life = flashLife();
+      if (flashes.length && clock - flashes[0].at > life) flashes = flashes.filter(f => clock - f.at <= life);
+      if (done) {
+        if (doneAt < 0 && nodes.length > 1) { doneAt = clock; computeTreeDist(); }
+        return;
+      }
       tickAcc += speed * 0.14;
       while (tickAcc >= 1) {
         stepMST();
@@ -4704,72 +6004,292 @@
       }
     }
 
-    function render() {
-      const pal = getPalette();
-      ctx.fillStyle = pal.canvasBg;
-      ctx.fillRect(0, 0, W, H);
+    // ---- palette & cached art ------------------------------------------------
+    const EDGE_DARK = [[94, 234, 212], [125, 211, 252], [165, 180, 252], [240, 171, 252]];
+    const EDGE_LIGHT = [[13, 148, 136], [2, 132, 199], [79, 70, 229], [192, 38, 211]];
+    function edgeCol(pal, f) {
+      const st = pal.light ? EDGE_LIGHT : EDGE_DARK;
+      const seg = Math.max(0, Math.min(0.9999, f)) * (st.length - 1);
+      const i = Math.floor(seg), k = seg - i;
+      const a = st[i], b = st[i + 1];
+      return [0, 1, 2].map(c => Math.round(a[c] + (b[c] - a[c]) * k));
+    }
 
+    function ensureBg(pal) {
+      const key = `${W}x${H}:${pal.light}`;
+      if (bg && bgKey === key) return;
+      bgKey = key;
+      bg = document.createElement('canvas');
+      bg.width = Math.max(1, Math.round(W * DPR));
+      bg.height = Math.max(1, Math.round(H * DPR));
+      const g = bg.getContext('2d');
+      g.setTransform(DPR, 0, 0, DPR, 0, 0);
+      // seeded, so the same sky survives a theme switch or resize
+      let sd = skySeed >>> 0;
+      const rnd = () => { sd = (sd + 0x6D2B79F5) >>> 0; let q = sd; q = Math.imul(q ^ (q >>> 15), q | 1); q ^= q + Math.imul(q ^ (q >>> 7), q | 61); return ((q ^ (q >>> 14)) >>> 0) / 4294967296; };
+      g.fillStyle = pal.canvasBg;
+      g.fillRect(0, 0, W, H);
+      // deep-space wash
+      const lg = g.createLinearGradient(0, 0, W, H);
+      if (pal.light) {
+        lg.addColorStop(0, 'rgba(224, 231, 255, 0.7)');
+        lg.addColorStop(1, 'rgba(240, 249, 255, 0.5)');
+      } else {
+        lg.addColorStop(0, 'rgba(30, 27, 75, 0.45)');
+        lg.addColorStop(0.55, 'rgba(8, 13, 30, 0.2)');
+        lg.addColorStop(1, 'rgba(19, 41, 61, 0.45)');
+      }
+      g.fillStyle = lg;
+      g.fillRect(0, 0, W, H);
+      // a few soft nebula clouds
+      const clouds = pal.light
+        ? ['rgba(165,180,252,', 'rgba(153,246,228,', 'rgba(244,194,252,']
+        : ['rgba(99,102,241,', 'rgba(20,184,166,', 'rgba(192,38,211,'];
+      for (let i = 0; i < 6; i++) {
+        const x = rnd() * W, y = rnd() * H;
+        const r = Math.min(W, H) * (0.25 + rnd() * 0.35);
+        const a = (pal.light ? 0.12 : 0.11) * (0.5 + rnd() * 0.5);
+        const rg = g.createRadialGradient(x, y, 0, x, y, r);
+        const c = clouds[i % clouds.length];
+        rg.addColorStop(0, c + a + ')');
+        rg.addColorStop(1, c + '0)');
+        g.fillStyle = rg;
+        g.fillRect(0, 0, W, H);
+      }
+      // dust of faint background stars
+      const nDust = Math.round((W * H) / 2600);
+      for (let i = 0; i < nDust; i++) {
+        const a = Math.pow(rnd(), 2.5) * (pal.light ? 0.35 : 0.55) + 0.05;
+        g.fillStyle = pal.light ? `rgba(30, 41, 59, ${a.toFixed(3)})` : `rgba(226, 232, 240, ${a.toFixed(3)})`;
+        const s = rnd() < 0.08 ? 1.3 : 0.7;
+        g.beginPath(); g.arc(rnd() * W, rnd() * H, s, 0, Math.PI * 2); g.fill();
+      }
+      // vignette
+      const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.hypot(W, H) * 0.62);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, pal.light ? 'rgba(148,163,184,0.18)' : 'rgba(0,0,0,0.5)');
+      g.fillStyle = vg;
+      g.fillRect(0, 0, W, H);
+    }
+
+    // A soft white halo sprite, tinted per star with globalAlpha
+    function ensureSprite(pal) {
+      const key = pal.light ? 'l' : 'd';
+      if (sprite && spriteKey === key) return;
+      spriteKey = key;
+      const S = 64;
+      sprite = document.createElement('canvas');
+      sprite.width = sprite.height = S;
+      const g = sprite.getContext('2d');
+      const rg = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+      if (pal.light) {
+        rg.addColorStop(0, 'rgba(79, 70, 229, 0.55)');
+        rg.addColorStop(0.25, 'rgba(99, 102, 241, 0.18)');
+        rg.addColorStop(1, 'rgba(99, 102, 241, 0)');
+      } else {
+        rg.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
+        rg.addColorStop(0.18, 'rgba(191, 219, 254, 0.35)');
+        rg.addColorStop(0.5, 'rgba(147, 197, 253, 0.08)');
+        rg.addColorStop(1, 'rgba(147, 197, 253, 0)');
+      }
+      g.fillStyle = rg;
+      g.fillRect(0, 0, S, S);
+      // four-point diffraction spikes for the brightest stars
+      const T = 96;
+      spikes = document.createElement('canvas');
+      spikes.width = spikes.height = T;
+      const h = spikes.getContext('2d');
+      const col = pal.light ? '79, 70, 229' : '226, 232, 255';
+      for (const [dx, dy] of [[1, 0], [0, 1]]) {
+        const lg = h.createLinearGradient(T / 2 - dx * T / 2, T / 2 - dy * T / 2, T / 2 + dx * T / 2, T / 2 + dy * T / 2);
+        lg.addColorStop(0, `rgba(${col},0)`);
+        lg.addColorStop(0.5, `rgba(${col},${pal.light ? 0.5 : 0.8})`);
+        lg.addColorStop(1, `rgba(${col},0)`);
+        h.fillStyle = lg;
+        if (dx) h.fillRect(0, T / 2 - 0.6, T, 1.2); else h.fillRect(T / 2 - 0.6, 0, 1.2, T);
+      }
+    }
+
+    const easeOut = k => 1 - Math.pow(1 - k, 3);
+
+    // One MST edge: a soft glow underlay plus a bright core, with a colour gradient along it
+    function drawEdge(g, pal, e, k, boost, fresh, total) {
+      const pu = nodes[e.u], pv = nodes[e.v];
+      let ax, ay, bx, by;
+      if (e.from === -1) {
+        // Kruskal: the bridge between two islands grows from both ends to meet in the middle
+        const mx = (pu.x + pv.x) / 2, my = (pu.y + pv.y) / 2;
+        ax = mx + (pu.x - mx) * k; ay = my + (pu.y - my) * k;
+        bx = mx + (pv.x - mx) * k; by = my + (pv.y - my) * k;
+      } else {
+        const s = nodes[e.from], t = e.from === e.u ? pv : pu;
+        ax = s.x; ay = s.y;
+        bx = s.x + (t.x - s.x) * k; by = s.y + (t.y - s.y) * k;
+      }
+      const c0 = edgeCol(pal, e.idx / total), c1 = edgeCol(pal, (e.idx + 1) / total);
+      g.lineCap = 'round';
+      if (!pal.light) {
+        const a = (0.17 + 0.25 * boost + 0.2 * fresh).toFixed(3);
+        const gr = g.createLinearGradient(ax, ay, bx, by);
+        gr.addColorStop(0, `rgba(${c0[0]},${c0[1]},${c0[2]},${a})`);
+        gr.addColorStop(1, `rgba(${c1[0]},${c1[1]},${c1[2]},${a})`);
+        g.strokeStyle = gr;
+        g.lineWidth = 6 + 4 * boost;
+        g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
+      }
+      const ca = pal.light ? 0.85 : 0.9;
+      const wb = boost * (pal.light ? 0 : 0.6);
+      const mix = (c) => `${Math.round(c[0] + (255 - c[0]) * wb)},${Math.round(c[1] + (255 - c[1]) * wb)},${Math.round(c[2] + (255 - c[2]) * wb)}`;
+      const g2 = g.createLinearGradient(ax, ay, bx, by);
+      g2.addColorStop(0, `rgba(${mix(c0)},${ca})`);
+      g2.addColorStop(1, `rgba(${mix(c1)},${ca})`);
+      g.strokeStyle = g2;
+      g.lineWidth = 1.9 + 0.9 * fresh + 1.0 * boost;
+      g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
+      if (k < 1) {
+        // spark at the growing tip(s)
+        g.fillStyle = pal.light ? `rgba(${c1[0]},${c1[1]},${c1[2]},0.9)` : 'rgba(255,255,255,0.95)';
+        g.beginPath(); g.arc(bx, by, 2.2, 0, Math.PI * 2); g.fill();
+        if (e.from === -1) { g.beginPath(); g.arc(ax, ay, 2.2, 0, Math.PI * 2); g.fill(); }
+      }
+    }
+
+    // One star: halo sprite, diffraction spikes for the brightest, and a tinted core
+    function drawStar(g, pal, i, tw, extra) {
+      const n = nodes[i];
+      const lit = degree[i] > 0 || (algo === 'prim' && inTree[i] === 1);
+      const glow = (lit ? 1 : 0.5) * n.mag * tw + extra;
+      const sc = Math.max(0.6, Math.min(1, Math.min(W, H) / 640)); // smaller halos on small screens
+      const isRoot = algo === 'prim' && i === 0;
+      const hs = (isRoot ? 34 : 14 + 24 * n.mag) * (lit ? 1 : 0.75) * (0.8 + 0.25 * Math.min(1.5, glow)) * sc;
+      g.globalAlpha = Math.min(1, (pal.light ? 0.55 : 0.75) * glow + (isRoot ? 0.3 : 0));
+      g.drawImage(sprite, n.x - hs, n.y - hs, hs * 2, hs * 2);
+      if (n.mag > 0.8 && !isRoot) {
+        const ss = (10 + 22 * (n.mag - 0.8) / 0.2) * (lit ? 1 : 0.7) * (0.85 + 0.15 * tw) * sc;
+        g.globalAlpha = Math.min(1, (lit ? 0.75 : 0.45) * tw + 0.3 * Math.max(0, glow - 1));
+        g.drawImage(spikes, n.x - ss, n.y - ss, ss * 2, ss * 2);
+      }
+      g.globalAlpha = 1;
+      const core = isRoot ? 3.6 : 1.3 + 1.6 * n.mag * (lit ? 1 : 0.8);
+      if (isRoot) {
+        g.fillStyle = pal.accent4;
+      } else if (pal.light) {
+        g.fillStyle = lit ? 'rgba(15, 23, 42, 0.9)' : 'rgba(71, 85, 105, 0.6)';
+      } else {
+        const tt = n.tint, a = lit ? 1 : 0.55 + 0.3 * n.mag;
+        g.fillStyle = `rgba(${tt[0]},${tt[1]},${tt[2]},${a.toFixed(3)})`;
+      }
+      g.beginPath(); g.arc(n.x, n.y, core, 0, Math.PI * 2); g.fill();
+      if (isRoot) {
+        g.strokeStyle = pal.light ? 'rgba(217,119,6,0.55)' : 'rgba(251,191,36,0.45)';
+        g.lineWidth = 1;
+        g.beginPath(); g.arc(n.x, n.y, 8 + 1.5 * Math.sin(clock * 0.05), 0, Math.PI * 2); g.stroke();
+      }
+    }
+
+    // Stars that twinkle visibly are drawn live; the rest of the sky is cached
+    const isLiveStar = (i) => nodes[i].mag > 0.8 || (algo === 'prim' && i === 0);
+
+    let layer = null, layerSig = '';
+    function ensureLayer(pal, settled, total) {
+      const sig = `${gen}|${bgKey}|${spriteKey}|${nodes.length}|${mstEdges.length}|${settled}|${algo}|${DPR}`;
+      if (layer && sig === layerSig) return;
+      layerSig = sig;
+      if (!layer) layer = document.createElement('canvas');
+      const pw = Math.max(1, Math.round(W * DPR)), ph = Math.max(1, Math.round(H * DPR));
+      if (layer.width !== pw || layer.height !== ph) { layer.width = pw; layer.height = ph; }
+      const g = layer.getContext('2d');
+      g.setTransform(DPR, 0, 0, DPR, 0, 0);
+      g.drawImage(bg, 0, 0, W, H);
       // Faint candidate k-nearest star-chart lines
-      const maxCand = Math.min(allEdges.length, nodes.length * 3);
-      ctx.strokeStyle = pal.gridLine;
-      ctx.lineWidth = 0.8;
-      ctx.beginPath();
+      const nN = nodes.length;
+      const maxCand = Math.min(allEdges.length, nN * 3);
+      g.strokeStyle = pal.light ? 'rgba(30, 41, 59, 0.06)' : 'rgba(148, 163, 184, 0.06)';
+      g.lineWidth = 0.8;
+      g.beginPath();
       for (let i = 0; i < maxCand; i++) {
         const e = allEdges[i];
-        ctx.moveTo(nodes[e.u].x, nodes[e.u].y);
-        ctx.lineTo(nodes[e.v].x, nodes[e.v].y);
+        g.moveTo(nodes[e.u].x, nodes[e.u].y);
+        g.lineTo(nodes[e.v].x, nodes[e.v].y);
       }
-      ctx.stroke();
+      g.stroke();
+      for (let i = 0; i < settled; i++) drawEdge(g, pal, mstEdges[i], 1, 0, 0, total);
+      for (let i = 0; i < nN; i++) if (!isLiveStar(i)) drawStar(g, pal, i, 0.93, 0);
+    }
 
-      // MST Edges with sequence-colored gradient
-      ctx.lineCap = 'round';
+    function render() {
+      const pal = getPalette();
+      ensureBg(pal);
+      ensureSprite(pal);
+
+      const nN = nodes.length;
+      const total = Math.max(1, nN - 1);
+      const growDur = Math.max(8, Math.min(32, 3.2 / Math.max(0.05, speed * 0.14)));
+      // edges are added in time order, so the settled ones form a prefix
+      let settled = 0;
+      while (settled < mstEdges.length && clock - mstEdges[settled].at >= growDur) settled++;
+      ensureLayer(pal, settled, total);
+      ctx.drawImage(layer, 0, 0, W, H);
+
+      // Rejected Kruskal edges: a brief rose flash that fades
+      if (flashes.length) {
+        const rose = pal.light ? '225, 29, 72' : '251, 113, 133';
+        const life = flashLife();
+        ctx.lineCap = 'round';
+        for (const f of flashes) {
+          const age = (clock - f.at) / life;
+          if (age > 1) continue;
+          const a = Math.pow(1 - age, 2);
+          const p = nodes[f.e.u], q = nodes[f.e.v];
+          ctx.strokeStyle = `rgba(${rose}, ${(0.75 * a).toFixed(3)})`;
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([3, 4]);
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+          ctx.setLineDash([]);
+          // a small spark at the midpoint: "this would close a cycle"
+          const mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
+          ctx.fillStyle = `rgba(${rose}, ${(0.9 * a).toFixed(3)})`;
+          ctx.beginPath(); ctx.arc(mx, my, 2 + 3 * (1 - a), 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // Completion shimmer: a wave of light that travels out from the root along the tree
+      let front = -1e9;
+      const shimmerW = treeSpan * 0.12 + 30;
+      if (doneAt >= 0 && treeDist) {
+        const period = 600; // repeat gently every ~10 s
+        const age = (clock - doneAt) % period;
+        const travel = 150;
+        front = (age / travel) * (treeSpan + shimmerW * 2) - shimmerW;
+      }
+      const shimmerAt = (d) => { const z = (d - front) / shimmerW; return Math.exp(-z * z); };
+
+      // Edges still drawing in, and settled edges lit by the shimmer
       for (let i = 0; i < mstEdges.length; i++) {
         const e = mstEdges[i];
-        const frac = i / Math.max(1, nodes.length - 1);
-        const hue = 165 + frac * 90;
-        ctx.strokeStyle = pal.light
-          ? `hsl(${hue}, 78%, 40%)`
-          : `hsl(${hue}, 90%, 62%)`;
-        ctx.lineWidth = e === activeEdge ? 3.5 : 2.1;
-        ctx.beginPath();
-        ctx.moveTo(nodes[e.u].x, nodes[e.u].y);
-        ctx.lineTo(nodes[e.v].x, nodes[e.v].y);
-        ctx.stroke();
+        const boost = treeDist ? shimmerAt((treeDist[e.u] + treeDist[e.v]) / 2) : 0;
+        if (i < settled && boost < 0.03) continue;
+        const k = easeOut(Math.min(1, (clock - e.at) / growDur));
+        drawEdge(ctx, pal, e, k, boost, 1 - k, total);
       }
 
-      // Briefly highlight rejected cycle edge in Kruskal
-      if (rejectedEdge) {
-        ctx.strokeStyle = pal.accent2;
-        ctx.lineWidth = 2;
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath();
-        ctx.moveTo(nodes[rejectedEdge.u].x, nodes[rejectedEdge.u].y);
-        ctx.lineTo(nodes[rejectedEdge.v].x, nodes[rejectedEdge.v].y);
-        ctx.stroke();
-        ctx.setLineDash([]);
+      // Live stars: the brightest twinkle; any star the shimmer passes flares
+      for (let i = 0; i < nN; i++) {
+        const extra = treeDist && treeDist[i] >= 0 ? 0.8 * shimmerAt(treeDist[i]) : 0;
+        if (isLiveStar(i)) {
+          drawStar(ctx, pal, i, 0.85 + 0.15 * Math.sin(nodes[i].phase + clock * nodes[i].tw), extra);
+        } else if (extra > 0.03) {
+          drawStar(ctx, pal, i, 0.93, extra);
+        }
       }
 
-      // Draw nodes
-      for (let i = 0; i < nodes.length; i++) {
-        const n = nodes[i];
-        const connected = algo === 'prim'
-          ? inTree[i] === 1
-          : mstEdges.some(e => e.u === i || e.v === i);
-        ctx.fillStyle = (algo === 'prim' && i === 0)
-          ? pal.accent4
-          : connected ? pal.accent1 : pal.muted;
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, (algo === 'prim' && i === 0) ? 5.2 : 3.6, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      const extra = algo === 'kruskal' ? tr(` · 사이클 거부 ${rejectedCount}`, ` · cycles rejected ${rejectedCount}`) : '';
-      canvasMetrics.textContent = tr(`간선 ${mstEdges.length}/${Math.max(0, nodes.length - 1)} · 총 길이 ${totalCost.toFixed(0)}px`, `Edges ${mstEdges.length}/${Math.max(0, nodes.length - 1)} · total ${totalCost.toFixed(0)}px`) + extra;
+      const extraTxt = algo === 'kruskal' ? tr(` · 사이클 거부 ${rejectedCount}`, ` · cycles rejected ${rejectedCount}`) : '';
+      canvasMetrics.textContent = tr(`간선 ${mstEdges.length}/${Math.max(0, nN - 1)} · 총 길이 ${totalCost.toFixed(0)}px`, `Edges ${mstEdges.length}/${Math.max(0, nN - 1)} · total ${totalCost.toFixed(0)}px`) + extraTxt;
     }
 
     function onPointerDown(pos) {
       if (nodes.length < 110) {
-        nodes.push({ x: pos.x, y: pos.y });
+        nodes.push(makeStar(pos.x, pos.y));
         buildGraph();
       }
     }
@@ -4783,7 +6303,17 @@
       tip: '팁: "3개 성단" 배치에서 프림과 크루스칼을 번갈아 재생해 보세요. 연결 순서는 완전히 다르지만 최종 총 길이는 소수점까지 일치합니다!',
       init: spawnNodes,
       buildControls, update, render,
-      onResize: () => {},
+      onResize: () => {
+        bg = null; layerSig = '';
+        // keep the constellation in frame when the canvas changes size noticeably (e.g. phone rotation)
+        if (spawnW && nodes.length && (Math.abs(W - spawnW) > spawnW * 0.1 || Math.abs(H - spawnH) > spawnH * 0.1)) {
+          const sx = W / spawnW, sy = H / spawnH;
+          for (const n of nodes) { n.x *= sx; n.y *= sy; }
+          spawnW = W; spawnH = H;
+          buildGraph();
+        }
+      },
+      onThemeChange: () => { bg = null; sprite = null; layerSig = ''; },
       reset: spawnNodes,
       onPointerDown
     };
@@ -7307,7 +8837,7 @@
   // EXHIBIT 19: LANGTON'S ANT & TURMITES
   // =========================================================================
   const langtonExhibit = (() => {
-    let GW = 0, GH = 0, CS = 4;
+    let GW = 0, GH = 0;
     let grid = new Uint8Array(0);        // color state of each cell
     let stamp = new Uint32Array(0);      // tick of the last visit (0 = never)
     let who = new Uint8Array(0);         // id of the ant that visited last
@@ -7338,38 +8868,76 @@
     const off = document.createElement('canvas');
     const offCtx = off.getContext('2d');
     let img = null, img32 = null;
-    let lut = new Uint32Array(16);
-    let lutRGB = [];
-    let glowRGB = [255, 255, 255], hwRGB = [251, 191, 36];
 
-    // first entry: the classic ant's single color; the rest: a deepening jewel ramp
-    const RAMP_DARK = ['#7dd3fc', '#0e7490', '#1d4ed8', '#6d28d9', '#a21caf', '#e11d48', '#f97316', '#fcd34d'];
-    const RAMP_LIGHT = ['#0369a1', '#67e8f9', '#60a5fa', '#8b5cf6', '#c026d3', '#e11d48', '#ea580c', '#a16207'];
+    // camera: px per cell and the cell at the centre of the view — it glides to frame the trodden region
+    let cam = { s: 20, x: 0, y: 0 };
+    let bb = { x0: 0, y0: 0, x1: 0, y1: 0 };   // bounding box of every visited cell
+    let frame = 0;
+    let pulse = null;                     // { x, y, f } the moment a highway is born
+    let seenHw = 0;
+
     const hexToRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
     const pack = (r, g, b) => (255 << 24) | (b << 16) | (g << 8) | r;
-
-    function rampColor(t, light) {
-      // t in [0,1] across the multi-color ramp (skipping the classic first entry)
-      const R = light ? RAMP_LIGHT : RAMP_DARK;
-      const n = R.length - 1;
-      const f = 1 + t * (n - 1);
-      const i = Math.min(n - 1, Math.floor(f));
-      const u = f - i;
-      const a = hexToRgb(R[i]), b = hexToRgb(R[Math.min(n, i + 1)]);
-      return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u].map(v => v | 0);
+    const mixRGB = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t].map(v => Math.round(v));
+    function rampAt(stops, t) {           // stops: [[t, '#hex'], …]
+      let k = 1;
+      while (k < stops.length - 1 && stops[k][0] < t) k++;
+      const a = stops[k - 1], b = stops[k];
+      const u = Math.max(0, Math.min(1, (t - a[0]) / Math.max(1e-6, b[0] - a[0])));
+      return mixRGB(hexToRgb(a[1]), hexToRgb(b[1]), u);
     }
+
+    // the classic ant: black cells glow by how recently they were flipped — ice-white at the ant,
+    // cooling through aqua and blue to deep violet; the highway is laid in gold
+    const HEAT = {
+      dark: [[0, '#f2fdff'], [0.06, '#8ff3ff'], [0.25, '#2cc3e0'], [0.55, '#3d74e0'], [1, '#5a3cb4']],
+      light: [[0, '#062b40'], [0.06, '#0b5f7a'], [0.25, '#0b8fb0'], [0.55, '#4a6cd4'], [1, '#9a8fe0']]
+    };
+    const GOLD = {
+      dark: [[0, '#fff6d6'], [0.25, '#fcd34d'], [1, '#e48a1a']],
+      light: [[0, '#7c2d12'], [0.25, '#b45309'], [1, '#e09a2a']]
+    };
+    // multi-colour turmites: one curated palette per rule, spread across its k − 1 coloured states
+    const PALS = {
+      LLRR: { dark: ['#2dd4bf', '#60a5fa', '#c084fc'], light: ['#0f766e', '#1d4ed8', '#7e22ce'] },
+      LRRRRRLLR: { dark: ['#5b21b6', '#9d174d', '#e11d48', '#f97316', '#fbbf24', '#fef3c7'], light: ['#4c1d95', '#9d174d', '#be123c', '#c2410c', '#d97706', '#a16207'] },
+      LLRRRLRLRLLR: { dark: ['#0c4a6e', '#0e7490', '#14b8a6', '#5eead4', '#a7f3d0', '#fde68a'], light: ['#0c4a6e', '#0e7490', '#0f766e', '#059669', '#65a30d', '#ca8a04'] },
+      RRLLLRLLLRRR: { dark: ['#312e81', '#6d28d9', '#a21caf', '#ec4899', '#fda4af', '#ffe4e6'], light: ['#312e81', '#5b21b6', '#86198f', '#be185d', '#e11d48', '#f97316'] }
+    };
+
+    const AGE_N = 256;
+    let bgP = 0, trodP = 0;
+    let heatLut = new Uint32Array(AGE_N), hwLut = new Uint32Array(AGE_N);
+    let stateLut = new Uint32Array(16 * AGE_N);
+    let glowRGB = [255, 255, 255], trodRGB = [0, 0, 0], hwRGB = [251, 191, 36];
 
     function buildLut() {
       const pal = getPalette();
+      const L = pal.light ? 'light' : 'dark';
       const bg = hexToRgb(pal.canvasBg);
-      lutRGB = [bg];
-      if (K === 2) lutRGB.push(hexToRgb((pal.light ? RAMP_LIGHT : RAMP_DARK)[0]));
-      else {
-        const span = Math.min(1, 0.25 + (K - 2) * 0.12);   // few colors → a harmonious slice
-        for (let s = 1; s < K; s++) lutRGB.push(rampColor(span * (s - 1) / (K - 2), pal.light));
+      bgP = pack(...bg);
+      trodRGB = pal.light ? mixRGB(bg, [148, 163, 196], 0.22) : mixRGB(bg, [70, 96, 170], 0.2);
+      trodP = pack(...trodRGB);
+      for (let i = 0; i < AGE_N; i++) {
+        const t = Math.sqrt(i / (AGE_N - 1));       // ages are spread on a square-root clock
+        heatLut[i] = pack(...rampAt(HEAT[L], t));
+        hwLut[i] = pack(...rampAt(GOLD[L], t));
       }
-      for (let s = 0; s < K; s++) lut[s] = pack(...lutRGB[s]);
-      glowRGB = pal.light ? [15, 23, 42] : [255, 255, 255];
+      if (K > 2) {
+        const P = (PALS[ruleKey] || PALS.LLRR)[L];
+        for (let st = 1; st < K; st++) {
+          const f = K === 2 ? 0 : (st - 1) / (K - 2) * (P.length - 1);
+          const i0 = Math.min(P.length - 2, Math.floor(f));
+          const base = mixRGB(hexToRgb(P[i0]), hexToRgb(P[i0 + 1]), f - i0);
+          for (let i = 0; i < AGE_N; i++) {
+            const t = Math.sqrt(i / (AGE_N - 1));
+            // fresh ink is brighter; old ground settles a little deeper
+            const c = pal.light ? mixRGB(base, [255, 255, 255], t * 0.18) : mixRGB(base, [0, 0, 0], t * 0.3);
+            stateLut[st * AGE_N + i] = pack(...c);
+          }
+        }
+      }
+      glowRGB = pal.light ? [15, 23, 42] : [235, 252, 255];
       hwRGB = pal.light ? [217, 119, 6] : [251, 191, 36];
     }
 
@@ -7379,12 +8947,14 @@
       K = s.length;
       turns = new Uint8Array(K);
       for (let i = 0; i < K; i++) turns[i] = s[i] === 'R' ? 1 : 3;
+      if (stateLut.length < K * AGE_N) stateLut = new Uint32Array(K * AGE_N);
       buildLut();
     }
 
+    // a world a little finer than the screen: when fully zoomed out every cell is ≥ 2.2 px
     function chooseDims() {
-      CS = Math.max(2, Math.min(6, Math.round(Math.min(W, H) / 170)));
-      return [Math.max(40, Math.floor(W / CS)), Math.max(40, Math.floor(H / CS))];
+      const cmin = Math.max(2.2, Math.min(W, H) / 240);
+      return [Math.max(60, Math.ceil(W / cmin)), Math.max(60, Math.ceil(H / cmin))];
     }
 
     function alloc(nw, nh, keep) {
@@ -7407,6 +8977,10 @@
           a.y = ((a.y + dy) % nh + nh) % nh;
         }
         for (const hw of highways) { hw.x += dx; hw.y += dy; }
+        bb.x0 = Math.max(0, bb.x0 + dx); bb.x1 = Math.min(nw - 1, bb.x1 + dx);
+        bb.y0 = Math.max(0, bb.y0 + dy); bb.y1 = Math.min(nh - 1, bb.y1 + dy);
+        cam.x += dx; cam.y += dy;
+        if (pulse) { pulse.x += dx; pulse.y += dy; }
       }
       GW = nw; GH = nh;
       grid = ng; stamp = ns; who = nw8;
@@ -7433,6 +9007,8 @@
       alloc(nw, nh, false);
       tick = 0;
       highways = [];
+      seenHw = 0;
+      pulse = null;
       nextId = 1;
       ants = [];
       const cx = GW >> 1, cy = GH >> 1;
@@ -7447,7 +9023,39 @@
             i % 4, i));
         }
       }
+      bb = { x0: GW, y0: GH, x1: 0, y1: 0 };
+      for (const a of ants) grow(a.x, a.y);
+      const g = goal();
+      cam = { s: g.s, x: g.x, y: g.y };
     }
+
+    function grow(x, y) {
+      if (x < bb.x0) bb.x0 = x; if (x > bb.x1) bb.x1 = x;
+      if (y < bb.y0) bb.y0 = y; if (y > bb.y1) bb.y1 = y;
+    }
+
+    // frame the trodden region with a margin: large cells at first, pulling back as the pattern spreads
+    function goal() {
+      const bw = bb.x1 - bb.x0 + 1, bh = bb.y1 - bb.y0 + 1;
+      const m = Math.max(7, Math.max(bw, bh) * 0.16);
+      const sMin = Math.max(W / GW, H / GH);
+      const s = Math.max(sMin, Math.min(18, W / (bw + 2 * m), H / (bh + 2 * m)));
+      const hw = W / (2 * s), hh = H / (2 * s);
+      const clampC = (c, h, n) => (n <= 2 * h ? n / 2 : Math.max(h, Math.min(n - h, c)));
+      return { s, x: clampC((bb.x0 + bb.x1 + 1) / 2, hw, GW), y: clampC((bb.y0 + bb.y1 + 1) / 2, hh, GH) };
+    }
+
+    function steer() {
+      const g = goal();
+      cam.s *= Math.exp(Math.log(g.s / cam.s) * 0.045);
+      cam.x += (g.x - cam.x) * 0.06;
+      cam.y += (g.y - cam.y) * 0.06;
+      // never show past the world's edge
+      const hw = W / (2 * cam.s), hh = H / (2 * cam.s);
+      if (GW > 2 * hw) cam.x = Math.max(hw, Math.min(GW - hw, cam.x)); else cam.x = GW / 2;
+      if (GH > 2 * hh) cam.y = Math.max(hh, Math.min(GH - hh, cam.y)); else cam.y = GH / 2;
+    }
+    const toScreen = (cx, cy) => [W / 2 + (cx - cam.x) * cam.s, H / 2 + (cy - cam.y) * cam.s];
 
     function stepAll(n) {
       const w = GW, h = GH, g = grid, st = stamp, wh = who, T = turns, k = K;
@@ -7485,6 +9093,8 @@
           if (x < 0) x = w - 1; else if (x >= w) x = 0;
           if (y < 0) y = h - 1; else if (y >= h) y = 0;
           a.x = x; a.y = y;
+          if (x < bb.x0) bb.x0 = x; else if (x > bb.x1) bb.x1 = x;
+          if (y < bb.y0) bb.y0 = y; else if (y > bb.y1) bb.y1 = y;
         }
       }
     }
@@ -7497,62 +9107,108 @@
 
     function render() {
       const pal = getPalette();
+      frame++;
       ctx.fillStyle = pal.canvasBg;
       ctx.fillRect(0, 0, W, H);
       if (!img) return;
+      steer();
 
       // recent footsteps glow; the window scales with the speed so the trail stays readable
       const win = Math.max(200, Math.min(20000, speed * 12) / Math.max(1, ants.length));
-      const glowMax = pal.light ? 0.34 : 0.5;
+      const glowMax = pal.light ? 0.3 : 0.42;
       const hw = showHighway && highways.length > 0;
       const hs = highways.map(h => h.start), he = highways.map(h => h.end || 0xffffffff), hid = highways.map(h => h.id), hn = highways.length;
-      const [gr, gg, gb] = glowRGB, [hr, hg, hb] = hwRGB;
-      const n = GW * GH;
-      for (let i = 0; i < n; i++) {
-        const c = grid[i];
+      const [gr, gg, gb] = glowRGB;
+      const ageRef = Math.max(3000, tick * 0.85);
+      const toIdx = (AGE_N - 1) / ageRef;
+      const classic = K === 2;
+      // only cells that are both on screen and inside the trodden box can differ from the background
+      const S0 = cam.s;
+      const xa = Math.max(bb.x0, Math.floor(cam.x - W / (2 * S0)) - 1), xb = Math.min(bb.x1, Math.ceil(cam.x + W / (2 * S0)) + 1);
+      const ya = Math.max(bb.y0, Math.floor(cam.y - H / (2 * S0)) - 1), yb = Math.min(bb.y1, Math.ceil(cam.y + H / (2 * S0)) + 1);
+      for (let yy = ya; yy <= yb; yy++) for (let i = yy * GW + xa, iEnd = yy * GW + xb; i <= iEnd; i++) {
         const sv = stamp[i];
-        let col = lut[c];
-        if (sv) {
-          const age = tick - sv;
+        if (!sv) { img32[i] = bgP; continue; }
+        const c = grid[i];
+        const age = tick - sv;
+        let ai = (age * toIdx) | 0; if (ai > AGE_N - 1) ai = AGE_N - 1;
+        let col;
+        if (c === 0) col = trodP;
+        else if (classic) {
           let onHw = false;
-          if (hw && c !== 0) for (let q = 0; q < hn; q++) if (sv >= hs[q] && sv <= he[q] && who[i] === hid[q]) { onHw = true; break; }
-          if (onHw) {
-            const base = lutRGB[c];
-            const m = pal.light ? 1 : 0.85;
-            col = pack((base[0] + (hr - base[0]) * m) | 0, (base[1] + (hg - base[1]) * m) | 0, (base[2] + (hb - base[2]) * m) | 0);
-          }
-          if (age < win) {
-            const f = (1 - age / win);
-            const a = f * f * glowMax;
-            const r = col & 255, g = (col >>> 8) & 255, b = (col >>> 16) & 255;
-            col = pack((r + (gr - r) * a) | 0, (g + (gg - g) * a) | 0, (b + (gb - b) * a) | 0);
-          }
+          if (hw) for (let q = 0; q < hn; q++) if (sv >= hs[q] && sv <= he[q] && who[i] === hid[q]) { onHw = true; break; }
+          col = onHw ? hwLut[ai] : heatLut[ai];
+        } else col = stateLut[c * AGE_N + ai];
+        if (age < win) {
+          const f = (1 - age / win);
+          const a = f * f * glowMax;
+          const r = col & 255, g = (col >>> 8) & 255, b = (col >>> 16) & 255;
+          col = pack((r + (gr - r) * a) | 0, (g + (gg - g) * a) | 0, (b + (gb - b) * a) | 0);
         }
         img32[i] = col;
       }
-      offCtx.putImageData(img, 0, 0);
-      const ox = Math.floor((W - GW * CS) / 2), oy = Math.floor((H - GH * CS) / 2);
+      if (xb >= xa && yb >= ya) offCtx.putImageData(img, 0, 0, xa, ya, xb - xa + 1, yb - ya + 1);
+      const S = cam.s;
+      const [ox, oy] = toScreen(0, 0);
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(off, ox, oy, GW * CS, GH * CS);
+      ctx.drawImage(off, ox, oy, GW * S, GH * S);
       ctx.imageSmoothingEnabled = true;
 
+      // graph-paper lines while the cells are large, fading out as the camera pulls back
+      const gridA = Math.max(0, Math.min(1, (S - 5) / 9));
+      if (gridA > 0) {
+        ctx.strokeStyle = pal.light ? `rgba(15, 23, 42, ${0.07 * gridA})` : `rgba(148, 163, 184, ${0.08 * gridA})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        const c0 = Math.max(0, Math.floor(cam.x - W / (2 * S))), c1 = Math.min(GW, Math.ceil(cam.x + W / (2 * S)));
+        const r0 = Math.max(0, Math.floor(cam.y - H / (2 * S))), r1 = Math.min(GH, Math.ceil(cam.y + H / (2 * S)));
+        for (let cx = c0; cx <= c1; cx++) { const x = Math.round(ox + cx * S) + 0.5; ctx.moveTo(x, Math.max(0, oy)); ctx.lineTo(x, Math.min(H, oy + GH * S)); }
+        for (let cy = r0; cy <= r1; cy++) { const y = Math.round(oy + cy * S) + 0.5; ctx.moveTo(Math.max(0, ox), y); ctx.lineTo(Math.min(W, ox + GW * S), y); }
+        ctx.stroke();
+      }
+
       // the ants: small bright jewels with a heading tick
-      const rr = Math.max(2.8, CS * 1.0);
+      const rr = Math.max(2.6, Math.min(7, S * 0.36));
       for (const a of ants) {
-        const x = ox + (a.x + 0.5) * CS, y = oy + (a.y + 0.5) * CS;
-        ctx.fillStyle = pal.light ? `hsla(${a.hue}, 85%, 45%, 0.28)` : `hsla(${a.hue}, 100%, 70%, 0.4)`;
-        ctx.beginPath(); ctx.arc(x, y, rr * 2.6, 0, Math.PI * 2); ctx.fill();
+        const [x, y] = toScreen(a.x + 0.5, a.y + 0.5);
+        const g = ctx.createRadialGradient(x, y, 0, x, y, rr * 3.4);
+        g.addColorStop(0, pal.light ? `hsla(${a.hue}, 85%, 45%, 0.35)` : `hsla(${a.hue}, 100%, 75%, 0.55)`);
+        g.addColorStop(1, pal.light ? `hsla(${a.hue}, 85%, 45%, 0)` : `hsla(${a.hue}, 100%, 70%, 0)`);
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(x, y, rr * 3.4, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = pal.light ? `hsl(${a.hue}, 85%, 40%)` : '#ffffff';
         ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = pal.light ? `hsl(${a.hue}, 85%, 30%)` : `hsl(${a.hue}, 100%, 72%)`;
+        ctx.strokeStyle = pal.light ? `hsl(${a.hue}, 85%, 30%)` : `hsl(${a.hue}, 100%, 78%)`;
         ctx.lineWidth = 1.5;
+        ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + DX[a.d] * rr * 2.4, y + DY[a.d] * rr * 2.4); ctx.stroke();
+      }
+
+      // the payoff: when order appears out of chaos, a ring of gold light spreads from where it began
+      if (highways.length > seenHw) {
+        const h = highways[highways.length - 1];
+        if (!h.end) pulse = { x: h.x, y: h.y, f: frame };
+        seenHw = highways.length;
+      }
+      if (showHighway && pulse && frame - pulse.f < 150) {
+        const u = (frame - pulse.f) / 150;
+        const [x, y] = toScreen(pulse.x + 0.5, pulse.y + 0.5);
+        for (let k = 0; k < 2; k++) {
+          const v = Math.max(0, u - k * 0.18);
+          if (v <= 0) continue;
+          const e = 1 - Math.pow(1 - v, 3);
+          ctx.strokeStyle = pal.light ? `rgba(217, 119, 6, ${0.55 * (1 - v)})` : `rgba(253, 216, 120, ${0.7 * (1 - v)})`;
+          ctx.lineWidth = 2.5 * (1 - v) + 0.5;
+          ctx.beginPath(); ctx.arc(x, y, 8 + e * Math.min(W, H) * 0.32, 0, Math.PI * 2); ctx.stroke();
+        }
       }
 
       // annotate the moment order appears out of chaos
       const last = highways[highways.length - 1];
       if (hw && last) {
-        const x = ox + (last.x + 0.5) * CS, y = oy + (last.y + 0.5) * CS;
+        const [x, y] = toScreen(last.x + 0.5, last.y + 0.5);
+        const fade = pulse && last.x === pulse.x && last.y === pulse.y ? Math.min(1, (frame - pulse.f) / 40) : 1;
+        ctx.globalAlpha = fade;
         ctx.strokeStyle = pal.accent4;
         ctx.lineWidth = 1.5;
         ctx.setLineDash([3, 3]);
@@ -7568,6 +9224,7 @@
         ctx.fillRect(lx, ly - 15, tw + 12, 21);
         ctx.fillStyle = pal.accent4;
         ctx.fillText(label, lx + 6, ly);
+        ctx.globalAlpha = 1;
       }
 
       const fmt = (v) => v.toLocaleString('en-US');
@@ -7635,11 +9292,11 @@
     }
 
     function onPointerDown(pos) {
-      const ox = Math.floor((W - GW * CS) / 2), oy = Math.floor((H - GH * CS) / 2);
-      const x = Math.floor((pos.x - ox) / CS), y = Math.floor((pos.y - oy) / CS);
+      const x = Math.floor(cam.x + (pos.x - W / 2) / cam.s), y = Math.floor(cam.y + (pos.y - H / 2) / cam.s);
       if (x < 0 || y < 0 || x >= GW || y >= GH) return;
       if (ants.length >= MAX_ANTS) ants.shift();
       ants.push(makeAnt(x, y, (ants.length + tick) & 3, ants.length + 3));
+      grow(x, y);
     }
 
     function onResize() {
@@ -7708,13 +9365,20 @@
     let showComposites = true;
     let shown = 0;                         // integers drawn so far
     let progress = 0;                      // 0..1 growth clock
-    const GROW_FRAMES = 540;
+    const GROW_FRAMES = 600;
     let hover = null;                      // { m, v, x, y }
     let layoutKey = '';
 
     const off = document.createElement('canvas');
     const octx = off.getContext('2d');
-    let geom = { cx: 0, cy: 0, cell: 1, sc: 1, dot: 1 };
+    // offscreen geometry: the integers are painted once at scale geom.s (px per spiral unit) around the
+    // offscreen's centre; the camera (cam) then shows that layer scaled by cam/geom.s, re-painting
+    // only when the zoom has drifted too far from it — so the pull-back during growth stays smooth.
+    let geom = { cx: 0, cy: 0, s: 1, cell: 1, sc: 1, dot: 1, maxR: 1 };
+    let cam = 1;                           // displayed px per unit
+    let camGoal = 1;
+    const KMIN = 0.78;                     // repaint once the layer is shown below 78% of its own scale
+    let offW = 1, offH = 1;                // offscreen size in CSS px
     let colors = null;
     const BINS = 24;
     const bucket = Array.from({ length: BINS }, () => []);
@@ -7722,17 +9386,35 @@
     const start = () => (mode === 'ulam' && highlight ? 41 : 1);
     const valueAt = (m) => (mode === 'ulam' ? start() + m : m + 1);
 
+    const sideOf = (cnt) => Math.ceil(Math.sqrt(Math.max(1, cnt))) + 1;
+    const extentOf = (cnt) => (mode === 'ulam' ? sideOf(cnt) / 2 : Math.sqrt(Math.max(1, cnt)) + 0.5);
+
+    // where the camera wants to be: close in while the spiral is young (the first integers written large),
+    // pulling back as it grows, until the finished spiral fills the whole frame edge to edge
+    function goalScale() {
+      const big = Math.max(W, H), small = Math.min(W, H);
+      let fin = mode === 'ulam' ? big / sideOf(N) : (big * 0.51) / extentOf(N);
+      fin *= zoom;
+      if (mode === 'ulam' && fin * DPR >= 1) {                                     // crisp, whole device pixels
+        const snapped = Math.ceil(fin * DPR - 1e-6) / DPR;
+        if (fin / snapped >= 0.9) fin = snapped;
+      }
+      const sMax = mode === 'ulam' ? 46 : 24;
+      const grow = (small * 0.46) / extentOf(Math.max(shown, 12));
+      return Math.max(fin, Math.min(Math.max(sMax, fin), grow));
+    }
+
     function computeGeom() {
-      const cx = Math.round((W / 2) * DPR) / DPR, cy = Math.round((H / 2) * DPR) / DPR;
-      const fit = Math.min(W, H) * 0.94;
+      offW = Math.ceil(W / KMIN); offH = Math.ceil(H / KMIN);
+      const cx = Math.round((offW / 2) * DPR) / DPR, cy = Math.round((offH / 2) * DPR) / DPR;
+      const s = cam;
       if (mode === 'ulam') {
-        const side = Math.ceil(Math.sqrt(N)) + 1;
-        const raw = (fit / side) * zoom;
-        const cell = raw * DPR >= 1 ? Math.max(1, Math.round(raw * DPR)) / DPR : raw;
-        geom = { cx, cy, cell, sc: 0, dot: 0, maxR: side / 2 };
+        // whole device pixels when that costs little scaling (always true once the camera settles)
+        const snapped = Math.ceil(s * DPR - 1e-6) / DPR;
+        const cell = s * DPR >= 1 && s / snapped >= 0.9 ? snapped : s;
+        geom = { cx, cy, s: cell, cell, sc: 0, dot: 0, maxR: sideOf(N) / 2 };
       } else {
-        const sc = (fit / 2) / Math.sqrt(N) * zoom;
-        geom = { cx, cy, cell: 0, sc, dot: Math.max(0.85, Math.min(6, sc * 0.62)), maxR: Math.sqrt(N) };
+        geom = { cx, cy, s, cell: 0, sc: s, dot: Math.max(0.85, Math.min(7, s * 0.62)), maxR: Math.sqrt(N) };
       }
     }
 
@@ -7751,16 +9433,23 @@
         path: pal.light ? 'rgba(15, 23, 42, 0.10)' : 'rgba(148, 163, 184, 0.14)',
         euler: pal.light ? '#059669' : '#6ee7b7',
         eulerDim: pal.light ? 'rgba(5, 150, 105, 0.7)' : 'rgba(110, 231, 183, 0.75)',
-        numPrime: pal.light ? '#ffffff' : '#0b1020',
-        numComp: pal.light ? 'rgba(15, 23, 42, 0.45)' : 'rgba(203, 213, 225, 0.5)',
+        eulerHalo: pal.light ? 'rgba(16, 185, 129, 0.16)' : 'rgba(110, 231, 183, 0.16)',
+        numComp: pal.light ? 'rgba(15, 23, 42, 0.38)' : 'rgba(203, 213, 225, 0.38)',
         bg: pal.canvasBg
       };
     }
 
     function posOf(m, v) {
-      if (mode === 'ulam') return [geom.cx + ux[m] * geom.cell, geom.cy + uy[m] * geom.cell];
+      if (mode === 'ulam') return [geom.cx + ux[m] * geom.s, geom.cy + uy[m] * geom.s];
       const r = Math.sqrt(v), th = 2 * Math.PI * r;
-      return [geom.cx + r * geom.sc * Math.cos(th), geom.cy - r * geom.sc * Math.sin(th)];
+      return [geom.cx + r * geom.s * Math.cos(th), geom.cy - r * geom.s * Math.sin(th)];
+    }
+
+    // the same point as it appears on screen through the camera
+    function screenOf(m, v) {
+      const k = cam / geom.s;
+      const [x, y] = posOf(m, v);
+      return [W / 2 + (x - geom.cx) * k, H / 2 + (y - geom.cy) * k];
     }
 
     function radiusFrac(m, v) {
@@ -7769,7 +9458,7 @@
     }
 
     function clearOffscreen() {
-      const w = Math.max(1, Math.floor(W * DPR)), h = Math.max(1, Math.floor(H * DPR));
+      const w = Math.max(1, Math.ceil(offW * DPR)), h = Math.max(1, Math.ceil(offH * DPR));
       if (off.width !== w || off.height !== h) { off.width = w; off.height = h; }
       octx.setTransform(1, 0, 0, 1, 0, 0);
       octx.clearRect(0, 0, off.width, off.height);
@@ -7782,7 +9471,7 @@
       const ulam = mode === 'ulam';
       const c = geom.cell, sc = geom.sc, dot = geom.dot;
       const pad = ulam ? c + 2 : dot + 2;
-      const inView = (x, y) => x > -pad && y > -pad && x < W + pad && y < H + pad;
+      const inView = (x, y) => x > -pad && y > -pad && x < offW + pad && y < offH + pad;
 
       // the thread of the spiral itself, when there is room to see it
       if ((ulam && c >= 7) || (!ulam && sc >= 5)) {
@@ -7813,9 +9502,22 @@
         else { const s = Math.max(1 / DPR, dot * 0.7); for (let i = 0; i < comp.length; i += 2) octx.rect(comp[i] - s / 2, comp[i + 1] - s / 2, s, s); }
         octx.fill();
       }
+      const big = ulam && c >= 20;           // close enough to read: numbers, primes ringed in light
+      const ringed = (arr, col) => {
+        const r = c * 0.43;
+        octx.beginPath();
+        for (let i = 0; i < arr.length; i += 2) { octx.moveTo(arr[i] + r, arr[i + 1]); octx.arc(arr[i], arr[i + 1], r, 0, Math.PI * 2); }
+        octx.save();
+        octx.fillStyle = col; octx.globalAlpha = 0.17; octx.fill();
+        octx.strokeStyle = col; octx.globalAlpha = 0.85; octx.lineWidth = Math.max(1.2, c * 0.04); octx.stroke();
+        octx.restore();
+      };
       const primeShape = (arr) => {
         octx.beginPath();
-        if (ulam) {
+        if (ulam && c >= 3.5) {
+          const r = c * (0.42 - 0.13 * Math.max(0, Math.min(1, (c - 5) / 8)));
+          for (let i = 0; i < arr.length; i += 2) { octx.moveTo(arr[i] + r, arr[i + 1]); octx.arc(arr[i], arr[i + 1], r, 0, Math.PI * 2); }
+        } else if (ulam) {
           const s = c >= 3 ? c * 0.82 : c;
           for (let i = 0; i < arr.length; i += 2) octx.rect(arr[i] - s / 2, arr[i + 1] - s / 2, s, s);
         } else if (dot >= 1.6) {
@@ -7828,6 +9530,7 @@
       };
       for (let k = 0; k < BINS; k++) {
         if (!bucket[k].length) continue;
+        if (big) { ringed(bucket[k], colors.prime[k]); continue; }
         octx.fillStyle = colors.prime[k];
         primeShape(bucket[k]);
       }
@@ -7837,15 +9540,26 @@
         for (let i = 0; i < eul.length; i += 3) (isPrime(eul[i + 2]) ? pr : cp).push(eul[i], eul[i + 1]);
         const mark = (arr, s) => {
           for (let i = 0; i < arr.length; i += 2) {
-            if (ulam) octx.rect(arr[i] - s / 2, arr[i + 1] - s / 2, s, s);
+            if (ulam && c < 3.5) octx.rect(arr[i] - s / 2, arr[i + 1] - s / 2, s, s);
             else { octx.moveTo(arr[i] + s / 2, arr[i + 1]); octx.arc(arr[i], arr[i + 1], s / 2, 0, Math.PI * 2); }
           }
         };
-        if (pr.length) {
+        if (pr.length && big) ringed(pr, colors.euler);
+        else if (pr.length) {
+          // a soft mint halo first, then the bright marks: the diagonal glows like a filament
+          const sz = ulam ? Math.max(c * (c >= 3.5 ? 0.95 : 1), 2.2) : Math.max(dot * 2.5, 2.6);
+          octx.fillStyle = colors.eulerHalo;
+          octx.beginPath();
+          mark(pr, sz * 2.6);
+          octx.fill();
+          octx.save();
+          octx.shadowColor = colors.euler;
+          octx.shadowBlur = Math.max(4, sz * 1.6) * DPR;
           octx.fillStyle = colors.euler;
           octx.beginPath();
-          mark(pr, ulam ? Math.max(c, 2.2) : Math.max(dot * 2.5, 2.6));
+          mark(pr, sz);
           octx.fill();
+          octx.restore();
         }
         if (cp.length) {
           octx.strokeStyle = colors.eulerDim;
@@ -7858,16 +9572,22 @@
 
       // when zoomed in far enough, write the numbers themselves
       if (ulam && c >= 20) {
+        octx.save();
         octx.textAlign = 'center';
         octx.textBaseline = 'middle';
-        octx.font = `600 ${Math.min(13, c * 0.34).toFixed(1)}px -apple-system, "Segoe UI", sans-serif`;
+        const fs = Math.min(14, c * 0.34).toFixed(1);
+        const fPrime = `700 ${fs}px -apple-system, "Segoe UI", sans-serif`, fComp = `500 ${fs}px -apple-system, "Segoe UI", sans-serif`;
         for (let m = a; m < b; m++) {
           const v = valueAt(m);
           const [x, y] = posOf(m, v);
           if (!inView(x, y)) continue;
-          octx.fillStyle = isPrime(v) || (highlight && euler[v] && isPrime(v)) ? colors.numPrime : colors.numComp;
+          if (!isPrime(v)) octx.fillStyle = colors.numComp;
+          else if (highlight && euler[v]) octx.fillStyle = colors.euler;
+          else octx.fillStyle = colors.prime[Math.min(BINS - 1, (radiusFrac(m, v) * (BINS - 1)) | 0)];
+          octx.font = isPrime(v) ? fPrime : fComp;
           octx.fillText(String(v), x, y + 0.5);
         }
+        octx.restore();
       }
     }
 
@@ -7876,20 +9596,33 @@
       buildColors();
       clearOffscreen();
       drawRange(0, shown);
-      layoutKey = `${W}x${H}@${DPR}`;
+      layoutKey = `${W}x${H}@${DPR}|${mode}|${N}`;
     }
 
     function restart() {
       shown = 0;
       progress = 0;
       hover = null;
+      cam = camGoal = goalScale();
       redraw();
     }
 
+    // keep the camera gliding toward its goal; repaint the layer when the zoom has drifted too far
+    function steerCamera() {
+      camGoal = goalScale();
+      const lg = Math.log(camGoal / cam);
+      if (Math.abs(lg) > 1e-4) cam *= Math.exp(lg * 0.07);
+      const settled = Math.abs(Math.log(camGoal / cam)) < 0.004;
+      if (settled) cam = camGoal;
+      const k = cam / geom.s;
+      if (k > 1.002 || k < KMIN || (settled && shown >= N && Math.abs(k - 1) > 1e-3)) redraw();
+    }
+
+    const EXP = 2.6;                       // integers written ∝ t^2.6: the first dozens slowly, then a flood
     function update() {
       if (shown >= N) return;
       progress = Math.min(1, progress + 1 / GROW_FRAMES);
-      const target = Math.max(1, Math.min(N, Math.floor(N * progress * progress)));
+      const target = Math.max(1, Math.min(N, Math.floor(N * Math.pow(progress, EXP))));
       drawRange(shown, target);
       shown = target;
     }
@@ -7909,16 +9642,20 @@
 
     function render() {
       const pal = getPalette();
-      if (layoutKey !== `${W}x${H}@${DPR}`) redraw();
+      if (layoutKey !== `${W}x${H}@${DPR}|${mode}|${N}`) { cam = goalScale(); redraw(); }
+      steerCamera();
       ctx.fillStyle = pal.canvasBg;
       ctx.fillRect(0, 0, W, H);
-      ctx.drawImage(off, 0, 0, W, H);
+      const k = cam / geom.s;
+      const dw = offW * k, dh = offH * k;
+      ctx.drawImage(off, W / 2 - geom.cx * k, H / 2 - geom.cy * k, dw, dh);
+      const unit = (mode === 'ulam' ? geom.cell : geom.dot * 2) * k;
 
       // the pen still writing at the growing edge
       if (shown > 0 && shown < N) {
         const m = shown - 1, v = valueAt(m);
-        const [x, y] = posOf(m, v);
-        const r = Math.max(3, (mode === 'ulam' ? geom.cell : geom.dot * 2) * 1.2);
+        const [x, y] = screenOf(m, v);
+        const r = Math.max(3, Math.min(14, unit * 1.2));
         ctx.fillStyle = pal.light ? 'rgba(15,23,42,0.18)' : 'rgba(255,255,255,0.22)';
         ctx.beginPath(); ctx.arc(x, y, r * 2.2, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = pal.light ? '#0f172a' : '#ffffff';
@@ -7926,8 +9663,9 @@
       }
 
       if (hover && hover.m < shown) {
-        const { x, y, v } = hover;
-        const rr = Math.max(6, (mode === 'ulam' ? geom.cell : geom.dot * 2) * 1.1);
+        const { v } = hover;
+        const [x, y] = screenOf(hover.m, v);
+        const rr = Math.max(6, unit * 0.62);
         ctx.strokeStyle = pal.text;
         ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.stroke();
@@ -7975,22 +9713,21 @@
     }
 
     function pick(pos) {
+      const ux0 = (pos.x - W / 2) / cam, uy0 = (pos.y - H / 2) / cam;   // spiral units
       if (mode === 'ulam') {
-        const gx = Math.round((pos.x - geom.cx) / geom.cell), gy = Math.round((pos.y - geom.cy) / geom.cell);
+        const gx = Math.round(ux0), gy = Math.round(uy0);
         if (Math.abs(gx) > R || Math.abs(gy) > R) return null;
         const m = cellIndex[(gy + R) * (2 * R + 1) + (gx + R)];
         if (m < 0 || m >= shown) return null;
-        const v = valueAt(m);
-        const [x, y] = posOf(m, v);
-        return { m, v, x, y };
+        return { m, v: valueAt(m) };
       }
-      const rho = Math.hypot(pos.x - geom.cx, pos.y - geom.cy) / geom.sc;
+      const rho = Math.hypot(ux0, uy0);
       const lo = Math.max(1, Math.floor((rho - 1.2) ** 2)), hi = Math.min(shown, Math.ceil((rho + 1.2) ** 2));
-      let best = null, bd = Math.max(10, geom.dot * 3) ** 2;
+      let best = null, bd = Math.max(10, geom.dot * 3 * cam / geom.s) ** 2;
       for (let v = lo; v <= hi; v++) {
-        const [x, y] = posOf(v - 1, v);
+        const [x, y] = screenOf(v - 1, v);
         const d = (x - pos.x) ** 2 + (y - pos.y) ** 2;
-        if (d < bd) { bd = d; best = { m: v - 1, v, x, y }; }
+        if (d < bd) { bd = d; best = { m: v - 1, v }; }
       }
       return best;
     }
@@ -8016,7 +9753,7 @@
         onChange: v => {
           N = v;
           if (shown > N) shown = N;
-          progress = Math.sqrt(shown / N);
+          progress = Math.pow(shown / N, 1 / EXP);
           redraw();
         }
       });
@@ -8565,6 +10302,7 @@
     // Frozen particles (for redraws on resize / palette / theme change)
     let cap = 0, nP = 0;
     let PX = new Int16Array(0), PY = new Int16Array(0), PT = new Float32Array(0), PN = new Int32Array(0);
+    let QX = new Int16Array(0), QY = new Int16Array(0), PS = new Uint8Array(0);   // the neighbour it froze onto; seed kind
     let drawnUpTo = 0;
     let seedMarks = [];
 
@@ -8576,7 +10314,7 @@
     // Offscreen layer holding the frozen cluster
     const layer = document.createElement('canvas');
     let lctx = layer.getContext('2d');
-    let fit = { s: 2, ox: 0, oy: 0 };
+    let fit = { s: 2, x: 0, y: 0 };    // the scale and centre the layer was painted at
     let lut = [];
 
     const PALETTES = {
@@ -8623,22 +10361,73 @@
       return (rng >>> 0) / 4294967296;
     }
 
+    // camera: px per lattice site and the lattice point at the centre of the view. While the cluster is
+    // young the view is close in; it pulls back smoothly as the cluster grows, until the whole lattice shows.
+    let cam = { s: 1.5, x: 0, y: 0 };
+    const KMIN = 0.78;
+    let offW = 1, offH = 1;
+
+    function baseScale() { return Math.min(W / GW, H / GH); }
+
+    function camGoal() {
+      const s0 = baseScale();
+      if (mode === 'center') {
+        const s = Math.max(s0, Math.min(s0 * 5.5, (Math.min(W, H) * 0.5 * 0.86) / (R + 7)));
+        return { s, x: cx + 0.5, y: cy + 0.5 };
+      }
+      if (mode === 'line') {
+        const h = GH - 1 - top;
+        const s = Math.max(s0, Math.min(s0 * 2.6, (H * 0.7) / (h + 24)));
+        const vh = H / s;   // keep the ground line at the bottom of the frame while zoomed in
+        return { s, x: GW / 2, y: vh >= GH ? GH / 2 : GH - vh / 2 };
+      }
+      return { s: s0 * 0.93, x: GW / 2, y: GH / 2 };     // the ring, with a little air around it
+    }
+
+    function glide(snap) {
+      const g = camGoal();
+      if (snap) { cam = { s: g.s, x: g.x, y: g.y }; return; }
+      cam.s *= Math.exp(Math.log(g.s / cam.s) * 0.05);
+      cam.x += (g.x - cam.x) * 0.08;
+      cam.y += (g.y - cam.y) * 0.08;
+      if (Math.abs(Math.log(g.s / cam.s)) < 0.003 && Math.abs(g.x - cam.x) < 0.05 && Math.abs(g.y - cam.y) < 0.05) cam = { s: g.s, x: g.x, y: g.y };
+    }
+
+    const scrX = (gx) => W / 2 + (gx - cam.x) * cam.s;
+    const scrY = (gy) => H / 2 + (gy - cam.y) * cam.s;
+
     function computeFit() {
-      const s = Math.min(W / GW, H / GH);
-      fit = { s, ox: (W - GW * s) / 2, oy: (H - GH * s) / 2 };
-      layer.width = Math.max(1, Math.floor(W * DPR));
-      layer.height = Math.max(1, Math.floor(H * DPR));
-      lctx = layer.getContext('2d');
+      offW = Math.ceil(W / KMIN); offH = Math.ceil(H / KMIN);
+      fit = { s: cam.s, x: cam.x, y: cam.y };
+      const w = Math.max(1, Math.ceil(offW * DPR)), h = Math.max(1, Math.ceil(offH * DPR));
+      if (layer.width !== w || layer.height !== h) { layer.width = w; layer.height = h; lctx = layer.getContext('2d'); }
+      lctx.setTransform(1, 0, 0, 1, 0, 0);
+      lctx.clearRect(0, 0, w, h);
       lctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      lctx.lineCap = 'round';
+      lctx.lineJoin = 'round';
       drawnUpTo = 0;
+    }
+
+    // does the layer still cover the view at a sharp enough scale?
+    function layerStale() {
+      const k = cam.s / fit.s;
+      if (k > 1.002 || k < KMIN) return true;
+      const lx = offW / 2 + (cam.x - fit.x) * fit.s, ly = offH / 2 + (cam.y - fit.y) * fit.s;
+      const hw = W / (2 * k), hh = H / (2 * k);
+      if (lx - hw < -1 || ly - hh < -1 || lx + hw > offW + 1 || ly + hh > offH + 1) return true;
+      // at rest (finished, or the fixed ring view): repaint once at full sharpness
+      return (complete || mode === 'ring') && k !== 1 && cam.s === camGoal().s;
     }
 
     function ensureCap(n) {
       if (n <= cap) return;
       const nc = Math.max(n, cap * 2, 4096);
       const nx = new Int16Array(nc), ny = new Int16Array(nc), nt = new Float32Array(nc), nn = new Int32Array(nc);
+      const qx = new Int16Array(nc), qy = new Int16Array(nc), ps = new Uint8Array(nc);
       nx.set(PX.subarray(0, nP)); ny.set(PY.subarray(0, nP)); nt.set(PT.subarray(0, nP)); nn.set(PN.subarray(0, nP));
-      PX = nx; PY = ny; PT = nt; PN = nn; cap = nc;
+      qx.set(QX.subarray(0, nP)); qy.set(QY.subarray(0, nP)); ps.set(PS.subarray(0, nP));
+      PX = nx; PY = ny; PT = nt; PN = nn; QX = qx; QY = qy; PS = ps; cap = nc;
     }
 
     function progress() {
@@ -8647,9 +10436,20 @@
       return Math.min(1, (ringR - innerR) / Math.max(1, ringR - 4));
     }
 
-    function freeze(x, y, isSeed) {
+    const NB = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
+    // seedKind: 0 = a walker that stuck, 1 = a planted point seed, 2 = part of the base line / ring
+    function freeze(x, y, isSeed, seedKind) {
       const i = y * GW + x;
       if (occ[i]) return;
+      // remember which frozen neighbour it touched, so the branch can be drawn as one continuous stroke
+      let qx = -1, qy = -1;
+      if (!isSeed) {
+        for (const [ddx, ddy] of NB) {
+          const xx = x + ddx, yy = y + ddy;
+          if (xx < 0 || xx >= GW || yy < 0 || yy >= GH) continue;
+          if (occ[yy * GW + xx]) { qx = xx; qy = yy; break; }
+        }
+      }
       occ[i] = 1;
       for (let dy = -1; dy <= 1; dy++) {
         const yy = y + dy;
@@ -8677,6 +10477,7 @@
 
       ensureCap(nP + 1);
       PX[nP] = x; PY[nP] = y; PT[nP] = isSeed ? 0 : progress(); PN[nP] = nP;
+      QX[nP] = qx; QY[nP] = qy; PS[nP] = isSeed ? (seedKind || 1) : 0;
       nP++;
     }
 
@@ -8711,17 +10512,18 @@
       top = GH - 1;
       ringR = Math.min(GW, GH) / 2 - 4;
       innerR = ringR;
+      glide(true);
       computeFit();
       if (mode === 'center') {
         freeze(cx, cy, true);
       } else if (mode === 'line') {
-        for (let x = 0; x < GW; x++) freeze(x, GH - 1, true);
+        for (let x = 0; x < GW; x++) freeze(x, GH - 1, true, 2);
         top = GH - 1;
       } else {
         const steps = Math.ceil(ringR * Math.PI * 2 * 1.6);
         for (let k = 0; k < steps; k++) {
           const a = (k / steps) * Math.PI * 2;
-          freeze(Math.round(cx + Math.cos(a) * ringR), Math.round(cy + Math.sin(a) * ringR), true);
+          freeze(Math.round(cx + Math.cos(a) * ringR), Math.round(cy + Math.sin(a) * ringR), true, 2);
         }
         innerR = ringR;
         for (let i = 0; i < nP; i++) PT[i] = 0;
@@ -8816,12 +10618,63 @@
       if (quota >= 1) walk(240000);
     }
 
+    // paint the particles not yet on the layer. Each one is a short stroke back to the neighbour it froze
+    // onto, so the branches read as continuous coral rather than pixels; batched by colour for speed.
+    const TB = 40, RB = 3;
+    const bucketsSeg = Array.from({ length: TB * RB }, () => []);
     function drawPending() {
-      const s = fit.s, ox = fit.ox, oy = fit.oy;
-      const sz = s * 1.3, o = s * 0.15;
+      if (drawnUpTo >= nP) return;
+      const s = fit.s, lx0 = offW / 2 - fit.x * s, ly0 = offH / 2 - fit.y * s, s0 = baseScale();
+      for (const b of bucketsSeg) b.length = 0;
+      const base = [];
       for (let i = drawnUpTo; i < nP; i++) {
-        lctx.fillStyle = colorFor(PT[i], PN[i]);
-        lctx.fillRect(ox + PX[i] * s - o, oy + PY[i] * s - o, sz, sz);
+        if (PS[i] === 2) { base.push(i); continue; }
+        const tb = Math.min(TB - 1, Math.round(PT[i] * (TB - 1)));
+        const ph = 0.5 + 0.5 * Math.cos((PN[i] / 360) * Math.PI * 2);   // growth rings
+        const rb = Math.min(RB - 1, Math.floor(ph * RB));
+        bucketsSeg[tb * RB + rb].push(i);
+      }
+      // the base line / ring seeds: a quiet ground for the growth
+      if (base.length) {
+        lctx.fillStyle = colorFor(0, 0);
+        lctx.globalAlpha = 0.7;
+        lctx.beginPath();
+        const z = Math.max(1, s * 0.9);
+        for (const i of base) lctx.rect(lx0 + (PX[i] + 0.5) * s - z / 2, ly0 + (PY[i] + 0.5) * s - z / 2, z, z);
+        lctx.fill();
+        lctx.globalAlpha = 1;
+      }
+      for (let tb = 0; tb < TB; tb++) {
+        const t = tb / (TB - 1);
+        // strokes thicken less than the zoom does, so the young cluster stays delicate
+        const lw = Math.max(1, s0 * Math.pow(s / s0, 0.72) * (1.25 - 0.4 * t));
+        for (let rb = 0; rb < RB; rb++) {
+          const arr = bucketsSeg[tb * RB + rb];
+          if (!arr.length) continue;
+          const c = lut[Math.round(t * 255)];
+          const ring = 0.9 + 0.1 * ((rb + 0.5) / RB * 2 - 1);
+          const col = `rgb(${Math.round(c[0] * ring)}, ${Math.round(c[1] * ring)}, ${Math.round(c[2] * ring)})`;
+          lctx.strokeStyle = col;
+          lctx.fillStyle = col;
+          lctx.lineWidth = lw;
+          lctx.beginPath();
+          const dots = [];
+          for (const i of arr) {
+            const x = lx0 + (PX[i] + 0.5) * s, y = ly0 + (PY[i] + 0.5) * s;
+            const qx = QX[i];
+            if (qx >= 0 && Math.abs(qx - PX[i]) <= 1) {
+              lctx.moveTo(lx0 + (qx + 0.5) * s, ly0 + (QY[i] + 0.5) * s);
+              lctx.lineTo(x, y);
+            } else dots.push(x, y);
+          }
+          lctx.stroke();
+          if (dots.length) {
+            lctx.beginPath();
+            const r = Math.max(0.9, lw * 0.75);
+            for (let k = 0; k < dots.length; k += 2) { lctx.moveTo(dots[k] + r, dots[k + 1]); lctx.arc(dots[k], dots[k + 1], r, 0, Math.PI * 2); }
+            lctx.fill();
+          }
+        }
       }
       drawnUpTo = nP;
     }
@@ -8830,7 +10683,9 @@
       const pal = getPalette();
       ctx.fillStyle = pal.canvasBg;
       ctx.fillRect(0, 0, W, H);
-      const s = fit.s, ox = fit.ox, oy = fit.oy;
+      glide(false);
+      if (layerStale()) { computeFit(); }
+      const s = cam.s;
 
       // the launch line / circle where walkers are released
       ctx.save();
@@ -8838,19 +10693,23 @@
       ctx.lineWidth = 1;
       ctx.setLineDash([3, 6]);
       ctx.beginPath();
-      if (mode === 'center') ctx.arc(ox + (cx + 0.5) * s, oy + (cy + 0.5) * s, (R + 6) * s, 0, Math.PI * 2);
-      else if (mode === 'line') { const yy = oy + (Math.max(0, top - 8) + 0.5) * s; ctx.moveTo(ox, yy); ctx.lineTo(ox + GW * s, yy); }
-      else if (innerR > 6) ctx.arc(ox + (cx + 0.5) * s, oy + (cy + 0.5) * s, Math.max(0, innerR - 6) * s, 0, Math.PI * 2);
+      if (mode === 'center') ctx.arc(scrX(cx + 0.5), scrY(cy + 0.5), (R + 6) * s, 0, Math.PI * 2);
+      else if (mode === 'line') { const yy = scrY(Math.max(0, top - 8) + 0.5); ctx.moveTo(Math.max(0, scrX(0)), yy); ctx.lineTo(Math.min(W, scrX(GW)), yy); }
+      else if (innerR > 6) ctx.arc(scrX(cx + 0.5), scrY(cy + 0.5), Math.max(0, innerR - 6) * s, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
 
       drawPending();
-      ctx.drawImage(layer, 0, 0, W, H);
+      const k = s / fit.s;
+      ctx.drawImage(layer, W / 2 - (offW / 2 + (cam.x - fit.x) * fit.s) * k, H / 2 - (offH / 2 + (cam.y - fit.y) * fit.s) * k, offW * k, offH * k);
 
       // drifting walkers — the "dust" of Brownian motion
       if (showDust && !complete) {
         ctx.fillStyle = pal.light ? 'rgba(15, 23, 42, 0.45)' : 'rgba(226, 232, 240, 0.55)';
-        for (let w = 0; w < NW; w++) ctx.fillRect(ox + WX[w] * s, oy + WY[w] * s, s, s);
+        const z = Math.max(1, Math.min(3, s * 0.6));
+        ctx.beginPath();
+        for (let w = 0; w < NW; w++) ctx.rect(scrX(WX[w] + 0.5) - z / 2, scrY(WY[w] + 0.5) - z / 2, z, z);
+        ctx.fill();
       }
 
       // clicked seeds
@@ -8858,7 +10717,7 @@
         ctx.strokeStyle = pal.light ? 'rgba(15, 23, 42, 0.5)' : 'rgba(255, 255, 255, 0.55)';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.arc(ox + (m.x + 0.5) * s, oy + (m.y + 0.5) * s, 5, 0, Math.PI * 2);
+        ctx.arc(scrX(m.x + 0.5), scrY(m.y + 0.5), Math.max(5, s * 2), 0, Math.PI * 2);
         ctx.stroke();
       }
 
@@ -8899,10 +10758,10 @@
     }
 
     function onPointerDown(pos) {
-      const gx = Math.floor((pos.x - fit.ox) / fit.s), gy = Math.floor((pos.y - fit.oy) / fit.s);
+      const gx = Math.floor(cam.x + (pos.x - W / 2) / cam.s), gy = Math.floor(cam.y + (pos.y - H / 2) / cam.s);
       if (gx < 2 || gy < 2 || gx >= GW - 2 || gy >= GH - 2) return;
       if (mode === 'ring' && Math.hypot(gx - cx, gy - cy) >= ringR - 1) return;
-      freeze(gx, gy, true);
+      freeze(gx, gy, true, 1);
       seedMarks.push({ x: gx, y: gy });
       if (seedMarks.length > 24) seedMarks.shift();
       if (complete && !isDone()) { complete = false; completeAt = 0; }
