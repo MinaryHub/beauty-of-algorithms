@@ -242,10 +242,62 @@
     [data-principle="chaos"] { --pc: var(--p-chaos); }
     [data-principle="order"] { --pc: var(--p-order); }
 
-    .tab-btn { position: relative; transition: opacity 200ms ease, background-color 150ms ease; }
-    .tab-btn .tab-dots { display: inline-flex; gap: 3px; margin-left: 0.4rem; vertical-align: middle; }
+    /* Work wall — the gallery index as a wall of living thumbnails */
+    .work-wall {
+      position: relative; display: grid; gap: 0.6rem 0.5rem;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+    .work-card {
+      position: relative; display: flex; flex-direction: column; gap: 0.3rem;
+      padding: 0; text-align: left; cursor: pointer; min-width: 0;
+      transition: opacity 250ms ease, transform 250ms cubic-bezier(.2,.7,.2,1);
+    }
+    .work-thumb {
+      display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover;
+      border-radius: 0.5rem; background: #090d16;
+      border: 1px solid var(--border);
+      filter: saturate(0.82) brightness(0.86);
+      transition: filter 250ms ease, box-shadow 250ms ease, border-color 250ms ease;
+    }
+    .work-title {
+      font-size: 0.68rem; line-height: 1.25; color: var(--muted-foreground);
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+      transition: color 200ms ease;
+    }
+    .work-card:hover { transform: translateY(-2px); }
+    .work-card:hover .work-thumb { filter: none; border-color: color-mix(in srgb, var(--primary) 45%, var(--border)); }
+    .work-card:hover .work-title { color: var(--foreground); }
+    .work-card:focus-visible { outline: none; }
+    .work-card:focus-visible .work-thumb { box-shadow: 0 0 0 2px var(--primary); }
+    .work-card.is-active .work-thumb {
+      filter: none; border-color: var(--primary);
+      box-shadow: 0 0 0 1px var(--primary), 0 6px 22px -6px color-mix(in srgb, var(--primary) 70%, transparent);
+    }
+    .work-card.is-active .work-title { color: var(--foreground); font-weight: 600; }
+    .tab-btn .tab-dots {
+      position: absolute; top: 5px; right: 5px; display: inline-flex; gap: 3px;
+      padding: 2px 3px; border-radius: 9999px; background: rgba(7, 11, 20, 0.55);
+    }
     .tab-btn .tab-dots .p-dot { width: 5px; height: 5px; box-shadow: none; }
-    .tab-btn.is-dimmed { opacity: 0.32; }
+    .tab-btn.is-dimmed { opacity: 0.28; }
+    @media (max-width: 1023px) { .work-wall { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+    @media (max-width: 639px) {
+      .work-wall {
+        display: flex; gap: 0.5rem; overflow-x: auto; scroll-snap-type: x proximity;
+        padding-bottom: 0.4rem; margin: 0 -0.75rem; padding-left: 0.75rem; padding-right: 0.75rem;
+      }
+      .work-card { flex: 0 0 7.2rem; scroll-snap-align: start; }
+    }
+    @media (prefers-reduced-motion: reduce) { .work-card, .work-card:hover { transform: none; transition: none; } }
+
+    /* Canvas vignette — depth around the artwork (dark theme) */
+    #canvas-container::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+      background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgba(2, 4, 10, 0.42) 100%);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+    }
+    html.light #canvas-container::after { background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 60%, rgba(15, 23, 42, 0.06) 100%); }
+    #canvas-hint, #canvas-metrics, #tour-progress { z-index: 2; }
 
     /* Canvas stage */
     #canvas-container { isolation: isolate; }
@@ -416,31 +468,31 @@
     </div>
 
     <!-- Navigation Tabs (scrollable 1-row strip on mobile, tidy wrapping grid on desktop) -->
-    <nav class="tab-strip flex sm:flex-wrap items-center gap-1.5 overflow-x-auto sm:overflow-visible whitespace-nowrap pb-1" role="tablist" aria-label="알고리즘 전시관" data-i18n-aria>
-      <button data-tab="fourier" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>01. 푸리에 원궤적</span></button>
-      <button data-tab="boids" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>02. 보이드 군집</span></button>
-      <button data-tab="astar" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>03. A* 탐색 파동</span></button>
-      <button data-tab="turing" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>04. 튜링 반응-확산</span></button>
-      <button data-tab="sorting" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>05. 정렬의 선율</span></button>
-      <button data-tab="voronoi" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>06. 보로노이 & 로이드</span></button>
-      <button data-tab="fractal" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>07. 만델브로트 & 줄리아</span></button>
-      <button data-tab="life" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>08. 콘웨이 생명 게임</span></button>
-      <button data-tab="wfc" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>09. 파동 함수 붕괴</span></button>
-      <button data-tab="lsystem" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>10. L-시스템 프랙탈</span></button>
-      <button data-tab="pendulum" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>11. 이중진자 나비효과</span></button>
-      <button data-tab="mst" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>12. 최소 신장 트리</span></button>
-      <button data-tab="phyllotaxis" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>13. 황금각 잎차례</span></button>
-      <button data-tab="kuramoto" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>14. 쿠라모토 반딧불이</span></button>
-      <button data-tab="sandpile" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>15. 모래더미 사태</span></button>
-      <button data-tab="lorenz" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>16. 로렌츠 끌개</span></button>
-      <button data-tab="euclid" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>17. 유클리드 리듬</span></button>
-      <button data-tab="physarum" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>18. 점균 네트워크</span></button>
-      <button data-tab="langton" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>19. 랭턴의 개미</span></button>
-      <button data-tab="ulam" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>20. 울람 소수 나선</span></button>
-      <button data-tab="penrose" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>21. 펜로즈 타일링</span></button>
-      <button data-tab="dla" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>22. 확산 제한 응집</span></button>
-      <button data-tab="annealing" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>23. 담금질 기법</span></button>
-      <button data-tab="chladni" role="tab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer"><span data-i18n>24. 클라드니 도형</span></button>
+    <nav class="tab-strip work-wall" role="tablist" aria-label="알고리즘 전시관" data-i18n-aria>
+      <button data-tab="fourier" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/fourier.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>01. 푸리에 원궤적</span></button>
+      <button data-tab="boids" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/boids.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>02. 보이드 군집</span></button>
+      <button data-tab="astar" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/astar.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>03. A* 탐색 파동</span></button>
+      <button data-tab="turing" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/turing.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>04. 튜링 반응-확산</span></button>
+      <button data-tab="sorting" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/sorting.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>05. 정렬의 선율</span></button>
+      <button data-tab="voronoi" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/voronoi.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>06. 보로노이 & 로이드</span></button>
+      <button data-tab="fractal" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/fractal.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>07. 만델브로트 & 줄리아</span></button>
+      <button data-tab="life" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/life.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>08. 콘웨이 생명 게임</span></button>
+      <button data-tab="wfc" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/wfc.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>09. 파동 함수 붕괴</span></button>
+      <button data-tab="lsystem" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/lsystem.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>10. L-시스템 프랙탈</span></button>
+      <button data-tab="pendulum" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/pendulum.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>11. 이중진자 나비효과</span></button>
+      <button data-tab="mst" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/mst.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>12. 최소 신장 트리</span></button>
+      <button data-tab="phyllotaxis" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/phyllotaxis.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>13. 황금각 잎차례</span></button>
+      <button data-tab="kuramoto" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/kuramoto.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>14. 쿠라모토 반딧불이</span></button>
+      <button data-tab="sandpile" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/sandpile.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>15. 모래더미 사태</span></button>
+      <button data-tab="lorenz" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/lorenz.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>16. 로렌츠 끌개</span></button>
+      <button data-tab="euclid" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/euclid.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>17. 유클리드 리듬</span></button>
+      <button data-tab="physarum" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/physarum.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>18. 점균 네트워크</span></button>
+      <button data-tab="langton" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/langton.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>19. 랭턴의 개미</span></button>
+      <button data-tab="ulam" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/ulam.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>20. 울람 소수 나선</span></button>
+      <button data-tab="penrose" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/penrose.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>21. 펜로즈 타일링</span></button>
+      <button data-tab="dla" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/dla.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>22. 확산 제한 응집</span></button>
+      <button data-tab="annealing" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/annealing.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>23. 담금질 기법</span></button>
+      <button data-tab="chladni" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/chladni.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>24. 클라드니 도형</span></button>
     </nav>
 
     <!-- Main Stage + Inspector -->
@@ -10265,12 +10317,14 @@
       const isSelected = btn.dataset.tab === name;
       btn.setAttribute('aria-selected', String(isSelected));
       if (isSelected) {
-        btn.className = 'tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border border-transparent bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer';
-        if (opts.fromNav && tabStrip.scrollWidth > tabStrip.clientWidth) {
-          btn.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+        btn.classList.add('is-active');
+        if (tabStrip.scrollWidth > tabStrip.clientWidth + 1) {
+          // Scroll the strip only (never the page) so the current work sits in view
+          const left = btn.offsetLeft - (tabStrip.clientWidth - btn.offsetWidth) / 2;
+          tabStrip.scrollTo({ left: Math.max(0, left), behavior: opts.boot ? 'auto' : 'smooth' });
         }
       } else {
-        btn.className = 'tab-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer';
+        btn.classList.remove('is-active');
       }
     });
     applyPrincipleFilter();
