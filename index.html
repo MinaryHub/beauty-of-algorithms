@@ -103,7 +103,7 @@
     #overture { position: relative; height: 100vh; height: 100svh; min-height: 560px; overflow: hidden; background: #040405; color: #ebe7de; }
     html.light #overture { background: #f1eee6; color: #17150f; }
     #overture-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
-    #overture.no-gl { background: #040405 url(plates/overture.webp) center / cover; color: #ebe7de; }
+    #overture.no-gl { background: #040405 url(plates/overture.webp) right -18vw center / max(118vw, 189vh) auto; color: #ebe7de; }
     #overture.no-gl #overture-canvas, #overture.no-gl .ov-now, #overture.no-gl .ov-steps { display: none; }
     #overture::after {
       content: ""; position: absolute; inset: auto 0 0; height: 18%; pointer-events: none;
@@ -147,6 +147,7 @@
 
     /* ===== The room — one work, the whole wall =============================== */
     #room { display: grid; grid-template-columns: minmax(0, 1fr); background: var(--background); }
+    #stage:focus { outline: none; }
     #stage { display: flex; flex-direction: column; min-width: 0; background: var(--background); }
     #canvas-container { position: relative; width: 100%; height: 62vh; height: 62svh; min-height: 340px; overflow: hidden; isolation: isolate; }
     #main-canvas { width: 100%; height: 100%; }
@@ -237,7 +238,8 @@
       #notes { overflow-y: auto; overscroll-behavior: contain; border-left: 1px solid var(--border); padding: 1.2rem 1.6rem 2.4rem; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
     }
     @media (max-width: 1023px) { #btn-notes { display: none; } }
-    @media (max-width: 640px) { #canvas-hint { display: none; } #stage-title em { display: block; margin: 0.25rem 0 0; } }
+    @media (pointer: coarse) { input[type="range"] { height: 40px; } #notes label { min-height: 44px; } }
+    @media (max-width: 640px) { .principles { gap: 0 1.05rem; } #canvas-hint { display: none; } #stage-title em { display: block; margin: 0.25rem 0 0; } }
 
     /* ===== The wall — twenty-four plates ===================================== */
     #wall { padding: clamp(72px, 10vw, 160px) var(--gutter) clamp(48px, 6vw, 96px); }
@@ -326,7 +328,7 @@
 
   <!-- The room: one work at a time, filling the wall -->
   <main id="room">
-    <section id="stage">
+    <section id="stage" tabindex="-1">
       <div id="canvas-container">
         <canvas id="main-canvas"></canvas>
         <!-- Bloom layer: a blurred, screen-blended echo of the artwork -->
@@ -8396,7 +8398,7 @@
 
       // Divergence chart: log₁₀ of the spread — a straight rising line is the Lyapunov exponent
       if (histN > 2 && !immersive) {
-        const gx = 14, gy = 14, gw = Math.min(150, W * 0.3), gh = 40;
+        const gx = 14, gy = W < 520 ? 40 : 14, gw = Math.min(150, W * 0.3), gh = 40;
         const lo = -6, hi = 2;
         ctx.fillStyle = pal.light ? 'rgba(246, 243, 236, 0.7)' : 'rgba(8, 8, 10, 0.55)';
         ctx.fillRect(gx - 6, gy - 6, gw + 12, gh + 22);
@@ -12253,16 +12255,17 @@
       ensureSandLayer(pr.s);
       if (!lutDark) makeLUTs();
       const lut = pal.light ? lutLight : lutDark;
-      const P = sandSize;
+      const P = sandSize, fat = DPR > 1.2;
       sandBuf.fill(0);
       for (let i = 0, N = gx.length; i < N; i++) {
-        const idx = ((gy[i] * (P - 1) + 0.5) | 0) * P + ((gx[i] * (P - 1) + 0.5) | 0);
+        const idx = ((gy[i] * (P - 2) + 0.5) | 0) * P + ((gx[i] * (P - 2) + 0.5) | 0);
         const c = density[idx] < 255 ? ++density[idx] : 255;
         sandBuf[idx] = lut[c];
+        if (fat) {                          // on dense screens a grain is 2×2, or the sand would vanish into the pixels
+          for (const k of [idx + 1, idx + P, idx + P + 1]) sandBuf[k] = lut[density[k] < 255 ? ++density[k] : 255];
+        }
       }
-      for (let i = 0, N = gx.length; i < N; i++) {
-        density[((gy[i] * (P - 1) + 0.5) | 0) * P + ((gx[i] * (P - 1) + 0.5) | 0)] = 0;
-      }
+      density.fill(0);
       sandCtx.putImageData(sandImg, 0, 0);
       ctx.save();
       ctx.imageSmoothingEnabled = P < pr.s * DPR * 0.95;
@@ -12847,13 +12850,17 @@
       data[id] = arr;
       if (!gl.isContextLost()) upload(id);
       if (!started && id === FIGURES[0].id) { started = true; announce(); }
+      if (wanted >= 0 && FIGURES[wanted].id === id) go(wanted);
       dirty = true; wake();
     }
+    let wanted = -1;
     function announce() { if (announced !== at) { announced = at; onFigure(FIGURES[at].id, at); } }
 
     function go(i) {                                  // let go of the present figure, become figure i
       const n = FIGURES.length, to = ((i % n) + n) % n;
+      if (started && !data[FIGURES[to].id]) wanted = to;      // still growing: go as soon as it is ready
       if (!started || !data[FIGURES[to].id] || to === at) return false;
+      wanted = -1;
       from = FIGURES[at].id; at = to; hold = 0;
       morph = calm.matches ? 1 : 0;
       announce(); dirty = true; wake();
@@ -13522,7 +13529,7 @@
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const t = e.target;
     const tag = t && t.tagName;
-    const first = atOverture();
+    const first = atOverture(), inRoom = roomOnScreen || immersive;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
     switch (e.key) {
       case 'ArrowRight': if (first) { if (overtureLight) overtureLight.go(FIGURES.findIndex(f => f.id === figureId) + 1); } else goTo(1); break;
@@ -13533,11 +13540,11 @@
         break;
       case 'f': case 'F': setImmersive(!immersive); break;
       case 'Escape': if (!immersive) return; setImmersive(false); break;
-      case 't': case 'T': setTour(!touring); break;
-      case 'n': case 'N': toggleNotes(); break;
+      case 't': case 'T': if (!inRoom && !touring) enterRoom(); setTour(!touring); break;
+      case 'n': case 'N': if (!inRoom) return; toggleNotes(); break;
       case 'b': case 'B': toggleBloom(); break;
-      case 's': case 'S': saveArtwork(); break;
-      case 'r': case 'R': btnReset.click(); break;
+      case 's': case 'S': if (!inRoom) return; saveArtwork(); break;
+      case 'r': case 'R': if (!inRoom) return; btnReset.click(); break;
       case 'l': case 'L': setLanguage(lang === 'en' ? 'ko' : 'en'); break;
       default: return;
     }
@@ -13599,12 +13606,13 @@
     roomVisited = true;
     setActiveTab(name || activeTab, { freshStart: !!name && name !== activeTab });
     room.scrollIntoView({ behavior: calmMotion.matches ? 'auto' : 'smooth', block: 'start' });
+    document.getElementById('stage').focus({ preventScroll: true }); // the keys now belong to the work, not to the button behind us
   }
   new IntersectionObserver((seen) => {
     const e = seen[seen.length - 1];
     roomOnScreen = e.isIntersecting;
     if (e.intersectionRatio > 0.5 && !roomVisited) { roomVisited = true; setActiveTab(activeTab); }
-  }, { threshold: [0, 0.55] }).observe(document.getElementById('stage'));
+  }, { threshold: [0, 0.55], rootMargin: '-2px 0px' }).observe(document.getElementById('stage')); // the inset keeps mere edge contact from counting as seen
 
   // The wall — every work as a plate, in catalogue order
   function hangWall() {
@@ -13650,7 +13658,7 @@
     onFail() { overtureEl.classList.add('no-gl'); }
   });
   if (overtureLight) {
-    new IntersectionObserver((e) => overtureLight.setVisible(e[e.length - 1].isIntersecting)).observe(overtureEl);
+    new IntersectionObserver((e) => overtureLight.setVisible(e[e.length - 1].isIntersecting), { rootMargin: '-2px 0px' }).observe(overtureEl);
     overtureEl.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'touch') return;
       const r = overtureCanvas.getBoundingClientRect();
