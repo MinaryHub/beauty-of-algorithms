@@ -951,8 +951,8 @@
     "거의 수직 도립": "Nearly upright",
     "이중 진자 나비효과 (RK4 Deterministic Chaos)": "Double Pendulum Butterfly Effect (RK4 Deterministic Chaos)",
     "0.025°의 미세한 차이가 수 초 만에 완전히 다른 우주로 갈라지는 결정론적 혼돈": "Deterministic chaos: a 0.025° difference splits into entirely different universes within seconds",
-    "캔버스의 원하는 방향을 클릭하면 그 각도에서 18개의 무지개 진자를 동시에 떨어뜨립니다": "Click anywhere on the canvas to drop 18 rainbow pendulums together from that angle",
-    "4차 룬게-쿠타(RK4) 수치적분으로 시뮬레이션한 18개의 이중 진자는 완벽히 동일한 물리 법칙을 따르며, 초기 각도만 0.025° 다릅니다. 처음 몇 초간은 한 몸처럼 흔들리다가, 임계 순간이 지나면 눈부신 무지개 리본으로 폭발하며 예측 불가능한 카오스의 아름다움을 드러냅니다.": "Integrated with the 4th-order Runge–Kutta method (RK4), these 18 double pendulums obey exactly the same physics and differ only by 0.025° in their starting angle. For the first few seconds they swing as one body; past a critical moment they burst into a dazzling rainbow ribbon, revealing the beauty of unpredictable chaos.",
+    "캔버스의 원하는 방향을 클릭하면 그 각도에서 60개의 무지개 진자를 동시에 떨어뜨립니다": "Click anywhere on the canvas to drop 60 rainbow pendulums together from that angle",
+    "4차 룬게-쿠타(RK4) 수치적분으로 시뮬레이션한 60개의 이중 진자는 완벽히 동일한 물리 법칙을 따르며, 초기 각도만 0.025° 다릅니다. 처음 몇 초간은 한 몸처럼 흔들리다가, 임계 순간이 지나면 눈부신 무지개 리본으로 폭발하며 예측 불가능한 카오스의 아름다움을 드러냅니다.": "Integrated with the 4th-order Runge–Kutta method (RK4), these 18 double pendulums obey exactly the same physics and differ only by 0.025° in their starting angle. For the first few seconds they swing as one body; past a critical moment they burst into a dazzling rainbow ribbon, revealing the beauty of unpredictable chaos.",
     "팁: \"거의 수직 도립\"을 선택해 보세요. 잠깐의 완벽한 일체감 뒤에 가장 극적인 나비효과가 펼쳐집니다.": "Tip: choose “Nearly upright”. After a brief moment of perfect unity comes the most dramatic butterfly effect.",
     "연결 알고리즘 비교": "Algorithm",
     "프림 (Prim — 씨앗 성장)": "Prim — grows from a seed",
@@ -1200,6 +1200,7 @@
     let harmonicsSlider = null;
     let spectrumCanvas = null;
     let bg = null, bgKey = '';
+    let echoes = null, echoKey = '', loads = 0;
     let ribbonCols = [];    // per-chunk rgb for the current theme
     let ribbonLight = null;
 
@@ -1346,6 +1347,7 @@
     function loadPoints(pts) {
       targetPts = pts;
       coeffs = computeDFT(pts);
+      loads++;
       t = 0;
       drawn = 0;
       flourish = 0;
@@ -1470,12 +1472,12 @@
       const R = Math.hypot(W, H) * 0.6;
       const rg = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, R);
       if (pal.light) {
-        rg.addColorStop(0, 'rgba(255,255,255,0.9)');
-        rg.addColorStop(0.55, 'rgba(241,245,249,0.4)');
-        rg.addColorStop(1, 'rgba(203,213,225,0.55)');
+        rg.addColorStop(0, 'rgba(252,250,245,0.9)');
+        rg.addColorStop(0.55, 'rgba(246,243,236,0.4)');
+        rg.addColorStop(1, 'rgba(218,210,194,0.5)');
       } else {
-        rg.addColorStop(0, 'rgba(49, 46, 129, 0.22)');
-        rg.addColorStop(0.5, 'rgba(15, 23, 42, 0.10)');
+        rg.addColorStop(0, 'rgba(46, 40, 76, 0.20)');
+        rg.addColorStop(0.5, 'rgba(18, 18, 30, 0.10)');
         rg.addColorStop(1, 'rgba(0, 0, 0, 0.55)');
       }
       g.fillStyle = rg;
@@ -1489,13 +1491,50 @@
       }
     }
 
+    // The paths of the inner joints: the first circle alone, the first two, three, five…
+    // Each is a truer sketch of the figure than the last, and together they are its orbit chart.
+    function ensureEchoes(pal, cx, cy) {
+      const key = [W, H, DPR, pal.light, loads, harmonics].join();
+      if (echoes && key === echoKey) return;
+      echoKey = key;
+      echoes = document.createElement('canvas');
+      echoes.width = Math.round(W * DPR); echoes.height = Math.round(H * DPR);
+      const g = echoes.getContext('2d');
+      g.scale(DPR, DPR); g.lineJoin = 'round';
+      if (!pal.light) g.globalCompositeOperation = 'lighter';
+      ensureRibbonCols(pal);
+      const kMax = Math.min(harmonics, coeffs.length), TWEEN = 9, X = new Float64Array(S + 1), Y = new Float64Array(S + 1);
+      // The k-th circle is let out gradually, so the sketches between joints are drawn too
+      for (let k = 0; k < Math.min(kMax, 7); k++) {
+        const c = coeffs[k];
+        if (c.amp < 1.5) break;
+        const tw = Math.max(2, Math.min(TWEEN, Math.round(c.amp / 9)));
+        for (let q = 1; q <= tw; q++) {
+          const f = q / tw, whole = q === tw;
+          for (let seg = 0; seg < 16; seg++) {
+            const col = ribbonCols[Math.floor((seg + 0.5) / 16 * ribbonCols.length)];
+            g.strokeStyle = `rgba(${col[0]},${col[1]},${col[2]},${(whole ? 0.42 : 0.15) * (pal.light ? 0.9 : 1)})`;
+            g.lineWidth = whole ? 1 : 0.7;
+            g.beginPath();
+            for (let j = seg * S / 16; j <= (seg + 1) * S / 16; j++) {
+              const a = c.freq * j / S * Math.PI * 2 + c.phase;
+              const x = cx + X[j] + f * c.amp * Math.cos(a), y = cy + Y[j] + f * c.amp * Math.sin(a);
+              if (j === seg * S / 16) g.moveTo(x, y); else g.lineTo(x, y);
+            }
+            g.stroke();
+          }
+        }
+        for (let j = 0; j <= S; j++) { const a = c.freq * j / S * Math.PI * 2 + c.phase; X[j] += c.amp * Math.cos(a); Y[j] += c.amp * Math.sin(a); }
+      }
+    }
+
     // Stroke the ribbon: chunks of the partial-sum curve, alpha by "age" behind the pen
     function drawRibbon(pal, cx, cy, penX, penY) {
       ensureRibbonCols(pal);
       const head = (t / (Math.PI * 2)) * S;            // fractional sample index of the pen
       const complete = drawn >= 1;
       const fl = flourish * flourish;
-      const floor = (pal.light ? 0.5 : 0.32) + 0.55 * fl;
+      const floor = (pal.light ? 0.62 : 0.6) + 0.38 * fl;
       const tau = 0.22;                                 // tail length, in periods
       const nC = Math.ceil(S / CHUNK);
       const headIdx = Math.floor(head);
@@ -1522,7 +1561,7 @@
             ctx.lineWidth = 7 + 7 * fresh + 6 * fl;
           } else {
             ctx.strokeStyle = `rgba(${col[0]},${col[1]},${col[2]},${a.toFixed(3)})`;
-            ctx.lineWidth = (pal.light ? 1.7 : 1.3) + 2.4 * fresh + 1.2 * fl;
+            ctx.lineWidth = (pal.light ? 2.2 : 2.1) + 2.6 * fresh + 1.2 * fl;
           }
           ctx.beginPath();
           if (partial) {
@@ -1604,6 +1643,11 @@
         ctx.stroke();
         ctx.setLineDash([]);
       }
+
+      ensureEchoes(pal, cx, cy);
+      ctx.globalAlpha = Math.min(1, 0.25 + drawn * 0.75);
+      ctx.drawImage(echoes, 0, 0, W, H);
+      ctx.globalAlpha = 1;
 
       // Epicycle chain (positions)
       const chain = [cx, cy];
@@ -1734,6 +1778,34 @@
     let bg = null, bgKey = '';
     let colKey = '', bodyCols = [], tailCols = [];
 
+    // The sky as a long exposure: every flight leaves a hair of light behind, and the
+    // flock's last few turns stay legible long after the birds have moved on.
+    let film = null, fctx = null, filmKey = '';
+    function expose() {
+      const light = isLightTheme(), key = `${W}x${H}x${DPR}${light}`;
+      if (key !== filmKey) {
+        filmKey = key;
+        film = document.createElement('canvas');
+        film.width = Math.round(W * DPR); film.height = Math.round(H * DPR);
+        fctx = film.getContext('2d');
+        fctx.scale(DPR, DPR);
+      }
+      if (frame % 36 === 0) {
+        fctx.globalCompositeOperation = 'destination-out';
+        fctx.fillStyle = 'rgba(0,0,0,0.09)';
+        fctx.fillRect(0, 0, W, H);
+      }
+      if (!tailCols.length) return;
+      fctx.globalCompositeOperation = light ? 'source-over' : 'lighter';
+      fctx.lineWidth = 0.8;
+      const paths = tailCols.map(() => new Path2D());
+      for (const b of boids) { const p = paths[colorIndex(b)]; p.moveTo(b.x - b.vx, b.y - b.vy); p.lineTo(b.x, b.y); }
+      paths.forEach((path, c) => {
+        fctx.strokeStyle = `rgba(${tailCols[c].join()},${light ? 0.16 : 0.15})`;
+        fctx.stroke(path);
+      });
+    }
+
     // Curated cyclic palette by heading: teal → sky → violet → rose → amber → teal
     const HUES_DARK = [[94, 234, 212], [125, 211, 252], [167, 139, 250], [244, 114, 182], [253, 186, 116]];
     const HUES_LIGHT = [[13, 148, 136], [2, 132, 199], [109, 40, 217], [219, 39, 119], [217, 119, 6]];
@@ -1762,7 +1834,7 @@
     }
 
     function boidCount() {
-      return Math.round(Math.max(150, Math.min(440, (W * H) / 1150)));
+      return Math.round(Math.max(180, Math.min(720, (W * H) / 1050)));
     }
 
     function spawnBoids() {
@@ -1787,6 +1859,7 @@
       }
       inspectIdx = 0;
       frame = 0;
+      filmKey = '';
     }
 
     function applyPreset(name) {
@@ -1976,6 +2049,7 @@
         b.tr[b.head * 2] = b.x;
         b.tr[b.head * 2 + 1] = b.y;
       }
+      expose();
     }
 
     function ensureBg(pal) {
@@ -2043,6 +2117,7 @@
       ensureBg(pal);
       ensureColors(pal);
       ctx.drawImage(bg, 0, 0, W, H);
+      if (film) ctx.drawImage(film, 0, 0, W, H);
 
       // Compute alignment order parameter (polarization)
       let sumVx = 0, sumVy = 0;
@@ -2897,24 +2972,38 @@
   // EXHIBIT 4: GRAY-SCOTT REACTION-DIFFUSION (TURING PATTERNS)
   // =========================================================================
   const turingExhibit = (() => {
-    const SW = 152, SH = 108;
+    const SH = 164, SS = 2;                 // grid rows; the surface is lit at SS× the grid
     const Du = 1.0, Dv = 0.5;
-    let u = new Float32Array(SW * SH);
-    let v = new Float32Array(SW * SH);
-    let uNext = new Float32Array(SW * SH);
-    let vNext = new Float32Array(SW * SH);
+    let SW = 0, u, v, uNext, vNext, surf;   // the grid takes the proportions of the wall it hangs on
     let feed = 0.0545, kill = 0.062;
     let preset = 'coral';
     let colorScheme = 'biolume';
-    let stepsPerFrame = 8;
+    let stepsPerFrame = 12;
     let iterCount = 0;
     let painting = false;
 
     const offscreen = document.createElement('canvas');
-    offscreen.width = SW;
-    offscreen.height = SH;
     const offCtx = offscreen.getContext('2d');
-    const imgData = offCtx.createImageData(SW, SH);
+    let imgData = null, px32 = null;
+
+    function fitGrid() {
+      const w = Math.max(120, Math.min(420, Math.round(SH * W / H)));
+      if (w === SW) return;
+      const old = SW ? { w: SW, u, v } : null;
+      SW = w;
+      u = new Float32Array(SW * SH).fill(1); v = new Float32Array(SW * SH);
+      uNext = new Float32Array(SW * SH); vNext = new Float32Array(SW * SH);
+      if (old) {                            // carry the living pattern over to the new wall
+        for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++) {
+          const k = y * old.w + Math.min(old.w - 1, Math.floor(x * old.w / SW));
+          u[y * SW + x] = old.u[k]; v[y * SW + x] = old.v[k];
+        }
+      }
+      offscreen.width = SW * SS; offscreen.height = SH * SS;
+      imgData = offCtx.createImageData(SW * SS, SH * SS);
+      px32 = new Uint32Array(imgData.data.buffer);
+      surf = new Float32Array(SW * SS * SH * SS);
+    }
 
     let fSlider = null, kSlider = null;
 
@@ -2931,14 +3020,17 @@
     }
 
     function resetGrid() {
+      fitGrid();
       u.fill(1.0);
       v.fill(0.0);
       iterCount = 0;
       const cx = Math.floor(SW / 2), cy = Math.floor(SH / 2);
       seedBlob(cx, cy, 6);
-      for (let k = 0; k < 5; k++) {
-        const ang = (k / 5) * Math.PI * 2;
-        seedBlob(Math.floor(cx + Math.cos(ang) * 28), Math.floor(cy + Math.sin(ang) * 20), 4);
+      for (const [n, ring, turn] of [[5, 0.3, 0], [9, 0.62, 0.35], [13, 0.92, 0.1]]) {
+        for (let k = 0; k < n; k++) {
+          const ang = turn + (k / n) * Math.PI * 2;
+          seedBlob(Math.floor(cx + Math.cos(ang) * SW * 0.5 * ring), Math.floor(cy + Math.sin(ang) * SH * 0.5 * ring), 4);
+        }
       }
       for (let s = 0; s < 60; s++) step();
     }
@@ -3004,7 +3096,7 @@
 
       const speedSlider = makeSlider({
         label: '반응 속도',
-        min: 2, max: 16, step: 1, value: stepsPerFrame,
+        min: 2, max: 28, step: 1, value: stepsPerFrame,
         format: v => tr(`${v} 스텝`, `${v} steps`),
         onChange: v => { stepsPerFrame = v; }
       });
@@ -3013,30 +3105,19 @@
     }
 
     function step() {
-      const F = feed, k = kill;
+      const F = feed, Fk = feed + kill, w = SW, U = u, V = v, UN = uNext, VN = vNext;
+      const cellAt = (i, a, b, c, d, e, f, g, h) => {   // a b c / d · e / f g h
+        const uc = U[i], vc = V[i], uvv = uc * vc * vc;
+        const nu = uc + Du * ((U[d] + U[e] + U[b] + U[g]) * 0.2 + (U[a] + U[c] + U[f] + U[h]) * 0.05 - uc) - uvv + F * (1 - uc);
+        const nv = vc + Dv * ((V[d] + V[e] + V[b] + V[g]) * 0.2 + (V[a] + V[c] + V[f] + V[h]) * 0.05 - vc) + uvv - Fk * vc;
+        UN[i] = nu < 0 ? 0 : nu > 1 ? 1 : nu;
+        VN[i] = nv < 0 ? 0 : nv > 1 ? 1 : nv;
+      };
       for (let y = 0; y < SH; y++) {
-        const ym = (y === 0 ? SH - 1 : y - 1) * SW;
-        const y0 = y * SW;
-        const yp = (y === SH - 1 ? 0 : y + 1) * SW;
-        for (let x = 0; x < SW; x++) {
-          const xm = x === 0 ? SW - 1 : x - 1;
-          const xp = x === SW - 1 ? 0 : x + 1;
-          const i = y0 + x;
-
-          const uc = u[i], vc = v[i];
-          const lapU =
-            (u[y0 + xm] + u[y0 + xp] + u[ym + x] + u[yp + x]) * 0.2 +
-            (u[ym + xm] + u[ym + xp] + u[yp + xm] + u[yp + xp]) * 0.05 - uc;
-          const lapV =
-            (v[y0 + xm] + v[y0 + xp] + v[ym + x] + v[yp + x]) * 0.2 +
-            (v[ym + xm] + v[ym + xp] + v[yp + xm] + v[yp + xp]) * 0.05 - vc;
-
-          const uvv = uc * vc * vc;
-          let nu = uc + (Du * lapU - uvv + F * (1.0 - uc));
-          let nv = vc + (Dv * lapV + uvv - (F + k) * vc);
-          uNext[i] = nu < 0 ? 0 : nu > 1 ? 1 : nu;
-          vNext[i] = nv < 0 ? 0 : nv > 1 ? 1 : nv;
-        }
+        const o = y * w, n = (y ? y - 1 : SH - 1) * w, q = (y < SH - 1 ? y + 1 : 0) * w, z = w - 1;
+        cellAt(o, n + z, n, n + 1, o + z, o + 1, q + z, q, q + 1);              // the dish wraps round, edge to edge
+        for (let x = 1; x < z; x++) cellAt(o + x, n + x - 1, n + x, n + x + 1, o + x - 1, o + x + 1, q + x - 1, q + x, q + x + 1);
+        cellAt(o + z, n + z - 1, n + z, n, o + z - 1, o, q + z - 1, q + z, q);
       }
       let tmp = u; u = uNext; uNext = tmp;
       tmp = v; v = vNext; vNext = tmp;
@@ -3068,29 +3149,62 @@
         const b = Math.floor((light ? 252 : 28) + (245 - (light ? 252 : 28)) * Math.pow(t, 0.55));
         return [Math.min(255, Math.max(0, r)), Math.min(255, Math.max(0, g)), Math.min(255, Math.max(0, b))];
       } else {
-        // biolume
-        if (t < 0.08) return light ? [240, 247, 255] : [9, 14, 26];
-        const k = (t - 0.08) / 0.92;
-        const r = Math.floor(12 + k * k * 210);
-        const g = Math.floor(45 + Math.pow(k, 0.75) * 200);
-        const b = Math.floor(95 + Math.pow(k, 0.5) * 160);
-        return [Math.min(255, r), Math.min(255, g), Math.min(255, b)];
+        // biolume: black water, then indigo, teal, and a pale living edge
+        const stops = light
+          ? [[0, 246, 243, 236], [0.2, 206, 226, 224], [0.5, 60, 150, 160], [0.8, 16, 74, 112], [1, 10, 32, 66]]
+          : [[0, 7, 8, 12], [0.16, 12, 18, 46], [0.42, 18, 70, 130], [0.7, 40, 176, 178], [1, 226, 250, 226]];
+        let i = 1;
+        while (i < stops.length - 1 && t > stops[i][0]) i++;
+        const a = stops[i - 1], c = stops[i], k = Math.max(0, Math.min(1, (t - a[0]) / (c[0] - a[0])));
+        return [1, 2, 3].map(j => Math.round(a[j] + (c[j] - a[j]) * k));
       }
     }
 
+    let lut = null, lutKey = '';
+    function buildLUT(light) {
+      const key = colorScheme + light;
+      if (key === lutKey) return;
+      lutKey = key;
+      lut = new Float32Array(256 * 3);
+      for (let i = 0; i < 256; i++) lut.set(colorMap(i / 255 / 2.4, light), i * 3);
+    }
+
+    // The chemical is drawn as a wet surface: its concentration is height, and
+    // one lamp at the upper left finds the slopes.
     function render() {
       const light = isLightTheme();
-      const data = imgData.data;
-      for (let i = 0; i < SW * SH; i++) {
-        const [r, g, b] = colorMap(v[i], light);
-        const p = i * 4;
-        data[p] = r;
-        data[p + 1] = g;
-        data[p + 2] = b;
-        data[p + 3] = 255;
+      buildLUT(light);
+      const OW = SW * SS, OH = SH * SS;
+      for (let y = 0; y < OH; y++) {
+        const fy = Math.max(0, Math.min(SH - 1.001, (y + 0.5) / SS - 0.5)), y0 = fy | 0, ty = fy - y0, a = y0 * SW, b = a + SW;
+        const row = y * OW;
+        let p0 = v[a] + (v[b] - v[a]) * ty;                 // one row between two, then two samples per cell
+        surf[row] = p0;
+        for (let x = 1; x < SW; x++) {
+          const p1 = v[a + x] + (v[b + x] - v[a + x]) * ty, o = row + x * 2 - 1;
+          surf[o] = p0 + (p1 - p0) * 0.25; surf[o + 1] = p0 + (p1 - p0) * 0.75;
+          p0 = p1;
+        }
+        surf[row + OW - 1] = p0;
+      }
+      const gloss = light ? 40 : 150;
+      for (let y = 0; y < OH; y++) {
+        const up = (y ? y - 1 : 0) * OW, dn = (y < OH - 1 ? y + 1 : y) * OW, row = y * OW;
+        for (let x = 0; x < OW; x++) {
+          const i = row + x, h = surf[i];
+          const slope = ((surf[row + (x < OW - 1 ? x + 1 : x)] - surf[row + (x ? x - 1 : 0)]) * 0.62 + (surf[dn + x] - surf[up + x]) * 0.78) * 9;
+          const l = slope > 1 ? 1 : slope < -1 ? -1 : slope;
+          const k = Math.min(255, (h * 612) | 0) * 3;
+          const shade = light ? 1 - 0.2 * l * -1 * (h > 0.04 ? 1 : 0) : 1 + 0.62 * l;
+          const spec = l > 0.35 ? (l - 0.35) * (l - 0.35) * gloss * Math.min(1, h * 5) : 0;
+          let R = lut[k] * shade + spec, G = lut[k + 1] * shade + spec, B = lut[k + 2] * shade + spec;
+          R = R < 0 ? 0 : R > 255 ? 255 : R; G = G < 0 ? 0 : G > 255 ? 255 : G; B = B < 0 ? 0 : B > 255 ? 255 : B;
+          px32[i] = 0xff000000 | (B << 16) | (G << 8) | R;
+        }
       }
       offCtx.putImageData(imgData, 0, 0);
       ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(offscreen, 0, 0, W, H);
       canvasMetrics.textContent = `F=${feed.toFixed(4)} · k=${kill.toFixed(4)} · t=${iterCount}`;
     }
@@ -3110,7 +3224,7 @@
       tip: '팁: "세포분열" 프리셋에서 씨앗을 톡 찍으면 하나의 점이 아메바처럼 스스로 분열하며 증식하는 장면을 볼 수 있습니다.',
       init: resetGrid,
       buildControls, update, render,
-      onResize: () => {},
+      onResize: () => { fitGrid(); },
       reset: resetGrid,
       onPointerDown: (pos) => { painting = true; paintAt(pos); },
       onPointerMove: (pos) => { if (painting) paintAt(pos); },
@@ -3947,7 +4061,7 @@
       }
 
       // ---- area legend --------------------------------------------------------
-      if (colorMode === 'area') {
+      if (colorMode === 'area' && !immersive) {
         const bw = Math.min(150, W * 0.36), bh = 6;
         const x0 = 20, y0 = 40;
         const g = ctx.createLinearGradient(x0, 0, x0 + bw, 0);
@@ -5884,13 +5998,35 @@
   const pendulumExhibit = (() => {
     const G = 9.81;
     const L1 = 1.0, L2 = 1.0, M1 = 1.0, M2 = 1.0;
-    let count = 18;
+    let count = 60;
     let spreadDeg = 0.05; // total spread across entire rainbow ensemble
     let startA1 = 2.25;   // radians (~129°)
     let startA2 = 2.45;
     let showRods = true;
     let pendulums = [];
     let elapsed = 0;
+
+    // The film: every tip writes light onto it, and it forgets very slowly
+    let film = null, fctx = null, filmKey = '', fadeTick = 0;
+    const SPECTRUM = {
+      dark: [[92, 196, 255], [90, 232, 196], [250, 214, 110], [255, 132, 84], [250, 84, 142], [150, 104, 255]],
+      light: [[14, 104, 170], [10, 128, 104], [168, 112, 8], [196, 66, 20], [184, 24, 88], [92, 44, 176]]
+    };
+    function tint(f, light) {
+      const st = SPECTRUM[light ? 'light' : 'dark'], q = f * (st.length - 1), i = Math.min(st.length - 2, q | 0), k = q - i;
+      return st[i].map((v, c) => Math.round(v + (st[i + 1][c] - v) * k)).join(',');
+    }
+    function ensureFilm() {
+      const key = `${W}x${H}x${DPR}`;
+      if (key === filmKey) return;
+      filmKey = key;
+      film = document.createElement('canvas');
+      film.width = Math.round(W * DPR); film.height = Math.round(H * DPR);
+      fctx = film.getContext('2d');
+      fctx.scale(DPR, DPR);
+      fctx.lineCap = 'round'; fctx.lineJoin = 'round';
+    }
+    const armScale = () => Math.min(W * 0.235, H * 0.238);
 
     function deriv(a1, a2, w1, w2) {
       const da = a1 - a2;
@@ -5942,10 +6078,11 @@
           a2: startA2,
           w1: 0,
           w2: 0,
-          hue: (i / Math.max(1, count)) * 310 + 185,
+          f: count === 1 ? 0 : i / (count - 1),
           trail: []
         });
       }
+      filmKey = '';                          // a fresh plate for a fresh fall
     }
 
     function buildControls() {
@@ -5954,7 +6091,7 @@
 
       const cntSlider = makeSlider({
         label: '동시 투하 진자 개수',
-        min: 1, max: 30, step: 1, value: count,
+        min: 1, max: 120, step: 1, value: count,
         format: v => tr(`${v}개`, `${v}`),
         onChange: v => { count = v; resetEnsemble(); }
       });
@@ -5994,17 +6131,33 @@
     function update() {
       const subSteps = 4;
       const dt = 0.016 / subSteps;
-      const scale = Math.min(W, H) * 0.21;
-      const cx = W * 0.5, cy = H * 0.44;
+      const scale = armScale();
+      const cx = W * 0.5, cy = H * 0.5;
+      const light = isLightTheme();
+      ensureFilm();
+      if (++fadeTick % 14 === 0) {           // the film forgets in small, whole steps: finer ones would stain it grey
+        fctx.globalCompositeOperation = 'destination-out';
+        fctx.fillStyle = 'rgba(0,0,0,0.13)';
+        fctx.fillRect(0, 0, W, H);
+      }
+      fctx.globalCompositeOperation = light ? 'source-over' : 'lighter';
+      fctx.lineWidth = light ? 0.8 : 0.9;
+      const dose = Math.min(0.5, (light ? 20 : 21) / pendulums.length);
 
       for (const p of pendulums) {
-        for (let s = 0; s < subSteps; s++) rk4Step(p, dt);
-        const x1 = cx + scale * Math.sin(p.a1);
-        const y1 = cy + scale * Math.cos(p.a1);
-        const x2 = x1 + scale * Math.sin(p.a2);
-        const y2 = y1 + scale * Math.cos(p.a2);
+        fctx.strokeStyle = `rgba(${tint(p.f, light)},${dose.toFixed(3)})`;
+        fctx.beginPath();
+        if (p.trail.length) { const q = p.trail[p.trail.length - 1]; fctx.moveTo(q.x, q.y); }
+        let x2 = 0, y2 = 0;
+        for (let s = 0; s < subSteps; s++) {
+          rk4Step(p, dt);
+          x2 = cx + scale * (Math.sin(p.a1) + Math.sin(p.a2));
+          y2 = cy + scale * (Math.cos(p.a1) + Math.cos(p.a2));
+          fctx.lineTo(x2, y2);
+        }
+        fctx.stroke();
         p.trail.push({ x: x2, y: y2 });
-        if (p.trail.length > 68) p.trail.shift();
+        if (p.trail.length > 26) p.trail.shift();
       }
       elapsed += 0.016;
     }
@@ -6014,64 +6167,53 @@
       ctx.fillStyle = pal.canvasBg;
       ctx.fillRect(0, 0, W, H);
 
-      const scale = Math.min(W, H) * 0.21;
-      const cx = W * 0.5, cy = H * 0.44;
+      const scale = armScale();
+      const cx = W * 0.5, cy = H * 0.5;
 
-      // Subtle pivot halo
+      // The edge of everything these arms can reach
       ctx.strokeStyle = pal.gridLine;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.arc(cx, cy, scale * 2, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Draw trails
+      ensureFilm();
+      ctx.drawImage(film, 0, 0, W, H);
+
+      // Fresh light: the last few moments, still hot
       ctx.lineCap = 'round';
-      for (const p of pendulums) {
-        const tr = p.trail;
-        if (tr.length > 1) {
-          for (let i = 1; i < tr.length; i++) {
-            const frac = i / tr.length;
-            ctx.strokeStyle = pal.light
-              ? `hsla(${p.hue % 360}, 82%, 42%, ${frac * 0.55})`
-              : `hsla(${p.hue % 360}, 95%, 64%, ${frac * 0.62})`;
-            ctx.lineWidth = 0.8 + frac * 1.8;
-            ctx.beginPath();
-            ctx.moveTo(tr[i - 1].x, tr[i - 1].y);
-            ctx.lineTo(tr[i].x, tr[i].y);
-            ctx.stroke();
-          }
-        }
-      }
-
-      // Draw rods & bobs
+      ctx.lineJoin = 'round';
+      if (!pal.light) ctx.globalCompositeOperation = 'lighter';
+      const crowd = Math.min(1, Math.sqrt(18 / pendulums.length));
       let sumCos = 0, sumSin = 0;
+      const rods = new Path2D();
       for (const p of pendulums) {
-        const x1 = cx + scale * Math.sin(p.a1);
-        const y1 = cy + scale * Math.cos(p.a1);
-        const x2 = x1 + scale * Math.sin(p.a2);
-        const y2 = y1 + scale * Math.cos(p.a2);
-        sumCos += Math.cos(p.a2);
-        sumSin += Math.sin(p.a2);
-
-        const col = pal.light
-          ? `hsl(${p.hue % 360}, 84%, 42%)`
-          : `hsl(${p.hue % 360}, 95%, 66%)`;
-
-        if (showRods) {
-          ctx.strokeStyle = pal.light
-            ? `hsla(${p.hue % 360}, 70%, 38%, 0.45)`
-            : `hsla(${p.hue % 360}, 90%, 72%, 0.45)`;
-          ctx.lineWidth = 1.5;
+        const tr = p.trail, n = tr.length, col = tint(p.f, pal.light);
+        for (let b = 0; b < 3; b++) {        // three bands, brightening toward the tip
+          const a = Math.floor(n * b / 3), z = Math.min(n - 1, Math.floor(n * (b + 1) / 3));
+          if (z <= a) continue;
+          ctx.strokeStyle = `rgba(${col},${((0.16 + b * 0.24) * crowd).toFixed(3)})`;
+          ctx.lineWidth = 0.9 + b * 0.55;
           ctx.beginPath();
-          ctx.moveTo(cx, cy);
-          ctx.lineTo(x1, y1);
-          ctx.lineTo(x2, y2);
+          ctx.moveTo(tr[a].x, tr[a].y);
+          for (let i = a + 1; i <= z; i++) ctx.lineTo(tr[i].x, tr[i].y);
           ctx.stroke();
         }
-        ctx.fillStyle = col;
+        const x1 = cx + scale * Math.sin(p.a1), y1 = cy + scale * Math.cos(p.a1);
+        const x2 = x1 + scale * Math.sin(p.a2), y2 = y1 + scale * Math.cos(p.a2);
+        sumCos += Math.cos(p.a2);
+        sumSin += Math.sin(p.a2);
+        if (showRods) { rods.moveTo(cx, cy); rods.lineTo(x1, y1); rods.lineTo(x2, y2); }
+        ctx.fillStyle = pal.light ? `rgb(${col})` : `rgba(${col},0.95)`;
         ctx.beginPath();
-        ctx.arc(x2, y2, 3.6, 0, Math.PI * 2);
+        ctx.arc(x2, y2, 1.5 + 1.5 * crowd, 0, Math.PI * 2);
         ctx.fill();
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      if (showRods) {
+        ctx.strokeStyle = pal.light ? `rgba(40,34,20,${0.34 * crowd})` : `rgba(235,231,222,${0.26 * crowd})`;
+        ctx.lineWidth = 1;
+        ctx.stroke(rods);
       }
 
       // Center pivot pin
@@ -6088,7 +6230,7 @@
 
     function onPointerDown(pos) {
       // Click anywhere to set new initial launch angle toward cursor!
-      const cx = W * 0.5, cy = H * 0.44;
+      const cx = W * 0.5, cy = H * 0.5;
       startA1 = Math.atan2(pos.x - cx, pos.y - cy);
       startA2 = startA1 + 0.35;
       resetEnsemble();
@@ -6097,13 +6239,14 @@
     return {
       title: '이중 진자 나비효과 (RK4 Deterministic Chaos)',
       subtitle: '0.025°의 미세한 차이가 수 초 만에 완전히 다른 우주로 갈라지는 결정론적 혼돈',
-      hint: '캔버스의 원하는 방향을 클릭하면 그 각도에서 18개의 무지개 진자를 동시에 떨어뜨립니다',
-      desc: '4차 룬게-쿠타(RK4) 수치적분으로 시뮬레이션한 18개의 이중 진자는 완벽히 동일한 물리 법칙을 따르며, 초기 각도만 0.025° 다릅니다. 처음 몇 초간은 한 몸처럼 흔들리다가, 임계 순간이 지나면 눈부신 무지개 리본으로 폭발하며 예측 불가능한 카오스의 아름다움을 드러냅니다.',
+      hint: '캔버스의 원하는 방향을 클릭하면 그 각도에서 60개의 무지개 진자를 동시에 떨어뜨립니다',
+      desc: '4차 룬게-쿠타(RK4) 수치적분으로 시뮬레이션한 60개의 이중 진자는 완벽히 동일한 물리 법칙을 따르며, 초기 각도만 0.025° 다릅니다. 처음 몇 초간은 한 몸처럼 흔들리다가, 임계 순간이 지나면 눈부신 무지개 리본으로 폭발하며 예측 불가능한 카오스의 아름다움을 드러냅니다.',
       formula: 'yₙ₊₁ = yₙ + (h/6)(k₁ + 2k₂ + 2k₃ + k₄)   [Δθ₀ = 0.025°]',
       tip: '팁: "거의 수직 도립"을 선택해 보세요. 잠깐의 완벽한 일체감 뒤에 가장 극적인 나비효과가 펼쳐집니다.',
       init: resetEnsemble,
       buildControls, update, render,
-      onResize: () => {},
+      onResize: () => { for (const p of pendulums) p.trail.length = 0; },
+      onThemeChange: () => { filmKey = ''; },
       reset: resetEnsemble,
       onPointerDown
     };
@@ -6115,8 +6258,8 @@
   const mstExhibit = (() => {
     let algo = 'prim'; // 'prim' | 'kruskal'
     let layout = 'constellation'; // 'constellation' | 'clusters' | 'ring'
-    let nodeCount = 54;
-    let speed = 2; // steps per tick
+    let nodeCount = 150;
+    let speed = 3; // steps per tick
     let nodes = [];
     let allEdges = []; // { u, v, w }
     let mstEdges = [];
@@ -6228,8 +6371,19 @@
           nodes.push(makeStar(W * 0.5 + Math.cos(ang) * r, H * 0.5 + Math.sin(ang) * r));
         }
       } else {
+        const turn = Math.random() * Math.PI * 2, gap = Math.sqrt(W * H / nodeCount) * 0.42;
         for (let i = 0; i < nodeCount; i++) {
-          nodes.push(makeStar(pad + Math.random() * (W - pad * 2), pad + Math.random() * (H - pad * 2)));
+          let x = 0, y = 0;
+          for (let tries = 0; tries < 24; tries++) {
+            if (Math.random() < 0.62) {       // two winding arms
+              const q = Math.pow(Math.random(), 0.72), a = turn + (i % 2) * Math.PI + q * 4.4 + (Math.random() - 0.5) * 0.5;
+              x = W / 2 + Math.cos(a) * q * (W / 2 - pad); y = H / 2 + Math.sin(a) * q * (H / 2 - pad);
+            } else {
+              x = pad + Math.random() * (W - pad * 2); y = pad + Math.random() * (H - pad * 2);
+            }
+            if (nodes.every(o => Math.hypot(o.x - x, o.y - y) > gap)) break;
+          }
+          nodes.push(makeStar(x, y));
         }
       }
       skySeed = (Math.random() * 4294967296) >>> 0;
@@ -6331,7 +6485,7 @@
 
       const nSlider = makeSlider({
         label: '정점(별) 개수',
-        min: 18, max: 90, step: 4, value: nodeCount,
+        min: 18, max: 240, step: 4, value: nodeCount,
         format: v => tr(`${v}개`, `${v}`),
         onChange: v => { nodeCount = v; spawnNodes(); }
       });
@@ -7424,7 +7578,7 @@
         ctx.stroke();
       }
 
-      drawInset(pal);
+      if (!immersive) drawInset(pal);
 
       const Kc = kCritical();
       canvasMetrics.textContent = tr(
@@ -7894,9 +8048,9 @@
     const PRESETS = { chaos: 28, rest: 14, knot: 99.96 };
     let rho = 28;
     let preset = 'chaos';
-    let count = 12;
+    let count = 14;
     let speed = 5;          // ×2 RK4 steps per frame
-    let trailLen = 900;
+    let trailLen = 1500;
     let showGhost = true;
     let autoRotate = true;
     let trajs = [];
@@ -7976,7 +8130,8 @@
       trajs = [];
       for (let i = 0; i < count; i++) {
         const off = (i - (count - 1) / 2) * 1e-5;
-        const hue = (196 + (i / Math.max(1, count)) * 200) % 360;
+        const f = i / Math.max(1, count - 1);          // ice on one end of the bundle, ember on the other
+        const hue = f < 0.5 ? 208 - f * 40 : 18 + (f - 0.5) * 44;
         trajs.push({
           p: [origin[0] + off, origin[1] + off * 0.5, origin[2]],
           buf: new Float32Array(MAX_TRAIL * 3),
@@ -8130,8 +8285,8 @@
 
       const cy0 = Math.cos(yaw), sy0 = Math.sin(yaw);
       const cp = Math.cos(pitch), sp = Math.sin(pitch);
-      const scale = Math.min(W, H) * 0.41 / cam.r;
-      const ox = W * 0.5, oy = H * 0.48;
+      const scale = Math.min(W * 0.52, H * 0.53) / cam.r;
+      const ox = W * 0.5, oy = H * 0.5;
       const focal = cam.r * 5.5;
       const ccx = cam.cx, ccy = cam.cy, ccz = cam.cz;
       // project (x,y,z) → screen; returns perspective factor via closure var
@@ -8154,14 +8309,22 @@
       if (showGhost && ghost.length) {
         const n = ghost.length / 3;
         const tmp = [0, 0];
-        ctx.lineWidth = 0.7;
-        ctx.strokeStyle = pal.light ? 'rgba(15, 23, 42, 0.10)' : 'rgba(148, 178, 230, 0.10)';
-        ctx.beginPath();
+        // one path, two inks: cold on the left wing, warm on the right
+        const cold = new Path2D(), warm = new Path2D();
+        let side = 0;
         for (let i = 0; i < n; i++) {
           projectInto(ghost[i * 3], ghost[i * 3 + 1], ghost[i * 3 + 2], tmp, 0);
-          if (i === 0) ctx.moveTo(tmp[0], tmp[1]); else ctx.lineTo(tmp[0], tmp[1]);
+          const now = ghost[i * 3] < 0 ? -1 : 1;
+          if (side) (side < 0 ? cold : warm).lineTo(tmp[0], tmp[1]);
+          if (now !== side) { side = now; (side < 0 ? cold : warm).moveTo(tmp[0], tmp[1]); }
         }
-        ctx.stroke();
+        ctx.lineWidth = 0.6;
+        if (additive) ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = pal.light ? 'rgba(20, 84, 140, 0.26)' : 'rgba(84, 150, 232, 0.24)';
+        ctx.stroke(cold);
+        ctx.strokeStyle = pal.light ? 'rgba(160, 70, 24, 0.26)' : 'rgba(232, 128, 72, 0.24)';
+        ctx.stroke(warm);
+        ctx.globalCompositeOperation = 'source-over';
       }
 
       // The two eyes of the butterfly: fixed points C± = (±√(β(ρ−1)), ±√(β(ρ−1)), ρ−1)
@@ -8232,7 +8395,7 @@
       ctx.globalCompositeOperation = 'source-over';
 
       // Divergence chart: log₁₀ of the spread — a straight rising line is the Lyapunov exponent
-      if (histN > 2) {
+      if (histN > 2 && !immersive) {
         const gx = 14, gy = 14, gw = Math.min(150, W * 0.3), gh = 40;
         const lo = -6, hi = 2;
         ctx.fillStyle = pal.light ? 'rgba(246, 243, 236, 0.7)' : 'rgba(8, 8, 10, 0.55)';
@@ -8706,7 +8869,7 @@
       ctx.fillStyle = pal.text;
       ctx.beginPath(); ctx.arc(cx, cy, 2.6, 0, TAU); ctx.fill();
 
-      drawLegend(pal, col);
+      if (!immersive) drawLegend(pal, col);
 
       canvasMetrics.textContent = rings.map(r => `E(${r.k},${r.n})`).join(' · ') + ` · ${bpm} BPM`;
     }
@@ -11206,7 +11369,7 @@
   // EXHIBIT 23: SIMULATED ANNEALING (2-opt Metropolis on the TSP)
   // =========================================================================
   const annealingExhibit = (() => {
-    let cityCount = 160;
+    let cityCount = 260;
     let coolSpeed = 3;          // 1 (slow, ~60 s) … 10 (fast, ~6 s)
     let layout = 'random';      // 'random' | 'circle' | 'clusters'
     let showGreedy = false;
@@ -11481,7 +11644,7 @@
 
       const nSlider = makeSlider({
         label: '도시 수',
-        min: 40, max: 300, step: 10, value: cityCount,
+        min: 40, max: 400, step: 10, value: cityCount,
         format: v => tr(`${v}개`, `${v}`),
         onChange: v => { cityCount = v; restartAll(); }
       });
@@ -11637,6 +11800,11 @@
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
       tracePath();
+      const land = ctx.createLinearGradient(0, 0, W * 0.4, H);
+      land.addColorStop(0, rgba(hcol, pal.light ? 0.20 : 0.30));
+      land.addColorStop(1, rgba(hcol, pal.light ? 0.05 : 0.06));
+      ctx.fillStyle = land;
+      ctx.fill('evenodd');                 // crossings flicker while hot; cold, one island remains
       ctx.strokeStyle = rgba(hcol, pal.light ? 0.16 : 0.22);
       ctx.lineWidth = 5 + 3 * h;
       ctx.stroke();
@@ -11673,7 +11841,7 @@
       }
       ctx.stroke();
 
-      drawCharts(pal, hcol);
+      if (!immersive) drawCharts(pal, hcol);
 
       const accPct = (accRate * 100).toFixed(accRate < 0.1 ? 1 : 0);
       let txt = tr(
@@ -11750,16 +11918,16 @@
   // EXHIBIT 24: CHLADNI FIGURES (sand gathering on the nodal lines of a plate)
   // =========================================================================
   const chladniExhibit = (() => {
-    const PRESETS = [[1, 4], [2, 5], [3, 5], [1, 6], [3, 7], [4, 7], [2, 9], [5, 9], [6, 11]];
+    const PRESETS = [[3, 7], [5, 9], [4, 7], [2, 9], [6, 11], [3, 5], [1, 6], [2, 5], [1, 4]];
     const TAB = 1024;              // cosine lookup resolution
     const NODAL = 0.04;            // |u|/2 below this counts as "on a nodal line"
     const CYCLE_S = 9;             // seconds per mode in auto mode
 
-    let n = 1, m = 4;
+    let n = 3, m = 7;
     let sign = -1;                 // −1: cos·cos − cos·cos (antisymmetric), +1: symmetric
     let strength = 1;
-    let grainCount = 16000;
-    let showField = false;
+    let grainCount = 42000;
+    let showField = true;
     let autoCycle = true;
     let soundOn = false;
 
@@ -11808,7 +11976,7 @@
     }
 
     function plateRect() {
-      const side = Math.floor(Math.min(W, H) * (W < 520 ? 0.88 : 0.84));
+      const side = Math.floor(Math.min(W, H) * (W < 520 ? 0.92 : 0.93));
       return { x: Math.round((W - side) / 2), y: Math.round((H - side) / 2), s: side };
     }
 
@@ -12026,7 +12194,7 @@
           const a = Math.min(1, Math.abs(amp((i + 0.5) / R, (j + 0.5) / R)) * 0.5);
           const k = (j * R + i) * 4;
           if (light) { d[k] = 37; d[k + 1] = 99; d[k + 2] = 235; d[k + 3] = Math.round(a * 120); }
-          else { d[k] = 96; d[k + 1] = 165; d[k + 2] = 250; d[k + 3] = Math.round(a * 150); }
+          else { d[k] = 30 + 40 * a; d[k + 1] = 62 + 90 * a; d[k + 2] = 150 + 90 * a; d[k + 3] = Math.round(Math.pow(a, 1.4) * 190); }
         }
       }
       fctx.putImageData(img, 0, 0);
@@ -12047,7 +12215,7 @@
       const c = S / 2;
       const g = o.createRadialGradient(c, c, pr.s * 0.1, c, c, pr.s * 0.75);
       if (light) { g.addColorStop(0, '#eef0f3'); g.addColorStop(1, '#d9dde4'); }
-      else { g.addColorStop(0, '#141b2b'); g.addColorStop(1, '#0c111c'); }
+      else { g.addColorStop(0, '#0f1016'); g.addColorStop(1, '#0a0a0d'); }
       o.save();
       o.fillStyle = g;
       o.shadowColor = light ? 'rgba(15, 23, 42, 0.18)' : 'rgba(0, 0, 0, 0.6)';
@@ -12168,7 +12336,7 @@
 
       const countSlider = makeSlider({
         label: '모래알 수',
-        min: 4000, max: 40000, step: 2000, value: grainCount,
+        min: 4000, max: 80000, step: 2000, value: grainCount,
         format: v => tr(`${v.toLocaleString()}알`, v.toLocaleString()),
         onChange: v => { resizeGrains(v); }
       });
