@@ -11,595 +11,439 @@
   <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <meta name="theme-color" content="#070b14" />
+  <meta name="theme-color" content="#08080a" />
   <style>
+    /* Type: Old Standard revives the faces of early-1900s mathematical papers; Gowun Batang is its Korean hand.
+       Both SIL OFL 1.1, subset to the glyphs this page uses (see fonts/). */
+    @font-face { font-family: "Old Standard TT"; font-weight: 400; font-display: swap; src: url(fonts/old-standard-400.woff2) format("woff2"); }
+    @font-face { font-family: "Old Standard TT"; font-weight: 400; font-style: italic; font-display: swap; src: url(fonts/old-standard-400i.woff2) format("woff2"); }
+    @font-face { font-family: "Gowun Batang"; font-weight: 400; font-display: swap; src: url(fonts/gowun-batang-400.woff2) format("woff2"); }
+
+    /* The walls: unlit black and bone by night, paper and ink by day. Colour belongs to the works. */
     :root {
-      --background: #070b14;
-      --card: #0f1625;
-      --card-translucent: rgba(15, 22, 37, 0.85);
-      --foreground: #f1f5f9;
-      --muted-foreground: #94a3b8;
-      --border: #1e293b;
-      --primary: #38bdf8;
-      --primary-foreground: #06121f;
-      --secondary: #162033;
-      --secondary-foreground: #e2e8f0;
-      --code-foreground: #7dd3fc;
+      color-scheme: dark;
+      --background: #08080a;
+      --card: #0e0e11;
+      --card-translucent: rgba(10, 10, 12, 0.8);
+      --foreground: #ebe7de;
+      --muted-foreground: #a39e93;
+      --border: #28272c;
+      --primary: #ebe7de;
+      --primary-foreground: #0b0b0d;
+      --secondary: #18181c;
+      --secondary-foreground: #ebe7de;
+      --code-foreground: #d9cfb6;
+      --serif: "Old Standard TT", "Gowun Batang", "Noto Serif KR", "AppleMyungjo", "Batang", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --gutter: clamp(18px, 3.4vw, 56px);
+      --p-harmony: #6db7e8;
+      --p-emergence: #6cc79a;
+      --p-geometry: #b09be8;
+      --p-chaos: #ee7f86;
+      --p-order: #e4b45a;
     }
     html.light {
-      --background: #f1f5f9;
-      --card: #ffffff;
-      --card-translucent: rgba(255, 255, 255, 0.88);
-      --foreground: #0f172a;
-      --muted-foreground: #475569;
-      --border: #cbd5e1;
-      --primary: #0284c7;
-      --primary-foreground: #ffffff;
-      --secondary: #e2e8f0;
-      --secondary-foreground: #0f172a;
-      --code-foreground: #0369a1;
+      color-scheme: light;
+      --background: #f3f0e9;
+      --card: #faf8f3;
+      --card-translucent: rgba(250, 248, 243, 0.86);
+      --foreground: #17150f;
+      --muted-foreground: #5f5a4e;
+      --border: #d5cfc1;
+      --primary: #17150f;
+      --primary-foreground: #faf8f3;
+      --secondary: #e8e3d7;
+      --secondary-foreground: #17150f;
+      --code-foreground: #55471f;
+      --p-harmony: #1b6fa8;
+      --p-emergence: #1f7a4d;
+      --p-geometry: #6847b5;
+      --p-chaos: #b8323f;
+      --p-order: #93640c;
     }
     *, *::before, *::after { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
-      font-size: 14px;
-      line-height: 1.5;
-      background: var(--background);
-      color: var(--foreground);
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: var(--sans); font-size: 14px; line-height: 1.5;
+      background: var(--background); color: var(--foreground);
+      -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+      overflow-x: clip;
     }
-    h1, h2, p { margin: 0; }
-    button { font-family: inherit; background: none; color: inherit; border: 0; }
-    canvas { display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
-    input[type="range"] { accent-color: var(--primary); }
-    .tab-strip::-webkit-scrollbar { height: 4px; }
-    .tab-strip::-webkit-scrollbar-thumb { background: var(--border); border-radius: 9999px; }
-    .kbd-pill { font-variant-numeric: tabular-nums; }
+    h1, h2, h3, p, figure, blockquote, ol { margin: 0; padding: 0; }
+    h1, h2, h3 { font-family: var(--serif); font-weight: 400; }
+    button { font: inherit; background: none; color: inherit; border: 0; padding: 0; cursor: pointer; }
+    canvas { display: block; user-select: none; -webkit-user-select: none; }
+    #main-canvas { touch-action: none; }
+    :focus-visible { outline: 1px solid var(--foreground); outline-offset: 3px; }
+    .ko-keep:lang(ko), :lang(ko) p, :lang(ko) h1, :lang(ko) h2, :lang(ko) h3, :lang(ko) blockquote { word-break: keep-all; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-    /* Self-contained utility styles */
-    .m-0 { margin: 0; }
-    .p-0 { padding: 0; }
-    .p-2\.5 { padding: 0.625rem; }
-    .p-4 { padding: 1rem; }
-    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
-    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
-    .px-4 { padding-left: 1rem; padding-right: 1rem; }
-    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
-    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
-    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
-    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
-    .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
-    .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
-    .pb-1 { padding-bottom: 0.25rem; }
-    .pb-2 { padding-bottom: 0.5rem; }
-    .pb-3 { padding-bottom: 0.75rem; }
-    .pt-1 { padding-top: 0.25rem; }
-    .mt-0\.5 { margin-top: 0.125rem; }
-    .mx-auto { margin-left: auto; margin-right: auto; }
-    .max-w-7xl { max-width: 80rem; }
-    .max-w-md { max-width: 28rem; }
-    .min-w-0 { min-width: 0; }
-    .w-full { width: 100%; }
-    .w-4 { width: 1rem; }
-    .h-full { height: 100%; }
-    .h-4 { height: 1rem; }
-    .h-12 { height: 3rem; }
-    .h-\[380px\] { height: 380px; }
-
-    .relative { position: relative; }
-    .absolute { position: absolute; }
-    .top-3 { top: 0.75rem; }
-    .right-3 { right: 0.75rem; }
-    .bottom-3 { bottom: 0.75rem; }
-    .left-3 { left: 0.75rem; }
-    .pointer-events-none { pointer-events: none; }
-    .overflow-hidden { overflow: hidden; }
-    .overflow-x-auto { overflow-x: auto; }
-    .whitespace-nowrap { white-space: nowrap; }
-    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-    .flex { display: flex; }
-    .flex-col { flex-direction: column; }
-    .flex-wrap { flex-wrap: wrap; }
-    .items-center { align-items: center; }
-    .items-start { align-items: flex-start; }
-    .justify-between { justify-content: space-between; }
-    .shrink-0 { flex-shrink: 0; }
-    .gap-1\.5 { gap: 0.375rem; }
-    .gap-2 { gap: 0.5rem; }
-    .gap-4 { gap: 1rem; }
-    .grid { display: grid; }
-    .grid-cols-1 { grid-template-columns: minmax(0, 1fr); }
-
-    .space-y-1 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.25rem; }
-    .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.375rem; }
-    .space-y-2\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.625rem; }
-    .space-y-3\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.875rem; }
-    .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
-
-    .rounded { border-radius: 0.25rem; }
-    .rounded-md { border-radius: 0.375rem; }
-    .rounded-lg { border-radius: 0.5rem; }
-    .rounded-xl { border-radius: 0.75rem; }
-    .border { border-width: 1px; border-style: solid; }
-    .border-b { border-bottom-width: 1px; border-bottom-style: solid; }
-    .border-transparent { border-color: transparent; }
-    .border-\[var\(--border\)\] { border-color: var(--border); }
-
+    /* A few utilities the exhibits use when they build their own controls */
+    .w-full { width: 100%; } .w-4 { width: 1rem; } .h-4 { height: 1rem; } .h-12 { height: 3rem; } .h-full { height: 100%; }
+    .flex { display: flex; } .flex-wrap { flex-wrap: wrap; } .items-center { align-items: center; } .justify-between { justify-content: space-between; }
+    .gap-1\.5 { gap: 0.375rem; } .gap-2 { gap: 0.5rem; }
+    .py-0\.5 { padding-block: 0.125rem; } .py-1\.5 { padding-block: 0.375rem; } .py-2 { padding-block: 0.5rem; } .px-2\.5 { padding-inline: 0.625rem; }
+    .space-y-1 > * + * { margin-top: 0.25rem; } .space-y-1\.5 > * + * { margin-top: 0.4rem; }
+    .rounded, .rounded-md, .rounded-lg { border-radius: 2px; }
+    .border { border: 1px solid var(--border); }
     .bg-\[var\(--background\)\] { background-color: var(--background); }
-    .bg-\[var\(--card\)\] { background-color: var(--card); }
-    .bg-\[var\(--card\)\]\/85 { background-color: var(--card-translucent); }
     .bg-\[var\(--primary\)\] { background-color: var(--primary); }
     .bg-\[var\(--secondary\)\] { background-color: var(--secondary); }
-    .backdrop-blur-sm { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-
     .text-\[var\(--foreground\)\] { color: var(--foreground); }
     .text-\[var\(--muted-foreground\)\] { color: var(--muted-foreground); }
     .text-\[var\(--primary-foreground\)\] { color: var(--primary-foreground); }
     .text-\[var\(--secondary-foreground\)\] { color: var(--secondary-foreground); }
-    .text-\[var\(--code-foreground\)\] { color: var(--code-foreground); }
-    .accent-\[var\(--primary\)\] { accent-color: var(--primary); }
+    .text-xs { font-size: 0.8125rem; line-height: 1.35; } .font-medium { font-weight: 500; }
+    .font-mono { font-family: var(--mono); font-size: 0.92em; } .kbd-pill { font-variant-numeric: tabular-nums; }
+    .cursor-pointer { cursor: pointer; } .transition-colors { transition: color 150ms, background-color 150ms, border-color 150ms; }
+    .hover\:opacity-90:hover { opacity: 0.88; } .hover\:bg-\[var\(--secondary\)\]:hover { background-color: var(--secondary); }
 
-    .text-xs { font-size: 0.75rem; line-height: 1rem; }
-    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-    .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
-    .font-medium { font-weight: 500; }
-    .font-semibold { font-weight: 600; }
-    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-    .uppercase { text-transform: uppercase; }
-    .tracking-tight { letter-spacing: -0.025em; }
-    .tracking-wide { letter-spacing: 0.025em; }
-    .tracking-wider { letter-spacing: 0.05em; }
-    .leading-relaxed { line-height: 1.625; }
+    /* ===== No. 0 — Overture ================================================= */
+    #overture { position: relative; height: 100vh; height: 100svh; min-height: 560px; overflow: hidden; background: #040405; color: #ebe7de; }
+    html.light #overture { background: #f1eee6; color: #17150f; }
+    #overture-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+    #overture.no-gl { background: #040405 url(plates/overture.webp) center / cover; color: #ebe7de; }
+    #overture.no-gl #overture-canvas, #overture.no-gl .ov-now, #overture.no-gl .ov-steps { display: none; }
+    #overture::after {
+      content: ""; position: absolute; inset: auto 0 0; height: 18%; pointer-events: none;
+      background: linear-gradient(to bottom, transparent, var(--background));
+    }
+    .ov-top, .ov-text, .ov-foot { position: absolute; z-index: 1; left: var(--gutter); right: var(--gutter); }
+    .ov-top { top: clamp(16px, 2.6vw, 34px); display: flex; justify-content: flex-end; gap: 1.4rem; font-size: 0.875rem; }
+    .ov-text { top: 50%; transform: translateY(-54%); pointer-events: none; max-width: min(46rem, 58vw); }
+    .ov-text > * { pointer-events: auto; }
+    .ov-text h1 { font-size: clamp(2.9rem, 7.1vw, 7.4rem); line-height: 1.02; letter-spacing: -0.022em; text-wrap: balance; width: fit-content; pointer-events: none; }
+    .ov-text h1:lang(ko), :lang(ko) .ov-text h1 { font-size: clamp(2.8rem, 6.6vw, 6.8rem); line-height: 1.12; letter-spacing: -0.045em; max-width: 5.6em; }
+    .ov-text p { margin-top: 1.5em; font-family: var(--serif); font-size: clamp(1.02rem, 1.25vw, 1.25rem); line-height: 1.65; max-width: 25em; opacity: 0.86; pointer-events: none; }
+    .enter { display: inline-flex; align-items: center; min-height: 46px; margin-top: 2rem; padding: 0 1.5rem; border: 1px solid currentColor; border-radius: 2px; font-size: 0.95rem; color: inherit; text-decoration: none; transition: background-color 250ms, color 250ms; }
+    .enter:hover { background: #ebe7de; color: #0b0b0d; }
+    html.light .enter:hover { background: #17150f; color: #faf8f3; }
+    .ov-foot { bottom: clamp(20px, 3vw, 40px); display: flex; align-items: flex-end; justify-content: space-between; gap: 1.5rem; }
+    .ov-now { text-align: left; transition: opacity 700ms ease; }
+    .ov-now.is-turning { opacity: 0; transition-duration: 250ms; }
+    .ov-now b { display: block; font-family: var(--serif); font-weight: 400; font-size: clamp(1.15rem, 1.7vw, 1.6rem); line-height: 1.25; }
+    .ov-now span { display: block; margin-top: 0.2rem; font-family: var(--serif); font-style: italic; font-size: 0.98rem; opacity: 0.72; }
+    .ov-now u { display: inline-block; margin-top: 0.5rem; font-size: 0.875rem; text-underline-offset: 0.3em; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+    .ov-now:hover u { text-decoration-color: currentColor; }
+    .ov-steps { display: flex; }
+    .ov-steps button { width: 34px; height: 44px; display: grid; place-items: center; }
+    .ov-steps button::before { content: ""; width: 22px; height: 1px; background: currentColor; opacity: 0.35; transition: opacity 300ms, height 300ms; }
+    .ov-steps button:hover::before { opacity: 0.8; }
+    .ov-steps button[aria-current="true"]::before { opacity: 1; height: 3px; }
+    @media (max-width: 860px), (max-aspect-ratio: 23/20) {
+      .ov-text { top: auto; bottom: 8.6rem; transform: none; max-width: none; }
+      .ov-text p { margin-top: 0.8em; } .enter { margin-top: 1.2rem; }
+      .ov-text h1 { font-size: clamp(2.6rem, 11.5vw, 5rem); }
+      .ov-text h1:lang(ko), :lang(ko) .ov-text h1 { font-size: clamp(2.5rem, 11vw, 4.8rem); }
+      .ov-foot { gap: 0.5rem; }
+      .ov-steps { flex: none; } .ov-steps button { width: 16px; } .ov-steps button::before { width: 9px; }
+    }
 
-    .cursor-pointer { cursor: pointer; }
-    .transition-colors { transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease; }
-    .transition-opacity { transition: opacity 150ms ease; }
-    .hover\:opacity-90:hover { opacity: 0.9; }
-    .hover\:bg-\[var\(--secondary\)\]:hover { background-color: var(--secondary); }
+    .lang-switch { display: inline-flex; gap: 0.9rem; }
+    .lang-switch button, .theme-btn { min-height: 32px; opacity: 0.62; transition: opacity 150ms; }
+    .lang-switch button:hover, .theme-btn:hover { opacity: 1; }
+    .lang-switch button[aria-pressed="true"] { opacity: 1; box-shadow: 0 1px 0 currentColor; }
 
-    @media (min-width: 640px) {
-      .sm\:flex-row { flex-direction: row; }
-      .sm\:flex-wrap { flex-wrap: wrap; }
-      .sm\:items-end { align-items: flex-end; }
-      .sm\:overflow-visible { overflow: visible; }
-      .sm\:px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
-      .sm\:py-6 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
-      .sm\:h-\[480px\] { height: 480px; }
-      .sm\:text-2xl { font-size: 1.5rem; line-height: 2rem; }
-      .sm\:text-base { font-size: 1rem; line-height: 1.5rem; }
-      .sm\:text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    /* ===== The room — one work, the whole wall =============================== */
+    #room { display: grid; grid-template-columns: minmax(0, 1fr); background: var(--background); }
+    #stage { display: flex; flex-direction: column; min-width: 0; background: var(--background); }
+    #canvas-container { position: relative; width: 100%; height: 62vh; height: 62svh; min-height: 340px; overflow: hidden; isolation: isolate; }
+    #main-canvas { width: 100%; height: 100%; }
+    #canvas-container::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+      background: radial-gradient(ellipse 78% 74% at 50% 50%, transparent 56%, rgba(2, 2, 3, 0.5) 100%);
     }
-    @media (min-width: 1024px) {
-      .lg\:grid-cols-\[1fr_340px\] { grid-template-columns: minmax(0, 1fr) 340px; }
-      .lg\:h-\[540px\] { height: 540px; }
-    }
+    html.light #canvas-container::after { background: radial-gradient(ellipse 78% 74% at 50% 50%, transparent 62%, rgba(60, 50, 24, 0.07) 100%); }
+    #canvas-container.stage-enter #main-canvas { animation: stageIn 1300ms cubic-bezier(.2,.7,.2,1); }
+    @keyframes stageIn { from { opacity: 0; transform: scale(1.02); } to { opacity: 1; transform: none; } }
+    #bloom-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: blur(14px) saturate(1.35); mix-blend-mode: screen; opacity: 0.6; transition: opacity 400ms ease; }
+    #bloom-canvas.is-off { opacity: 0; }
+    #canvas-hint, #canvas-metrics { position: absolute; z-index: 2; pointer-events: none; font-size: 0.8125rem; color: var(--muted-foreground); text-shadow: 0 0 6px var(--background), 0 0 2px var(--background); }
+    #canvas-hint { left: var(--gutter); bottom: 14px; right: var(--gutter); }
+    #canvas-metrics { top: 14px; right: 18px; font-family: var(--mono); font-size: 0.75rem; font-variant-numeric: tabular-nums; text-align: right; max-width: 72%; }
+    #tour-progress { position: absolute; z-index: 2; inset: 0 0 auto; height: 1px; pointer-events: none; opacity: 0; transition: opacity 300ms; }
+    #tour-progress span { display: block; height: 100%; width: 0; background: var(--foreground); }
+    #tour-progress.is-on { opacity: 0.8; }
 
-    /* =====================================================================
-       Exhibition layer: principles, museum labels, bloom, immersive, tour
-       ===================================================================== */
-    :root {
-      --serif: "Noto Serif KR", "Nanum Myeongjo", "AppleMyungjo", "Batang", "Times New Roman", Georgia, serif;
-      --p-harmony: #38bdf8;
-      --p-emergence: #34d399;
-      --p-geometry: #a78bfa;
-      --p-chaos: #fb7185;
-      --p-order: #fbbf24;
-    }
-    html.light {
-      --p-harmony: #0284c7;
-      --p-emergence: #059669;
-      --p-geometry: #7c3aed;
-      --p-chaos: #e11d48;
-      --p-order: #b45309;
-    }
-    body {
-      background:
-        radial-gradient(1200px 500px at 15% -10%, color-mix(in srgb, var(--p-geometry) 10%, transparent), transparent 70%),
-        radial-gradient(900px 420px at 95% 0%, color-mix(in srgb, var(--p-harmony) 9%, transparent), transparent 70%),
-        var(--background);
-      background-attachment: fixed;
-    }
-    h1 { font-family: var(--serif); font-weight: 700; letter-spacing: -0.01em; }
+    .label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.7rem 2rem; padding: 0.9rem var(--gutter) 1rem; border-top: 1px solid var(--border); }
+    .label-text { min-width: 0; flex: 1 1 18rem; }
+    #stage-title { font-size: clamp(1.5rem, 2.3vw, 2.1rem); line-height: 1.15; letter-spacing: -0.015em; }
+    #stage-title em { font-size: 0.62em; letter-spacing: 0; color: var(--muted-foreground); margin-left: 0.45em; white-space: nowrap; }
+    .label-by { margin-top: 0.3rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.9rem; font-family: var(--serif); font-size: 0.98rem; color: var(--muted-foreground); }
+    #label-origin { font-style: italic; }
+    #label-principles { display: inline-flex; gap: 0.8rem; }
+    .p-tag { display: inline-flex; align-items: center; gap: 0.38rem; }
+    .p-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--pc); }
+    .tools { display: flex; flex-wrap: wrap; gap: 0 1.15rem; }
+    .tool-btn { min-height: 40px; font-size: 0.875rem; color: var(--muted-foreground); transition: color 150ms; }
+    .tool-btn:hover { color: var(--foreground); }
+    .tool-btn[aria-pressed="true"] { color: var(--foreground); box-shadow: inset 0 -1px 0 var(--foreground); }
+    .tool-btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+    .tool-main { color: var(--foreground); min-width: 3.4em; text-align: left; }
 
-    h1.brand { display: flex; align-items: center; gap: 0.6rem; }
-    .brand-mark { width: 1.9rem; height: 1.9rem; border-radius: 0.45rem; flex-shrink: 0; box-shadow: 0 0 18px color-mix(in srgb, var(--p-geometry) 35%, transparent); }
-    .header-epigraph { margin: 0; }
-    .header-epigraph blockquote {
-      margin: 0;
-      font-family: var(--serif);
-      font-size: 0.875rem;
-      line-height: 1.6;
-      color: var(--foreground);
-      opacity: 0.88;
-    }
-    .header-epigraph figcaption { margin-top: 0.25rem; font-size: 0.75rem; color: var(--muted-foreground); }
-
-    .principles-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
-    .principles-lead { font-size: 0.75rem; color: var(--muted-foreground); margin-right: 0.25rem; }
-    .principle-chip {
-      display: inline-flex; align-items: center; gap: 0.375rem;
-      padding: 0.2rem 0.6rem; border-radius: 9999px;
-      font-size: 0.75rem; cursor: pointer;
-      border: 1px solid var(--border); color: var(--foreground);
-      transition: background-color 150ms ease, border-color 150ms ease;
-    }
-    .principle-chip i, .p-dot {
-      width: 0.5rem; height: 0.5rem; border-radius: 9999px; display: inline-block;
-      background: var(--pc); box-shadow: 0 0 8px var(--pc);
-    }
-    .principle-chip:hover { background: var(--secondary); }
-    .principle-chip[aria-pressed="true"] {
-      border-color: var(--pc);
-      background: color-mix(in srgb, var(--pc) 16%, transparent);
-    }
     [data-principle="harmony"] { --pc: var(--p-harmony); }
     [data-principle="emergence"] { --pc: var(--p-emergence); }
     [data-principle="geometry"] { --pc: var(--p-geometry); }
     [data-principle="chaos"] { --pc: var(--p-chaos); }
     [data-principle="order"] { --pc: var(--p-order); }
 
-    /* Work wall — the gallery index as a wall of living thumbnails */
-    .work-wall {
-      position: relative; display: grid; gap: 0.6rem 0.5rem;
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-    }
-    .work-card {
-      position: relative; display: flex; flex-direction: column; gap: 0.3rem;
-      padding: 0; text-align: left; cursor: pointer; min-width: 0;
-      transition: opacity 250ms ease, transform 250ms cubic-bezier(.2,.7,.2,1);
-    }
-    .work-thumb {
-      display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover;
-      border-radius: 0.5rem; background: #090d16;
-      border: 1px solid var(--border);
-      filter: saturate(0.82) brightness(0.86);
-      transition: filter 250ms ease, box-shadow 250ms ease, border-color 250ms ease;
-    }
-    .work-title {
-      font-size: 0.68rem; line-height: 1.25; color: var(--muted-foreground);
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-      transition: color 200ms ease;
-    }
-    .work-card:hover { transform: translateY(-2px); }
-    .work-card:hover .work-thumb { filter: none; border-color: color-mix(in srgb, var(--primary) 45%, var(--border)); }
-    .work-card:hover .work-title { color: var(--foreground); }
-    .work-card:focus-visible { outline: none; }
-    .work-card:focus-visible .work-thumb { box-shadow: 0 0 0 2px var(--primary); }
-    .work-card.is-active .work-thumb {
-      filter: none; border-color: var(--primary);
-      box-shadow: 0 0 0 1px var(--primary), 0 6px 22px -6px color-mix(in srgb, var(--primary) 70%, transparent);
-    }
-    .work-card.is-active .work-title { color: var(--foreground); font-weight: 600; }
-    .tab-btn .tab-dots {
-      position: absolute; top: 5px; right: 5px; display: inline-flex; gap: 3px;
-      padding: 2px 3px; border-radius: 9999px; background: rgba(7, 11, 20, 0.55);
-    }
-    .tab-btn .tab-dots .p-dot { width: 5px; height: 5px; box-shadow: none; }
-    .tab-btn.is-dimmed { opacity: 0.28; }
-    @media (max-width: 1023px) { .work-wall { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
-    @media (max-width: 639px) {
-      .work-wall {
-        display: flex; gap: 0.5rem; overflow-x: auto; scroll-snap-type: x proximity;
-        padding-bottom: 0.4rem; margin: 0 -0.75rem; padding-left: 0.75rem; padding-right: 0.75rem;
-      }
-      .work-card { flex: 0 0 7.2rem; scroll-snap-align: start; }
-    }
-    @media (prefers-reduced-motion: reduce) { .work-card, .work-card:hover { transform: none; transition: none; } }
+    /* Film: all twenty-four, always within reach */
+    .film { position: relative; display: flex; gap: 5px; padding: 0 var(--gutter) 14px; overflow-x: auto; scrollbar-width: none; background: var(--background); }
+    .film::-webkit-scrollbar { display: none; }
+    .tab-btn { position: relative; flex: 0 0 78px; transition: opacity 250ms; }
+    .tab-btn img { display: block; width: 100%; height: 50px; object-fit: cover; opacity: 0.5; transition: opacity 250ms; }
+    .tab-btn:hover img, .tab-btn.is-active img { opacity: 1; }
+    .tab-btn::after { content: ""; position: absolute; inset: auto 0 -6px; height: 1px; background: var(--foreground); opacity: 0; }
+    .tab-btn.is-active::after { opacity: 1; }
+    .tab-btn.is-dimmed { opacity: 0.2; }
 
-    /* Canvas vignette — depth around the artwork (dark theme) */
-    #canvas-container::after {
-      content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
-      background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgba(2, 4, 10, 0.42) 100%);
-      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03);
-    }
-    html.light #canvas-container::after { background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 60%, rgba(15, 23, 42, 0.06) 100%); }
-    #canvas-hint, #canvas-metrics, #tour-progress { z-index: 2; }
+    /* Notes */
+    #notes { padding: 1.6rem var(--gutter) 2.4rem; }
+    #notes > * + * { margin-top: 1.5rem; }
+    .notes-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.875rem; }
+    #stage-subtitle { font-family: var(--serif); font-size: 1.32rem; line-height: 1.45; }
+    .ledger { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.35rem 1rem; padding-block: 1rem; border-block: 1px solid var(--border); }
+    .ledger dt { color: var(--muted-foreground); font-size: 0.8125rem; line-height: 1.6rem; }
+    .ledger dd { margin: 0; font-family: var(--serif); font-size: 1.06rem; line-height: 1.6rem; }
+    #notes h3 { font-size: 1.05rem; color: var(--muted-foreground); display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: 0.9rem; }
+    #control-badge { font-family: var(--mono); font-size: 0.72rem; text-align: right; }
+    #controls-panel { font-size: 0.8125rem; }
+    #controls-panel > * + * { margin-top: 1rem; }
+    #controls-panel button { min-height: 32px; }
+    #beauty-desc { font-family: var(--serif); font-size: 1.06rem; line-height: 1.78; }
+    #beauty-formula { margin-top: 1.1rem; font-family: var(--mono); font-size: 0.8125rem; color: var(--code-foreground); overflow-x: auto; white-space: nowrap; padding-bottom: 0.4rem; }
+    #beauty-tip { margin-top: 0.8rem; font-size: 0.8125rem; line-height: 1.7; color: var(--muted-foreground); }
+    #beauty-epigraph blockquote { font-family: var(--serif); font-size: 1.18rem; line-height: 1.55; font-style: italic; }
+    :lang(ko) #beauty-epigraph blockquote { font-style: normal; }
+    #beauty-epigraph figcaption { margin-top: 0.4rem; font-size: 0.8125rem; color: var(--muted-foreground); }
 
-    /* Canvas stage */
-    #canvas-container { isolation: isolate; }
-    #canvas-container.stage-enter #main-canvas { animation: stageIn 900ms cubic-bezier(.2,.7,.2,1); }
-    @keyframes stageIn {
-      from { opacity: 0; filter: blur(8px) saturate(0.6); transform: scale(1.015); }
-      to   { opacity: 1; filter: none; transform: none; }
-    }
-    #bloom-canvas {
-      position: absolute; inset: 0; width: 100%; height: 100%;
-      pointer-events: none;
-      filter: blur(14px) saturate(1.35);
-      mix-blend-mode: screen;
-      opacity: 0.6;
-      transition: opacity 400ms ease;
-    }
-    #bloom-canvas.is-off { opacity: 0; }
-    #tour-progress {
-      position: absolute; left: 0; right: 0; top: 0; height: 2px;
-      pointer-events: none; opacity: 0; transition: opacity 300ms ease;
-    }
-    #tour-progress span {
-      display: block; height: 100%; width: 0%;
-      background: linear-gradient(90deg, var(--p-harmony), var(--p-geometry), var(--p-chaos));
-    }
-    #tour-progress.is-on { opacity: 1; }
+    input[type="range"] { -webkit-appearance: none; appearance: none; height: 24px; margin: 0; background: transparent; cursor: pointer; }
+    input[type="range"]::-webkit-slider-runnable-track { height: 1px; background: color-mix(in srgb, var(--foreground) 38%, transparent); }
+    input[type="range"]::-moz-range-track { height: 1px; background: color-mix(in srgb, var(--foreground) 38%, transparent); }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; margin-top: -6px; border-radius: 50%; border: 0; background: var(--foreground); transition: transform 150ms; }
+    input[type="range"]::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%; border: 0; background: var(--foreground); }
+    input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.35); }
+    input[type="checkbox"] { -webkit-appearance: none; appearance: none; flex: none; margin: 0; width: 30px; height: 16px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--foreground) 45%, transparent); cursor: pointer; background: radial-gradient(circle at 7px 7px, color-mix(in srgb, var(--foreground) 55%, transparent) 4.5px, transparent 5px); }
+    input[type="checkbox"]:checked { background: radial-gradient(circle at 21px 7px, var(--background) 4.5px, transparent 5px), var(--foreground); border-color: var(--foreground); }
 
-    .stage-footer {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 0.5rem; padding: 0.55rem 1rem;
-      border-top: 1px solid var(--border);
+    @media (min-width: 1024px) {
+      #room { height: 100vh; height: 100svh; min-height: 620px; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 23.5rem; }
+      #room.notes-closed { grid-template-columns: minmax(0, 1fr) 0; }
+      #room.notes-closed #notes { display: none; }
+      #canvas-container { flex: 1; height: auto; min-height: 0; }
+      .film { grid-column: 1 / -1; padding-top: 12px; border-top: 1px solid var(--border); }
+      .tab-btn { flex: 1 1 0; min-width: 0; }
+      #notes { overflow-y: auto; overscroll-behavior: contain; border-left: 1px solid var(--border); padding: 1.2rem 1.6rem 2.4rem; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
     }
-    .stage-label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; font-size: 0.75rem; color: var(--muted-foreground); }
-    .label-number { font-family: var(--serif); font-size: 0.95rem; color: var(--foreground); font-weight: 700; }
-    .label-origin { font-style: italic; }
-    .label-principles { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; }
-    .p-tag {
-      display: inline-flex; align-items: center; gap: 0.3rem;
-      padding: 0.05rem 0.5rem; border-radius: 9999px;
-      border: 1px solid color-mix(in srgb, var(--pc) 45%, transparent);
-      color: var(--foreground); font-size: 0.7rem;
-    }
-    .p-tag .p-dot { width: 6px; height: 6px; }
-    .stage-tools { display: flex; flex-wrap: wrap; gap: 0.375rem; }
-    .tool-btn {
-      padding: 0.3rem 0.6rem; border-radius: 0.375rem; font-size: 0.75rem; cursor: pointer;
-      border: 1px solid var(--border); background: var(--background); color: var(--foreground);
-      transition: background-color 150ms ease, border-color 150ms ease;
-    }
-    .tool-btn:hover { background: var(--secondary); }
-    .tool-btn[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); }
-    .tool-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    @media (max-width: 1023px) { #btn-notes { display: none; } }
+    @media (max-width: 640px) { #canvas-hint { display: none; } #stage-title em { display: block; margin: 0.25rem 0 0; } }
 
-    .lang-switch {
-      display: inline-flex; margin-left: 0.5rem; padding: 2px; gap: 2px;
-      border: 1px solid var(--border); border-radius: 9999px; background: var(--card);
-      text-transform: none; letter-spacing: 0;
-    }
-    .lang-switch button {
-      padding: 0.1rem 0.55rem; border-radius: 9999px; font-size: 0.7rem; line-height: 1.2rem;
-      cursor: pointer; color: var(--muted-foreground);
-      transition: background-color 150ms ease, color 150ms ease;
-    }
-    .lang-switch button:hover { color: var(--foreground); }
-    .lang-switch button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
-
-    /* Placard */
-    .placard-epigraph { margin: 0; padding-left: 0.75rem; border-left: 2px solid var(--pc, var(--primary)); }
-    .placard-epigraph blockquote { margin: 0; font-family: var(--serif); font-size: 0.9rem; line-height: 1.65; color: var(--foreground); }
-    .placard-epigraph figcaption { margin-top: 0.3rem; font-size: 0.72rem; color: var(--muted-foreground); }
-    .ledger {
-      display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: stretch; gap: 0.4rem;
-    }
-    .ledger-cell { padding: 0.5rem 0.6rem; border-radius: 0.5rem; border: 1px solid var(--border); background: var(--background); }
-    .ledger-k { font-size: 0.68rem; color: var(--muted-foreground); letter-spacing: 0.02em; }
-    .ledger-v { margin-top: 0.15rem; font-size: 0.8rem; font-weight: 600; color: var(--foreground); line-height: 1.35; }
-    .ledger-arrow { align-self: center; color: var(--pc, var(--primary)); font-size: 1rem; }
-
-    .site-footer {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem;
-      padding-top: 0.75rem; border-top: 1px solid var(--border);
-      font-size: 0.72rem; color: var(--muted-foreground);
-    }
-    kbd {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.68rem;
-      padding: 0.05rem 0.35rem; margin-right: 0.15rem; border-radius: 0.25rem;
-      border: 1px solid var(--border); background: var(--card); color: var(--foreground);
+    /* ===== The wall — twenty-four plates ===================================== */
+    #wall { padding: clamp(72px, 10vw, 160px) var(--gutter) clamp(48px, 6vw, 96px); }
+    .wall-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.4rem 3rem; margin-bottom: clamp(32px, 4.5vw, 72px); }
+    .wall-head h2 { font-size: clamp(2.1rem, 4.6vw, 4.4rem); line-height: 1.08; letter-spacing: -0.02em; max-width: 13em; text-wrap: balance; }
+    :lang(ko) .wall-head h2 { letter-spacing: -0.04em; font-size: clamp(1.9rem, 4.1vw, 3.9rem); line-height: 1.22; }
+    .principles { display: flex; flex-wrap: wrap; gap: 0 1.5rem; font-family: var(--serif); font-size: 1.1rem; }
+    .principle-chip { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; color: var(--muted-foreground); transition: color 150ms; }
+    .principle-chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--pc); }
+    .principle-chip:hover, .principle-chip[aria-pressed="true"] { color: var(--foreground); }
+    .principle-chip[aria-pressed="true"] { box-shadow: inset 0 -1px 0 var(--pc); }
+    .plates { list-style: none; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(28px, 3.6vw, 60px) clamp(12px, 1.8vw, 30px); }
+    .plates li { grid-column: span 4; transition: opacity 400ms; --h: clamp(150px, 19vw, 330px); }
+    .plates li:nth-child(12n+1), .plates li:nth-child(12n+7) { grid-column: span 7; --h: clamp(200px, 30vw, 520px); }
+    .plates li:nth-child(12n+2), .plates li:nth-child(12n+6) { grid-column: span 5; --h: clamp(200px, 30vw, 520px); }
+    .plates li:nth-child(12n+11), .plates li:nth-child(12n+12) { grid-column: span 6; --h: clamp(200px, 28vw, 480px); }
+    .plates li.is-dimmed { opacity: 0.16; }
+    .plates button { display: block; width: 100%; text-align: left; }
+    .plates .pic { display: block; height: var(--h); overflow: hidden; background: #08080a; }
+    .plates img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 1400ms cubic-bezier(.2,.7,.2,1); }
+    .plates button:hover img { transform: scale(1.035); }
+    .plates b { display: block; margin-top: 0.85rem; font-family: var(--serif); font-weight: 400; font-size: 1.28rem; line-height: 1.25; }
+    .plates small { display: block; margin-top: 0.2rem; font-family: var(--serif); font-style: italic; font-size: 0.95rem; color: var(--muted-foreground); }
+    .plates .rule { display: block; margin-top: 0.45rem; font-size: 0.875rem; line-height: 1.55; color: var(--muted-foreground); max-width: 34em; }
+    @media (max-width: 760px) {
+      .plates li:nth-child(n) { grid-column: span 6; --h: 40vw; }
+      .plates li:nth-child(5n+1) { grid-column: span 12; --h: 60vw; }
+      .plates .rule { display: none; } .plates li:nth-child(5n+1) .rule { display: block; } .plates b { font-size: 1.1rem; }
     }
 
-    /* Immersive (감상 모드) */
+    .coda { padding: clamp(40px, 7vw, 110px) var(--gutter) 40px; }
+    .coda blockquote { font-family: var(--serif); font-size: clamp(1.6rem, 3.5vw, 3.3rem); line-height: 1.24; letter-spacing: -0.015em; max-width: 21em; text-wrap: balance; }
+    :lang(ko) .coda blockquote { line-height: 1.42; letter-spacing: -0.035em; font-size: clamp(1.45rem, 3vw, 2.8rem); }
+    .coda figcaption { margin-top: 1.2rem; font-family: var(--serif); font-size: 1.05rem; color: var(--muted-foreground); }
+    .keys { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; margin-top: clamp(56px, 8vw, 120px); font-size: 0.8125rem; color: var(--muted-foreground); }
+    kbd { font-family: var(--mono); font-size: 0.75rem; color: var(--foreground); margin-right: 0.3rem; }
+
+    /* ===== Immersive (감상 모드) ============================================= */
     #immersive-caption, #btn-exit-immersive { display: none; }
     body.immersive { overflow: hidden; }
-    body.immersive #stage {
-      position: fixed; inset: 0; z-index: 50; border: 0; border-radius: 0;
-      background: var(--background);
-    }
-    body.immersive #stage > :first-child,
-    body.immersive .stage-footer { display: none; }
-    body.immersive #canvas-container { height: 100vh !important; height: 100dvh !important; }
-    body.immersive #canvas-hint,
-    body.immersive #canvas-metrics { opacity: 0; transition: opacity 600ms ease; }
-    body.immersive.show-ui #canvas-hint,
-    body.immersive.show-ui #canvas-metrics { opacity: 1; }
-    body.immersive #btn-exit-immersive {
-      display: block; position: absolute; top: 0.75rem; left: 0.75rem; z-index: 3;
-      padding: 0.35rem 0.7rem; border-radius: 0.375rem; font-size: 0.75rem; cursor: pointer;
-      background: var(--card-translucent); border: 1px solid var(--border); color: var(--foreground);
-      opacity: 0; transition: opacity 600ms ease;
-    }
-    body.immersive.show-ui #btn-exit-immersive { opacity: 1; }
+    body.immersive #stage { position: fixed; inset: 0; z-index: 50; }
+    body.immersive .label { display: none; }
+    body.immersive #canvas-container { height: 100vh; height: 100dvh; flex: none; }
+    body.immersive #canvas-hint, body.immersive #canvas-metrics { opacity: 0; transition: opacity 600ms ease; }
+    body.immersive.show-ui #canvas-hint, body.immersive.show-ui #canvas-metrics { opacity: 1; }
+    body.immersive #btn-exit-immersive { display: block; position: absolute; top: 10px; left: var(--gutter); z-index: 3; min-height: 44px; font-size: 0.875rem; opacity: 0; transition: opacity 600ms ease; text-shadow: 0 0 6px var(--background); }
+    body.immersive.show-ui #btn-exit-immersive, body.immersive #btn-exit-immersive:focus-visible { opacity: 1; }
     body.immersive #immersive-caption {
-      display: block; position: absolute; left: 2rem; bottom: 3.5rem; z-index: 2;
-      max-width: min(36rem, calc(100% - 4rem));
-      pointer-events: none;
-      opacity: 0; transform: translateY(10px);
-      transition: opacity 1200ms ease, transform 1200ms ease;
-      text-shadow: 0 1px 12px var(--background), 0 0 2px var(--background);
+      display: block; position: absolute; left: var(--gutter); bottom: 3.6rem; z-index: 2; max-width: min(40rem, calc(100% - 2 * var(--gutter)));
+      pointer-events: none; opacity: 0; transform: translateY(10px); transition: opacity 1400ms ease, transform 1400ms ease;
+      text-shadow: 0 1px 14px var(--background), 0 0 3px var(--background);
     }
     body.immersive #immersive-caption.is-visible { opacity: 1; transform: none; }
-    .ic-number { font-size: 0.75rem; letter-spacing: 0.2em; color: var(--muted-foreground); text-transform: uppercase; }
-    .ic-title { margin-top: 0.3rem; font-family: var(--serif); font-weight: 700; font-size: clamp(1.4rem, 3.2vw, 2.4rem); line-height: 1.2; color: var(--foreground); }
-    .ic-origin { margin-top: 0.35rem; font-style: italic; font-size: 0.85rem; color: var(--muted-foreground); }
-    .ic-epigraph { margin-top: 0.9rem; font-family: var(--serif); font-size: 0.95rem; line-height: 1.7; color: var(--foreground); opacity: 0.9; }
-    .ic-epigraph small { display: block; margin-top: 0.25rem; font-family: inherit; font-size: 0.75rem; color: var(--muted-foreground); }
-    @media (max-width: 639px) {
-      body.immersive #immersive-caption { left: 1rem; bottom: 2.75rem; max-width: calc(100% - 2rem); }
-      .ledger { grid-template-columns: minmax(0,1fr); }
-      .ledger-arrow { transform: rotate(90deg); justify-self: center; }
-    }
+    .ic-title { font-family: var(--serif); font-size: clamp(1.9rem, 4.2vw, 3.6rem); line-height: 1.12; letter-spacing: -0.02em; }
+    .ic-origin { margin-top: 0.4rem; font-family: var(--serif); font-style: italic; font-size: 1.05rem; color: var(--muted-foreground); }
+    .ic-epigraph { margin-top: 1rem; font-family: var(--serif); font-size: 1.08rem; line-height: 1.65; }
+    .ic-epigraph small { display: block; margin-top: 0.25rem; font-family: var(--sans); font-size: 0.8125rem; color: var(--muted-foreground); }
+
     @media (prefers-reduced-motion: reduce) {
-      #canvas-container.stage-enter #main-canvas { animation: none; }
-      body.immersive #immersive-caption { transition: none; }
+      *, *::before, *::after { animation: none !important; transition-duration: 1ms !important; }
     }
   </style>
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
-  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4">
+<body>
 
-    <!-- Header -->
-    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b border-[var(--border)]">
-      <div class="min-w-0">
-        <div class="flex items-center gap-2 text-xs text-[var(--muted-foreground)] tracking-wide uppercase">
-          <span>Interactive Exhibition</span>
-          <span>·</span>
-          <span>24 Masterpieces</span>
-          <div class="lang-switch" role="group" aria-label="Language / 언어">
-            <button type="button" data-lang="en" aria-pressed="true" title="English (L)">EN</button>
-            <button type="button" data-lang="ko" aria-pressed="false" title="한국어 (L)">한국어</button>
-          </div>
-        </div>
-        <h1 class="text-xl sm:text-2xl font-semibold tracking-tight mt-0.5 text-[var(--foreground)] brand">
-          <img class="brand-mark" src="icons/icon.svg" alt="" width="30" height="30" /><span data-i18n>알고리즘의 미학</span></h1>
+  <!-- No. 0 — Overture: one handful of light, eight algorithms -->
+  <section id="overture" aria-label="서곡" data-i18n-aria>
+    <canvas id="overture-canvas" aria-hidden="true"></canvas>
+    <div class="ov-top">
+      <div class="lang-switch" role="group" aria-label="Language / 언어">
+        <button type="button" data-lang="en" aria-pressed="true" title="English (L)">English</button>
+        <button type="button" data-lang="ko" aria-pressed="false" title="한국어 (L)" lang="ko">한국어</button>
       </div>
-      <figure class="header-epigraph max-w-md">
-        <blockquote data-i18n>“아름다움은 첫 번째 시험이다. 추한 수학이 영원히 머물 자리는 이 세상에 없다.”</blockquote>
-        <figcaption data-i18n>— G. H. 하디, 『어느 수학자의 변명』(1940)</figcaption>
-      </figure>
-    </header>
-
-    <!-- Five Principles of Beauty (click to highlight matching works) -->
-    <div class="principles-bar" role="group" aria-label="아름다움의 다섯 가지 원리" data-i18n-aria>
-      <span class="principles-lead" data-i18n>단순한 규칙에서 피어나는 다섯 가지 아름다움</span>
-      <button type="button" class="principle-chip" data-principle="harmony"><i></i><span data-i18n>조화</span></button>
-      <button type="button" class="principle-chip" data-principle="emergence"><i></i><span data-i18n>창발</span></button>
-      <button type="button" class="principle-chip" data-principle="geometry"><i></i><span data-i18n>기하학</span></button>
-      <button type="button" class="principle-chip" data-principle="chaos"><i></i><span data-i18n>카오스</span></button>
-      <button type="button" class="principle-chip" data-principle="order"><i></i><span data-i18n>질서</span></button>
+      <button type="button" class="theme-btn"></button>
     </div>
+    <div class="ov-text">
+      <h1 data-i18n>알고리즘의 미학</h1>
+      <p data-i18n>빛 한 줌이 여덟 알고리즘을 차례로 지나갑니다. 알갱이는 하나도 늘거나 줄지 않습니다. 달라지는 것은 규칙뿐입니다.</p>
+      <a class="enter" href="#room" data-i18n>스물네 작품 만나기</a>
+    </div>
+    <div class="ov-foot">
+      <button type="button" class="ov-now is-turning"><b></b><span></span><u data-i18n>이 작품을 직접 만져 보기</u></button>
+      <div class="ov-steps" role="group" aria-label="빛의 형태 고르기" data-i18n-aria></div>
+    </div>
+  </section>
 
-    <!-- Navigation Tabs (scrollable 1-row strip on mobile, tidy wrapping grid on desktop) -->
-    <nav class="tab-strip work-wall" role="tablist" aria-label="알고리즘 전시관" data-i18n-aria>
-      <button data-tab="fourier" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/fourier.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>01. 푸리에 원궤적</span></button>
-      <button data-tab="boids" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/boids.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>02. 보이드 군집</span></button>
-      <button data-tab="astar" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/astar.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>03. A* 탐색 파동</span></button>
-      <button data-tab="turing" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/turing.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>04. 튜링 반응-확산</span></button>
-      <button data-tab="sorting" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/sorting.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>05. 정렬의 선율</span></button>
-      <button data-tab="voronoi" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/voronoi.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>06. 보로노이 & 로이드</span></button>
-      <button data-tab="fractal" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/fractal.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>07. 만델브로트 & 줄리아</span></button>
-      <button data-tab="life" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/life.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>08. 콘웨이 생명 게임</span></button>
-      <button data-tab="wfc" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/wfc.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>09. 파동 함수 붕괴</span></button>
-      <button data-tab="lsystem" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/lsystem.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>10. L-시스템 프랙탈</span></button>
-      <button data-tab="pendulum" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/pendulum.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>11. 이중진자 나비효과</span></button>
-      <button data-tab="mst" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/mst.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>12. 최소 신장 트리</span></button>
-      <button data-tab="phyllotaxis" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/phyllotaxis.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>13. 황금각 잎차례</span></button>
-      <button data-tab="kuramoto" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/kuramoto.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>14. 쿠라모토 반딧불이</span></button>
-      <button data-tab="sandpile" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/sandpile.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>15. 모래더미 사태</span></button>
-      <button data-tab="lorenz" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/lorenz.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>16. 로렌츠 끌개</span></button>
-      <button data-tab="euclid" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/euclid.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>17. 유클리드 리듬</span></button>
-      <button data-tab="physarum" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/physarum.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>18. 점균 네트워크</span></button>
-      <button data-tab="langton" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/langton.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>19. 랭턴의 개미</span></button>
-      <button data-tab="ulam" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/ulam.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>20. 울람 소수 나선</span></button>
-      <button data-tab="penrose" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/penrose.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>21. 펜로즈 타일링</span></button>
-      <button data-tab="dla" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/dla.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>22. 확산 제한 응집</span></button>
-      <button data-tab="annealing" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/annealing.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>23. 담금질 기법</span></button>
-      <button data-tab="chladni" role="tab" class="tab-btn work-card"><img class="work-thumb" src="thumbs/chladni.webp" alt="" width="160" height="100" loading="lazy" decoding="async" /><span class="work-title" data-i18n>24. 클라드니 도형</span></button>
+  <!-- The room: one work at a time, filling the wall -->
+  <main id="room">
+    <section id="stage">
+      <div id="canvas-container">
+        <canvas id="main-canvas"></canvas>
+        <!-- Bloom layer: a blurred, screen-blended echo of the artwork -->
+        <canvas id="bloom-canvas" aria-hidden="true"></canvas>
+        <div id="tour-progress" aria-hidden="true"><span></span></div>
+        <div id="canvas-hint"></div>
+        <div id="canvas-metrics"></div>
+        <div id="immersive-caption" aria-live="polite">
+          <div class="ic-title"></div>
+          <div class="ic-origin"></div>
+          <div class="ic-epigraph"></div>
+        </div>
+        <button id="btn-exit-immersive" type="button" data-i18n title="감상 모드 종료 (Esc)" data-i18n-title>감상 끝내기</button>
+      </div>
+      <div class="label">
+        <div class="label-text">
+          <h2 id="stage-title"></h2>
+          <div class="label-by"><span id="label-origin"></span><span id="label-principles"></span></div>
+        </div>
+        <div class="tools">
+          <button id="btn-play" type="button" class="tool-btn tool-main">일시정지</button>
+          <button id="btn-reset" type="button" data-i18n class="tool-btn">초기화</button>
+          <button id="btn-immersive" type="button" data-i18n class="tool-btn" title="UI를 숨기고 전체 화면으로 감상 (F)" data-i18n-title>감상 모드</button>
+          <button id="btn-tour" type="button" class="tool-btn" aria-pressed="false" title="모든 작품을 자동으로 순회 감상 (T)" data-i18n-title>전시 투어</button>
+          <button id="btn-bloom" type="button" data-i18n class="tool-btn" aria-pressed="true" title="빛 번짐 효과 (B)" data-i18n-title>빛 번짐</button>
+          <button id="btn-save" type="button" class="tool-btn" title="지금 이 순간을 PNG 작품으로 저장 (S)" data-i18n-title>작품 저장</button>
+          <button id="btn-notes" type="button" data-i18n class="tool-btn" aria-pressed="true" title="작품 해설과 제어판 여닫기 (N)" data-i18n-title>해설</button>
+        </div>
+      </div>
+    </section>
+
+    <aside id="notes">
+      <div class="notes-top">
+        <div class="lang-switch" role="group" aria-label="Language / 언어">
+          <button type="button" data-lang="en" aria-pressed="true" title="English (L)">English</button>
+          <button type="button" data-lang="ko" aria-pressed="false" title="한국어 (L)" lang="ko">한국어</button>
+        </div>
+        <button type="button" class="theme-btn" id="btn-theme"></button>
+      </div>
+      <p id="stage-subtitle"></p>
+      <dl class="ledger">
+        <dt data-i18n>규칙</dt><dd id="ledger-seed"></dd>
+        <dt data-i18n>피어나는 것</dt><dd id="ledger-bloom"></dd>
+      </dl>
+      <div>
+        <h3><span data-i18n>직접 바꿔 보기</span><span id="control-badge"></span></h3>
+        <div id="controls-panel"></div>
+      </div>
+      <div>
+        <h3 data-i18n>왜 아름다운가?</h3>
+        <p id="beauty-desc"></p>
+        <div id="beauty-formula"></div>
+        <p id="beauty-tip"></p>
+      </div>
+      <figure id="beauty-epigraph" hidden><blockquote></blockquote><figcaption></figcaption></figure>
+    </aside>
+
+    <nav class="tab-strip film" role="tablist" aria-label="알고리즘 전시관" data-i18n-aria>
+      <button data-tab="fourier" role="tab" class="tab-btn"><img src="thumbs/fourier.webp" alt="" width="320" height="200" loading="lazy" decoding="async" /><span class="sr-only" data-i18n>01. 푸리에 원궤적</span></button>
+      <button data-tab="boids" role="tab" class="tab-btn"><img src="thumbs/boids.webp" alt="" width="320" height="200" loading="lazy" decoding="async" /><span class="sr-only" data-i18n>02. 보이드 군집</span></button>
+      <button data-tab="astar" role="tab" class="tab-btn"><img src="thumbs/astar.webp" alt="" width="320" height="200" loading="lazy" decoding="async" /><span class="sr-only" data-i18n>03. A* 탐색 파동</span></button>
+      <button data-tab="turing" role="tab" class="tab-btn"><img src="thumbs/turing.webp" alt="" width="320" height="200" loading="lazy" decoding="async" /><span class="sr-only" data-i18n>04. 튜링 반응-확산</span></button>
+      <button data-tab="sorting" role="tab" class="tab-btn"><img src="thumbs/sorting.webp" alt="" width="320" height="200" loading="lazy" decoding="async" /><span class="sr-only" data-i18n>05. 정렬의 선율</span></button>
+      <button data-tab="voronoi" role="tab" class="tab-btn"><img src="thumbs/voronoi.webp" alt="" width="320" height="200" loading="lazy" decoding="async" /><span class="sr-only" data-i18n>06. 보로노이 & 로이드</span></button>
+      <button data-tab="fractal" role="tab" class="tab-btn"><img src="thumbs/fractal.webp" alt="" width="320" height="200" loading="lazy" decoding="async" /><span class="sr-only" data-i18n>07. 만델브로트 & 줄리아</span></button>
+      <button data-tab="life" role="tab" class="tab-btn"><img src="thumbs/life.webp" alt="" width="320" height="200" loading="lazy" decoding="async" /><span class="sr-only" data-i18n>08. 콘웨이 생명 게임</span></button>
+      <button data-tab="wfc" role="tab" class="tab-btn"><img src="thumbs/wfc.webp" alt="" width="320" height="200" loading="lazy" decoding="async" /><span class="sr-only" data-i18n>09. 파동 함수 붕괴</span></button>
+      <button data-tab="lsystem" role="tab" class="tab-btn"><img src="thumbs/lsystem.webp" alt="" width="320" height="200" loading="lazy" decoding="async" /><span class="sr-only" data-i18n>10. L-시스템 프랙탈</span></button>
+      <button data-tab="pendulum" role="tab" class="tab-btn"><img src="thumbs/pendulum.webp" alt="" width="320" height="200" loading="lazy" decoding="async" /><span class="sr-only" data-i18n>11. 이중진자 나비효과</span></button>
+      <button data-tab="mst" role="tab" class="tab-btn"><img src="thumbs/mst.webp" alt="" width="320" height="200" loading="lazy" decoding="async" /><span class="sr-only" data-i18n>12. 최소 신장 트리</span></button>
+      <button data-tab="phyllotaxis" role="tab" class="tab-btn"><img src="thumbs/phyllotaxis.webp" alt="" width="320" height="200" loading="lazy" decoding="async" /><span class="sr-only" data-i18n>13. 황금각 잎차례</span></button>
+      <button data-tab="kuramoto" role="tab" class="tab-btn"><img src="thumbs/kuramoto.webp" alt="" width="320" height="200" loading="lazy" decoding="async" /><span class="sr-only" data-i18n>14. 쿠라모토 반딧불이</span></button>
+      <button data-tab="sandpile" role="tab" class="tab-btn"><img src="thumbs/sandpile.webp" alt="" width="320" height="200" loading="lazy" decoding="async" /><span class="sr-only" data-i18n>15. 모래더미 사태</span></button>
+      <button data-tab="lorenz" role="tab" class="tab-btn"><img src="thumbs/lorenz.webp" alt="" width="320" height="200" loading="lazy" decoding="async" /><span class="sr-only" data-i18n>16. 로렌츠 끌개</span></button>
+      <button data-tab="euclid" role="tab" class="tab-btn"><img src="thumbs/euclid.webp" alt="" width="320" height="200" loading="lazy" decoding="async" /><span class="sr-only" data-i18n>17. 유클리드 리듬</span></button>
+      <button data-tab="physarum" role="tab" class="tab-btn"><img src="thumbs/physarum.webp" alt="" width="320" height="200" loading="lazy" decoding="async" /><span class="sr-only" data-i18n>18. 점균 네트워크</span></button>
+      <button data-tab="langton" role="tab" class="tab-btn"><img src="thumbs/langton.webp" alt="" width="320" height="200" loading="lazy" decoding="async" /><span class="sr-only" data-i18n>19. 랭턴의 개미</span></button>
+      <button data-tab="ulam" role="tab" class="tab-btn"><img src="thumbs/ulam.webp" alt="" width="320" height="200" loading="lazy" decoding="async" /><span class="sr-only" data-i18n>20. 울람 소수 나선</span></button>
+      <button data-tab="penrose" role="tab" class="tab-btn"><img src="thumbs/penrose.webp" alt="" width="320" height="200" loading="lazy" decoding="async" /><span class="sr-only" data-i18n>21. 펜로즈 타일링</span></button>
+      <button data-tab="dla" role="tab" class="tab-btn"><img src="thumbs/dla.webp" alt="" width="320" height="200" loading="lazy" decoding="async" /><span class="sr-only" data-i18n>22. 확산 제한 응집</span></button>
+      <button data-tab="annealing" role="tab" class="tab-btn"><img src="thumbs/annealing.webp" alt="" width="320" height="200" loading="lazy" decoding="async" /><span class="sr-only" data-i18n>23. 담금질 기법</span></button>
+      <button data-tab="chladni" role="tab" class="tab-btn"><img src="thumbs/chladni.webp" alt="" width="320" height="200" loading="lazy" decoding="async" /><span class="sr-only" data-i18n>24. 클라드니 도형</span></button>
     </nav>
+  </main>
 
-    <!-- Main Stage + Inspector -->
-    <main class="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 items-start">
+  <!-- The wall: all twenty-four works, hung together -->
+  <section id="wall">
+    <header class="wall-head">
+      <h2 data-i18n>단순한 규칙에서 피어난 스물네 점</h2>
+      <div class="principles" role="group" aria-label="아름다움의 다섯 가지 원리" data-i18n-aria>
+        <button type="button" class="principle-chip" data-principle="harmony"><i></i><span data-i18n>조화</span></button>
+        <button type="button" class="principle-chip" data-principle="emergence"><i></i><span data-i18n>창발</span></button>
+        <button type="button" class="principle-chip" data-principle="geometry"><i></i><span data-i18n>기하학</span></button>
+        <button type="button" class="principle-chip" data-principle="chaos"><i></i><span data-i18n>카오스</span></button>
+        <button type="button" class="principle-chip" data-principle="order"><i></i><span data-i18n>질서</span></button>
+      </div>
+    </header>
+    <ol class="plates"></ol>
+  </section>
 
-      <!-- Left: Interactive Canvas Stage -->
-      <section id="stage" class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden flex flex-col min-w-0">
-        <!-- Stage Top Bar -->
-        <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--border)]">
-          <div class="min-w-0">
-            <h2 id="stage-title" class="text-sm sm:text-base font-semibold text-[var(--foreground)] truncate"></h2>
-            <p id="stage-subtitle" class="text-xs text-[var(--muted-foreground)] truncate"></p>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button id="btn-theme" type="button" title="라이트/다크 테마 전환" data-i18n-title class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition-opacity cursor-pointer">라이트 모드</button>
-            <button id="btn-play" type="button" class="px-3 py-1.5 rounded-md text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity cursor-pointer">일시정지</button>
-            <button id="btn-reset" type="button" data-i18n class="px-3 py-1.5 rounded-md text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition-opacity cursor-pointer">초기화</button>
-          </div>
-        </div>
-
-        <!-- Canvas Wrapper -->
-        <div id="canvas-container" class="relative w-full h-[380px] sm:h-[480px] lg:h-[540px] overflow-hidden">
-          <canvas id="main-canvas" class="w-full h-full"></canvas>
-          <!-- Bloom layer: a blurred, screen-blended echo of the artwork -->
-          <canvas id="bloom-canvas" aria-hidden="true"></canvas>
-          <!-- Gallery tour progress -->
-          <div id="tour-progress" aria-hidden="true"><span></span></div>
-          <!-- Floating interaction hint -->
-          <div id="canvas-hint" class="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-md text-xs bg-[var(--card)]/85 text-[var(--muted-foreground)] border border-[var(--border)] backdrop-blur-sm"></div>
-          <!-- Live telemetry badge -->
-          <div id="canvas-metrics" class="pointer-events-none absolute top-3 right-3 px-2.5 py-1 rounded-md text-xs font-mono kbd-pill bg-[var(--card)]/85 text-[var(--foreground)] border border-[var(--border)] backdrop-blur-sm"></div>
-          <!-- Museum caption shown in immersive mode -->
-          <div id="immersive-caption" aria-live="polite">
-            <div class="ic-number"></div>
-            <div class="ic-title"></div>
-            <div class="ic-origin"></div>
-            <div class="ic-epigraph"></div>
-          </div>
-          <button id="btn-exit-immersive" type="button" data-i18n title="감상 모드 종료 (Esc)" data-i18n-title>✕ 감상 종료</button>
-        </div>
-
-        <!-- Stage Footer: museum label + gallery tools -->
-        <div class="stage-footer">
-          <div class="stage-label min-w-0">
-            <span id="label-number" class="label-number"></span>
-            <span id="label-origin" class="label-origin"></span>
-            <span id="label-principles" class="label-principles"></span>
-          </div>
-          <div class="stage-tools">
-            <button id="btn-bloom" type="button" data-i18n class="tool-btn" aria-pressed="true" title="빛 번짐 효과 (B)" data-i18n-title>✦ 빛 번짐</button>
-            <button id="btn-tour" type="button" class="tool-btn" aria-pressed="false" title="모든 작품을 자동으로 순회 감상 (T)" data-i18n-title>▶ 전시 투어</button>
-            <button id="btn-immersive" type="button" data-i18n class="tool-btn" title="UI를 숨기고 전체 화면으로 감상 (F)" data-i18n-title>⛶ 감상 모드</button>
-            <button id="btn-save" type="button" class="tool-btn" title="지금 이 순간을 PNG 작품으로 저장 (S)" data-i18n-title>↓ 작품 저장</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Right: Controls & Aesthetic Explanation -->
-      <aside class="space-y-4 min-w-0">
-        <!-- Controls Card -->
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5">
-          <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
-            <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]" data-i18n>실시간 제어</span>
-            <span id="control-badge" class="text-xs font-mono text-[var(--muted-foreground)]"></span>
-          </div>
-          <div id="controls-panel" class="space-y-3.5 text-xs"></div>
-        </div>
-
-        <!-- Beauty Essay / Essence Card -->
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
-          <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]" data-i18n>왜 아름다운가?</div>
-          <figure id="beauty-epigraph" class="placard-epigraph" hidden>
-            <blockquote></blockquote>
-            <figcaption></figcaption>
-          </figure>
-          <!-- Simplicity → Complexity ledger -->
-          <div class="ledger" aria-label="단순한 규칙에서 피어나는 복잡성" data-i18n-aria>
-            <div class="ledger-cell">
-              <div class="ledger-k" data-i18n>씨앗 · 단순한 규칙</div>
-              <div id="ledger-seed" class="ledger-v"></div>
-            </div>
-            <div class="ledger-arrow" aria-hidden="true">→</div>
-            <div class="ledger-cell">
-              <div class="ledger-k" data-i18n>개화 · 피어나는 것</div>
-              <div id="ledger-bloom" class="ledger-v"></div>
-            </div>
-          </div>
-          <p id="beauty-desc" class="text-xs sm:text-sm leading-relaxed text-[var(--foreground)]"></p>
-          <div id="beauty-formula" class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono text-xs text-[var(--code-foreground)] overflow-x-auto whitespace-nowrap"></div>
-          <div id="beauty-tip" class="text-xs text-[var(--muted-foreground)] leading-relaxed pt-1"></div>
-        </div>
-      </aside>
-
-    </main>
-
-    <footer class="site-footer">
-      <span data-i18n>단축키</span>
-      <span><kbd>←</kbd><kbd>→</kbd> <span data-i18n>작품 이동</span></span>
-      <span><kbd>Space</kbd> <span data-i18n>재생/정지</span></span>
-      <span><kbd>R</kbd> <span data-i18n>초기화</span></span>
-      <span><kbd>F</kbd> <span data-i18n>감상 모드</span></span>
-      <span><kbd>T</kbd> <span data-i18n>전시 투어</span></span>
-      <span><kbd>B</kbd> <span data-i18n>빛 번짐</span></span>
-      <span><kbd>S</kbd> <span data-i18n>작품 저장</span></span>
-      <span><kbd>L</kbd> <span data-i18n>한/영 전환</span></span>
-    </footer>
-  </div>
+  <footer class="coda">
+    <figure>
+      <blockquote data-i18n>“아름다움은 첫 번째 시험이다. 추한 수학이 영원히 머물 자리는 이 세상에 없다.”</blockquote>
+      <figcaption data-i18n>— G. H. 하디, 『어느 수학자의 변명』(1940)</figcaption>
+    </figure>
+    <div class="keys">
+      <span><kbd>←</kbd><kbd>→</kbd><span data-i18n>작품 이동</span></span>
+      <span><kbd>Space</kbd><span data-i18n>재생/정지</span></span>
+      <span><kbd>R</kbd><span data-i18n>초기화</span></span>
+      <span><kbd>F</kbd><span data-i18n>감상 모드</span></span>
+      <span><kbd>T</kbd><span data-i18n>전시 투어</span></span>
+      <span><kbd>N</kbd><span data-i18n>해설</span></span>
+      <span><kbd>B</kbd><span data-i18n>빛 번짐</span></span>
+      <span><kbd>S</kbd><span data-i18n>작품 저장</span></span>
+      <span><kbd>L</kbd><span data-i18n>한/영 전환</span></span>
+    </div>
+  </footer>
 
 <script>
 (() => {
@@ -635,6 +479,20 @@
   // language at render time.
   // =========================================================================
   const I18N_EN = {
+    "서곡": "Overture",
+    "빛 한 줌이 여덟 알고리즘을 차례로 지나갑니다. 알갱이는 하나도 늘거나 줄지 않습니다. 달라지는 것은 규칙뿐입니다.": "One handful of light passes through eight algorithms. No grain is added and none is lost. Only the rule changes.",
+    "스물네 작품 만나기": "See the twenty-four works",
+    "이 작품을 직접 만져 보기": "Open this work",
+    "빛의 형태 고르기": "Choose a figure",
+    "감상 끝내기": "Leave immersive view",
+    "해설": "Notes",
+    "작품 해설과 제어판 여닫기 (N)": "Show or hide the notes and controls (N)",
+    "규칙": "The rule",
+    "피어나는 것": "What grows",
+    "직접 바꿔 보기": "Change it yourself",
+    "단순한 규칙에서 피어난 스물네 점": "Twenty-four works, each grown from a simple rule",
+    "투어 정지": "Stop tour",
+    "저장됨": "Saved",
     "흐릿하게 겹쳐 있는 미확정 칸을 클릭해 직접 붕괴시키고 제약 파동을 일으켜 보세요": "Click a faint, undecided cell to collapse its superposition and set off a wave of constraints",
     "남은 가능성 수 표시": "Show remaining possibilities",
     "황금각 잎차례 (Golden-Angle Phyllotaxis)": "Golden-Angle Phyllotaxis — Vogel’s Sunflower",
@@ -885,7 +743,6 @@
     "“아름다움은 첫 번째 시험이다. 추한 수학이 영원히 머물 자리는 이 세상에 없다.”": "“Beauty is the first test: there is no permanent place in the world for ugly mathematics.”",
     "— G. H. 하디, 『어느 수학자의 변명』(1940)": "— G. H. Hardy, A Mathematician’s Apology (1940)",
     "아름다움의 다섯 가지 원리": "Five principles of beauty",
-    "단순한 규칙에서 피어나는 다섯 가지 아름다움": "Five kinds of beauty that bloom from simple rules",
     "조화": "Harmony",
     "창발": "Emergence",
     "기하학": "Geometry",
@@ -906,20 +763,12 @@
     "12. 최소 신장 트리": "12. Minimum Spanning Tree",
     "라이트/다크 테마 전환": "Toggle light / dark theme",
     "초기화": "Reset",
-    "✕ 감상 종료": "✕ Exit",
     "감상 모드 종료 (Esc)": "Exit immersive mode (Esc)",
-    "✦ 빛 번짐": "✦ Bloom",
     "빛 번짐 효과 (B)": "Bloom glow effect (B)",
     "모든 작품을 자동으로 순회 감상 (T)": "Walk through every work automatically (T)",
-    "⛶ 감상 모드": "⛶ Immersive",
     "UI를 숨기고 전체 화면으로 감상 (F)": "Hide the UI and view full screen (F)",
     "지금 이 순간을 PNG 작품으로 저장 (S)": "Save this very moment as a PNG artwork (S)",
-    "실시간 제어": "Live Controls",
     "왜 아름다운가?": "Why is it beautiful?",
-    "단순한 규칙에서 피어나는 복잡성": "Complexity blooming from a simple rule",
-    "씨앗 · 단순한 규칙": "Seed · the simple rule",
-    "개화 · 피어나는 것": "Bloom · what grows from it",
-    "단축키": "Shortcuts",
     "작품 이동": "Prev / next work",
     "재생/정지": "Play / pause",
     "감상 모드": "Immersive",
@@ -1158,10 +1007,6 @@
     "일시정지": "Pause",
     "재생": "Play",
     "빛 번짐은 다크 테마에서만 표현됩니다": "Bloom is only rendered in the dark theme",
-    "■ 투어 정지": "■ Stop tour",
-    "▶ 전시 투어": "▶ Gallery tour",
-    "✓ 저장됨": "✓ Saved",
-    "↓ 작품 저장": "↓ Save artwork",
     "다크 모드": "Dark mode",
     "라이트 모드": "Light mode"
   };
@@ -1205,7 +1050,7 @@
       light,
       primary,
       border,
-      canvasBg: light ? '#f8fafc' : '#090d16',
+      canvasBg: light ? '#f6f3ec' : '#08080a',
       gridLine: light ? 'rgba(15, 23, 42, 0.08)' : 'rgba(148, 163, 184, 0.10)',
       subtleStroke: light ? 'rgba(15, 23, 42, 0.16)' : 'rgba(226, 232, 240, 0.18)',
       text: light ? '#0f172a' : '#f1f5f9',
@@ -2148,7 +1993,7 @@
       const lg = g.createLinearGradient(0, 0, 0, H);
       if (pal.light) {
         lg.addColorStop(0, 'rgba(224, 242, 254, 0.9)');
-        lg.addColorStop(0.65, 'rgba(248, 250, 252, 0.5)');
+        lg.addColorStop(0.65, 'rgba(246, 243, 236, 0.5)');
         lg.addColorStop(1, 'rgba(254, 243, 199, 0.55)');
       } else {
         lg.addColorStop(0, 'rgba(8, 12, 28, 0.6)');
@@ -7712,7 +7557,7 @@
     let lut = new Uint32Array(8);
     let lutDim = new Uint32Array(8);    // rain mode: a quieter field so avalanches pop
     let flashRGB = [255, 244, 200];
-    let bgRGB = [9, 13, 22];
+    let bgRGB = [8, 8, 10];
 
     // colors for 0, 1, 2, 3 grains — the common 2s and 3s form calm fields,
     // the rarer 0s and 1s draw the bright filigree
@@ -8390,7 +8235,7 @@
       if (histN > 2) {
         const gx = 14, gy = 14, gw = Math.min(150, W * 0.3), gh = 40;
         const lo = -6, hi = 2;
-        ctx.fillStyle = pal.light ? 'rgba(248, 250, 252, 0.7)' : 'rgba(9, 13, 22, 0.55)';
+        ctx.fillStyle = pal.light ? 'rgba(246, 243, 236, 0.7)' : 'rgba(8, 8, 10, 0.55)';
         ctx.fillRect(gx - 6, gy - 6, gw + 12, gh + 22);
         ctx.strokeStyle = pal.gridLine;
         ctx.lineWidth = 1;
@@ -8977,20 +8822,20 @@
 
     const PALETTES = {
       gold: {
-        dark: [[0, 9, 13, 22], [0.22, 40, 28, 12], [0.5, 165, 98, 16], [0.75, 246, 190, 52], [1, 255, 250, 214]],
-        light: [[0, 248, 250, 252], [0.25, 240, 226, 184], [0.55, 214, 152, 36], [0.8, 150, 84, 8], [1, 72, 38, 4]]
+        dark: [[0, 8, 8, 10], [0.22, 40, 28, 12], [0.5, 165, 98, 16], [0.75, 246, 190, 52], [1, 255, 250, 214]],
+        light: [[0, 246, 243, 236], [0.25, 240, 226, 184], [0.55, 214, 152, 36], [0.8, 150, 84, 8], [1, 72, 38, 4]]
       },
       abyss: {
-        dark: [[0, 9, 13, 22], [0.25, 8, 42, 74], [0.52, 12, 128, 152], [0.78, 96, 228, 210], [1, 232, 255, 250]],
-        light: [[0, 248, 250, 252], [0.25, 196, 230, 236], [0.55, 42, 150, 172], [0.8, 10, 84, 116], [1, 4, 36, 62]]
+        dark: [[0, 8, 8, 10], [0.25, 8, 42, 74], [0.52, 12, 128, 152], [0.78, 96, 228, 210], [1, 232, 255, 250]],
+        light: [[0, 246, 243, 236], [0.25, 196, 230, 236], [0.55, 42, 150, 172], [0.8, 10, 84, 116], [1, 4, 36, 62]]
       },
       magma: {
-        dark: [[0, 9, 13, 22], [0.25, 54, 12, 74], [0.5, 178, 34, 94], [0.76, 250, 124, 44], [1, 255, 242, 176]],
-        light: [[0, 248, 250, 252], [0.25, 244, 206, 214], [0.55, 222, 84, 112], [0.8, 132, 22, 92], [1, 52, 6, 62]]
+        dark: [[0, 8, 8, 10], [0.25, 54, 12, 74], [0.5, 178, 34, 94], [0.76, 250, 124, 44], [1, 255, 242, 176]],
+        light: [[0, 246, 243, 236], [0.25, 244, 206, 214], [0.55, 222, 84, 112], [0.8, 132, 22, 92], [1, 52, 6, 62]]
       },
       silk: {
-        dark: [[0, 9, 13, 22], [0.3, 46, 56, 78], [0.65, 160, 172, 198], [1, 248, 250, 255]],
-        light: [[0, 248, 250, 252], [0.3, 200, 206, 218], [0.65, 92, 102, 124], [1, 14, 20, 34]]
+        dark: [[0, 8, 8, 10], [0.3, 46, 56, 78], [0.65, 160, 172, 198], [1, 248, 250, 255]],
+        light: [[0, 246, 243, 236], [0.3, 200, 206, 218], [0.65, 92, 102, 124], [1, 14, 20, 34]]
       }
     };
 
@@ -11672,7 +11517,7 @@
       const c = chartRect();
       const n = hist.T.length;
       ctx.save();
-      ctx.fillStyle = pal.light ? 'rgba(255, 255, 255, 0.86)' : 'rgba(9, 13, 22, 0.78)';
+      ctx.fillStyle = pal.light ? 'rgba(255, 255, 255, 0.86)' : 'rgba(8, 8, 10, 0.78)';
       ctx.strokeStyle = pal.light ? 'rgba(15, 23, 42, 0.12)' : 'rgba(148, 163, 184, 0.18)';
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -12413,6 +12258,557 @@
   })();
 
   // =========================================================================
+  // No. 0 — OVERTURE. One handful of light, eight algorithms.
+  // The same grains are never created or destroyed: they only change places,
+  // from one algorithm's figure to the next. Every figure is computed by the
+  // algorithm itself (nothing is a picture); grains are paired between figures
+  // in Hilbert-curve order, so neighbours travel together and the light folds
+  // like cloth instead of scattering like dust.
+  // =========================================================================
+
+  // Runs inside a Worker (self-contained on purpose: no outside references).
+  function growFigures(N, emit) {
+    let s = 0x2545f491;
+    const rnd = () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; };
+    const gauss = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(6.283185307 * rnd());
+    const TAU = Math.PI * 2, PHI = (1 + Math.sqrt(5)) / 2, GOLDEN = TAU * (1 - 1 / PHI);
+    const DUST = Math.floor(N * 0.022);      // a few grains never settle: the air between the works
+    const M = N - DUST;
+
+    const dust = new Float32Array(DUST * 4);
+    for (let i = 0; i < DUST; i++) {
+      const u = rnd() * 2 - 1, a = rnd() * TAU, r = 0.7 + 2.1 * Math.cbrt(rnd()), q = Math.sqrt(1 - u * u);
+      dust.set([r * q * Math.cos(a) * 1.35, r * u, r * q * Math.sin(a), rnd()], i * 4);
+    }
+    // One shuffle shared by all figures, so any prefix of the grains is a fair sample
+    const order = new Uint32Array(N);
+    for (let i = 0; i < N; i++) order[i] = i;
+    for (let i = N - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = order[i]; order[i] = order[j]; order[j] = t; }
+
+    function hilbert(x, y) { // position of a 1024² cell along the Hilbert curve
+      let d = 0;
+      for (let k = 512; k > 0; k >>= 1) {
+        const rx = (x & k) ? 1 : 0, ry = (y & k) ? 1 : 0;
+        d += k * k * ((3 * rx) ^ ry);
+        if (!ry) { if (rx) { x = 1023 - x; y = 1023 - y; } const t = x; x = y; y = t; }
+      }
+      return d;
+    }
+
+    // centre, scale to the unit ball, sort along the Hilbert curve, add the dust, shuffle
+    function finish(name, p, opt) {
+      const o = opt || {};
+      let cx = 0, cy = 0, cz = 0;
+      if (o.centre !== false) {
+        const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+        for (let i = 0; i < M * 4; i += 4) for (let k = 0; k < 3; k++) { const v = p[i + k]; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; }
+        cx = (lo[0] + hi[0]) / 2; cy = (lo[1] + hi[1]) / 2; cz = (lo[2] + hi[2]) / 2;
+      }
+      let r = 0;
+      for (let i = 0; i < M * 4; i += 4) {
+        p[i] -= cx; p[i + 1] -= cy; p[i + 2] -= cz;
+        r = Math.max(r, Math.hypot(p[i], p[i + 1], p[i + 2]));
+      }
+      const k = (o.size || 1) / r;
+      const keys = new Float64Array(M);
+      for (let i = 0; i < M; i++) {
+        const j = i * 4;
+        p[j] *= k; p[j + 1] *= k; p[j + 2] *= k;
+        const hx = Math.max(0, Math.min(1023, Math.floor((p[j] * 0.5 + 0.5) * 1023)));
+        const hy = Math.max(0, Math.min(1023, Math.floor((p[j + 1] * 0.5 + 0.5) * 1023)));
+        keys[i] = hilbert(hx, hy) * 262144 + i; // 2^18 > M: index rides in the low bits
+      }
+      keys.sort();
+      const out = new Float32Array(N * 4);
+      for (let i = 0; i < N; i++) {
+        const to = order[i] * 4;
+        if (i < M) { const from = (keys[i] % 262144) * 4; for (let c = 0; c < 4; c++) out[to + c] = p[from + c]; }
+        else for (let c = 0; c < 4; c++) out[to + c] = dust[(i - M) * 4 + c];
+      }
+      emit(name, out);
+    }
+
+    const figures = {
+      // Fourier: two circles, rolling. 44 pens at different radii draw one flower.
+      fourier() {
+        const p = new Float32Array(M * 4), PENS = 44;
+        for (let i = 0; i < M; i++) {
+          const pen = Math.floor(rnd() * PENS), f = pen / (PENS - 1), a = rnd() * TAU * 2;
+          const d = 0.15 + 3.9 * f, w = 0.35 * f;
+          const x = 7 * Math.cos(a) - d * Math.cos(3.5 * a + w), y = 7 * Math.sin(a) - d * Math.sin(3.5 * a + w);
+          const g = 0.012;
+          p.set([x + gauss() * g, y + gauss() * g, 2.6 * (f - 0.35) * Math.cos(2.5 * a + w) + gauss() * g, f], i * 4);
+        }
+        finish('fourier', p, { size: 1.0 });
+      },
+      // Vogel: seed k sits at angle k·137.508°, radius √k
+      phyllotaxis() {
+        const p = new Float32Array(M * 4), SEEDS = 987;
+        for (let i = 0; i < M; i++) {
+          const k = Math.floor(rnd() * SEEDS) + 1, f = k / SEEDS, r = Math.sqrt(f), a = k * GOLDEN;
+          const size = 0.0145 + 0.0185 * r;                       // florets open toward the rim
+          const b = rnd() * TAU, rim = rnd() < 0.62 ? 1 : Math.sqrt(rnd());
+          const u = Math.cos(b) * size * rim * (1.25 + 0.5 * r), v = Math.sin(b) * size * rim * 0.8;
+          const ca = Math.cos(a), sa = Math.sin(a), rr = r * (1 + 0.05 * f) + u;
+          const bowl = 0.42 * (1 - Math.pow(r, 2.2)) + (r > 0.9 ? (r - 0.9) * 1.1 : 0);
+          p.set([rr * ca - v * sa, rr * sa + v * ca, bowl + (1 - rim) * 0.025, Math.min(1, r * 0.96 + 0.04 * rnd())], i * 4);
+        }
+        finish('phyllotaxis', p, { size: 0.98 });
+      },
+      // Lorenz: a single unbroken path, integrated with RK4
+      lorenz() {
+        const p = new Float32Array(M * 4), h = 0.0042;
+        let x = 0.1, y = 0, z = 20;
+        const f = (a, b, c) => [10 * (b - a), a * (28 - c) - b, a * b - 8 / 3 * c];
+        for (let i = -2500; i < M; i++) {
+          const a = f(x, y, z), b = f(x + h / 2 * a[0], y + h / 2 * a[1], z + h / 2 * a[2]);
+          const c = f(x + h / 2 * b[0], y + h / 2 * b[1], z + h / 2 * b[2]), d = f(x + h * c[0], y + h * c[1], z + h * c[2]);
+          x += h / 6 * (a[0] + 2 * b[0] + 2 * c[0] + d[0]); y += h / 6 * (a[1] + 2 * b[1] + 2 * c[1] + d[1]); z += h / 6 * (a[2] + 2 * b[2] + 2 * c[2] + d[2]);
+          if (i >= 0) p.set([x, (z - 25) * 0.98, y, Math.max(0, Math.min(1, 0.5 + x / 34))], i * 4);
+        }
+        finish('lorenz', p, { size: 1.08 });
+      },
+      // Chladni: sand that can only rest where the plate is still
+      chladni() {
+        const p = new Float32Array(M * 4), n = 4, m = 9, W = 0.05;
+        const u = (x, y) => Math.cos(n * Math.PI * x) * Math.cos(m * Math.PI * y) + Math.cos(m * Math.PI * x) * Math.cos(n * Math.PI * y);
+        for (let i = 0; i < M; i++) {
+          const restless = i < M * 0.2;
+          let x, y, a, g = 0;
+          do { x = rnd(); y = rnd(); a = u(x, y); } while (!restless && rnd() > Math.exp(-(a * a) / (W * W)) && ++g < 400);
+          p.set([x * 2 - 1, y * 2 - 1, a * 0.075, restless ? 0.62 + 0.38 * Math.min(1, Math.abs(a) / 1.7) : 0.3 * rnd()], i * 4);
+        }
+        finish('chladni', p, { size: 1.24, centre: false });
+      },
+      // Penrose: two triangles, divided by φ again and again; then their rhomb edges
+      penrose() {
+        let tri = [];
+        for (let i = 0; i < 10; i++) {
+          let b = [Math.cos((2 * i - 1) * Math.PI / 10), Math.sin((2 * i - 1) * Math.PI / 10)];
+          let c = [Math.cos((2 * i + 1) * Math.PI / 10), Math.sin((2 * i + 1) * Math.PI / 10)];
+          if (i % 2 === 0) { const t = b; b = c; c = t; }
+          tri.push([0, [0, 0], b, c]);
+        }
+        const cut = (a, b) => [a[0] + (b[0] - a[0]) / PHI, a[1] + (b[1] - a[1]) / PHI];
+        for (let g = 0; g < 6; g++) {
+          const next = [];
+          for (const [t, A, B, C] of tri) {
+            if (t === 0) { const P = cut(A, B); next.push([0, C, P, B], [1, P, C, A]); }
+            else { const Q = cut(B, A), R = cut(B, C); next.push([1, R, C, A], [1, Q, R, B], [0, R, Q, A]); }
+          }
+          tri = next;
+        }
+        const seen = new Set(), edges = [];
+        const edge = (P, Q, t) => {
+          const key = Math.round((P[0] + Q[0]) * 5000) + ',' + Math.round((P[1] + Q[1]) * 5000);
+          if (!seen.has(key)) { seen.add(key); edges.push([P, Q, t]); }
+        };
+        for (const [t, A, B, C] of tri) { edge(C, A, t); edge(A, B, t); }
+        const p = new Float32Array(M * 4);
+        for (let i = 0; i < M; i++) {
+          const [P, Q, t] = edges[Math.floor(rnd() * edges.length)];
+          const f = rnd() < 0.24 ? (rnd() < 0.5 ? 0 : 1) + gauss() * 0.02 : rnd();   // a bead of light at every vertex
+          const x = P[0] + (Q[0] - P[0]) * f, y = P[1] + (Q[1] - P[1]) * f, r = Math.hypot(x, y);
+          p.set([x + gauss() * 0.0011, y + gauss() * 0.0011, 0.34 * Math.cos(r * 2.4) , t ? 0.12 + 0.42 * r : 0.6 + 0.4 * r], i * 4);
+        }
+        finish('penrose', p, { size: 1.12 });
+      },
+      // Mandelbrot: where z ← z² + c wanders before it escapes to infinity
+      fractal() {
+        const p = new Float32Array(M * 4), zx = new Float64Array(1400), zy = new Float64Array(1400);
+        let i = 0;
+        while (i < M) {
+          const cx = rnd() * 2.7 - 2.05, cy = rnd() * 2.5 - 1.25;
+          const q = (cx - 0.25) * (cx - 0.25) + cy * cy;
+          if (q * (q + cx - 0.25) < 0.25 * cy * cy || (cx + 1) * (cx + 1) + cy * cy < 0.0625) continue;
+          let x = 0, y = 0, n = 0;
+          while (n < 1400) { const t = x * x - y * y + cx; y = 2 * x * y + cy; x = t; zx[n] = x; zy[n] = y; n++; if (x * x + y * y > 4) break; }
+          if (n < 44 || n >= 1400) continue;                     // only the long wanderers: they draw the figure
+          const tone = Math.min(1, Math.log(n / 44) / Math.log(18)), take = Math.min(90, Math.ceil(n * 0.3));
+          for (let k = 0; k < take && i < M; k++) {
+            const j = Math.floor(rnd() * n), y1 = rnd() < 0.5 ? zy[j] : -zy[j];
+            if (zx[j] * zx[j] + y1 * y1 > 3.4) continue;
+            const core = 1 - Math.min(1, Math.hypot(y1, zx[j] + 0.35) / 1.15);          // gold where orbits linger, blue where they flee
+            p.set([y1, -zx[j], (j / n - 0.5) * 0.34, Math.min(1, core * 0.95 + tone * 0.22)], i * 4); i++;
+          }
+        }
+        finish('fractal', p, { size: 1.12 });
+      },
+      // Lindenmayer: a branch becomes three branches, each turned by the golden angle
+      lsystem() {
+        const segs = [];
+        const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+        const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+        (function grow(o, d, len, rad, depth, turn) {
+          let at = o, dir = d;
+          for (let k = 0; k < 4; k++) {                          // a gently crooked limb
+            const to = [at[0] + dir[0] * len / 4, at[1] + dir[1] * len / 4, at[2] + dir[2] * len / 4];
+            segs.push([at, to, rad * (1 - k * 0.07), depth]);
+            at = to; dir = norm([dir[0] + gauss() * 0.075, dir[1] + gauss() * 0.05 + 0.02, dir[2] + gauss() * 0.075]);
+          }
+          if (depth >= 8) return;
+          const side = norm(cross(dir, Math.abs(dir[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0])), up = cross(side, dir);
+          const kids = depth < 1 ? 4 : rnd() < 0.42 ? 3 : 2;
+          for (let k = 0; k < kids; k++) {
+            const a = turn + k * GOLDEN, t = 0.42 + 0.22 * rnd() + (depth < 2 ? 0.08 : 0);
+            const c = Math.cos(t), q = Math.sin(t);
+            grow(at, norm([0, 1, 2].map(j => dir[j] * c + (side[j] * Math.cos(a) + up[j] * Math.sin(a)) * q)),
+              len * (0.74 + 0.12 * rnd()), rad * 0.66, depth + 1, a + GOLDEN);
+          }
+        })([0, 0, 0], [0, 1, 0], 1.05, 0.085, 0, 0.6);
+        let total = 0;
+        const sum = segs.map(([a, b, r, d]) => total += (d < 7 ? Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) * Math.pow(r, 0.8) * 5.2 : 0.0125));
+        const p = new Float32Array(M * 4);
+        for (let i = 0; i < M; i++) {
+          const q = rnd() * total;
+          let lo = 0, hi = sum.length - 1;
+          while (lo < hi) { const mid = (lo + hi) >> 1; if (sum[mid] < q) lo = mid + 1; else hi = mid; }
+          const [a, b, r, d] = segs[lo], f = rnd();
+          const bloom = d >= 7, w = bloom ? 0.02 + 0.026 * rnd() : r * 0.5;
+          const e = norm([gauss(), gauss(), gauss()]);
+          p.set([a[0] + (b[0] - a[0]) * f + e[0] * w, a[1] + (b[1] - a[1]) * f + e[1] * w, a[2] + (b[2] - a[2]) * f + e[2] * w,
+            bloom ? 0.7 + 0.3 * rnd() : d / 8 * 0.62], i * 4);
+        }
+        finish('lsystem', p, { size: 1.06 });
+      },
+      // Witten–Sander: wander until you touch, then stop for ever
+      dla() {
+        const COUNT = 5200, G = 128, C = G / 2, near = new Uint8Array(G * G * G), cell = new Map();
+        const X = new Float32Array(COUNT), Y = new Float32Array(COUNT), Z = new Float32Array(COUNT), par = new Int32Array(COUNT);
+        const id = (x, y, z) => ((x | 0) * G + (y | 0)) * G + (z | 0);
+        let R = 2;
+        const add = (i, x, y, z, parent) => {
+          X[i] = x; Y[i] = y; Z[i] = z; par[i] = parent;
+          const c = id(x + C, y + C, z + C);
+          if (!cell.has(c)) cell.set(c, []);
+          cell.get(c).push(i);
+          for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) for (let d = -3; d <= 3; d++) {
+            const j = id(x + C + a, y + C + b, z + C + d), lvl = Math.max(Math.abs(a), Math.abs(b), Math.abs(d)) <= 1 ? 2 : 1;
+            if (near[j] < lvl) near[j] = lvl;
+          }
+          R = Math.max(R, Math.hypot(x, y, z));
+        };
+        add(0, 0, 0, 0, -1);
+        const dir = () => { const u = rnd() * 2 - 1, a = rnd() * TAU, q = Math.sqrt(1 - u * u); return [q * Math.cos(a), u, q * Math.sin(a)]; };
+        let n = 1;
+        while (n < COUNT && R < C - 9) {
+          let [x, y, z] = dir().map(v => v * (R + 3));
+          for (;;) {
+            const r = Math.hypot(x, y, z);
+            if (r > R * 2.2 + 12) break;
+            let step = 1, lvl = 0;
+            if (r > R + 4) step = r - R - 2; else { lvl = near[id(x + C, y + C, z + C)]; step = lvl ? 0.8 : 2.2; }
+            const v = dir();
+            x += v[0] * step; y += v[1] * step; z += v[2] * step;
+            if (Math.hypot(x, y, z) > R + 5 || near[id(x + C, y + C, z + C)] < 2) continue;
+            let best = 1.05, hit = -1;
+            for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let d = -1; d <= 1; d++) {
+              const l = cell.get(id(x + C + a, y + C + b, z + C + d));
+              if (l) for (const k of l) { const q = Math.hypot(X[k] - x, Y[k] - y, Z[k] - z); if (q < best) { best = q; hit = k; } }
+            }
+            if (hit >= 0) { add(n++, x, y, z, hit); break; }
+          }
+        }
+        const p = new Float32Array(M * 4), kids = new Uint16Array(n);
+        for (let i = n - 1; i > 0; i--) kids[par[i]] = Math.min(60000, kids[par[i]] + kids[i] + 1);  // weight each branch carries
+        for (let i = 0; i < M; i++) {
+          const k = 1 + Math.floor(rnd() * (n - 1)), q = par[k], f = rnd(), w = 0.1 + 0.055 * Math.log2(1 + kids[k]);
+          p.set([X[q] + (X[k] - X[q]) * f + gauss() * w, Y[q] + (Y[k] - Y[q]) * f + gauss() * w, Z[q] + (Z[k] - Z[q]) * f + gauss() * w,
+            Math.min(1, Math.hypot(X[k], Y[k], Z[k]) / R)], i * 4);
+        }
+        finish('dla', p, { size: 1.05, centre: false });
+      }
+    };
+    for (const name of ['fourier', 'phyllotaxis', 'lorenz', 'chladni', 'penrose', 'fractal', 'lsystem', 'dla']) figures[name]();
+  }
+
+  // How each figure is lit and held. grad: 4 colours along the grain's tone (linear light).
+  // spin: radians/s for solid figures; flat ones (spin 0) sway around `yaw` instead.
+  const FIGURES = [
+    { id: 'fourier',     pitch: -0.62, yaw: 0.35, spin: 0.10, lens: 0.9, gain: 0.95, grad: [[1.0, .62, .30], [1.0, .30, .22], [.62, .16, .62], [.16, .24, 1.0]] },
+    { id: 'phyllotaxis', pitch: -0.52, yaw: 0.30, spin: 0,    lens: 1.0, gain: 1.05, grad: [[1.0, .92, .66], [1.0, .66, .16], [1.0, .26, .06], [.86, .05, .20]] },
+    { id: 'lorenz',      pitch: -0.12, yaw: 0.20, spin: 0.16, lens: 1.2, gain: 0.62, grad: [[.10, .42, 1.0], [.36, .78, 1.0], [1.0, .62, .34], [1.0, .24, .10]] },
+    { id: 'chladni',     pitch: -0.95, yaw: 0.42, spin: 0,    lens: 1.3, gain: 0.95, grad: [[1.0, .90, .70], [1.0, .72, .42], [.10, .26, .80], [.24, .62, 1.0]] },
+    { id: 'penrose',     pitch: -0.70, yaw: -0.34, spin: 0,   lens: 1.2, gain: 0.95, grad: [[1.0, .86, .52], [1.0, .58, .18], [.10, .66, .60], [.08, .36, .74]] },
+    { id: 'fractal',     pitch: -0.05, yaw: 0.34, spin: 0,    lens: 0.8, gain: 1.05, grad: [[.08, .16, 1.0], [.46, .20, .96], [1.0, .30, .30], [1.0, .74, .30]] },
+    { id: 'lsystem',     pitch: -0.10, yaw: 0.0,  spin: 0.14, lens: 0.9, gain: 1.00, grad: [[.70, .32, .12], [.90, .38, .18], [1.0, .26, .42], [1.0, .56, .66]] },
+    { id: 'dla',         pitch: -0.22, yaw: 0.0,  spin: 0.13, lens: 1.2, gain: 1.00, grad: [[1.0, .92, .78], [1.0, .42, .24], [.92, .12, .26], [.40, .10, .55]] }
+  ];
+
+  function createOverture(cv, { onFigure, onReady, onFail }) {
+    const gl = cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' });
+    if (!gl) { onFail(); return null; }
+    const small = Math.min(screen.width, screen.height) < 700;
+    const N = small ? 80000 : (navigator.hardwareConcurrency || 4) >= 8 ? 170000 : 120000;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const HOLD = 9.5, MORPH = 5.2;
+
+    const VS = `#version 300 es
+      precision highp float;
+      layout(location=0) in vec4 aA; layout(location=1) in vec4 aB;
+      uniform float uMorph, uTime, uFov, uFocus, uLens, uUnit, uEnergy, uCalm;
+      uniform vec2 uAspect, uOffset; uniform vec3 uPointer; uniform mat3 uRot;
+      uniform vec3 uGA[4]; uniform vec3 uGB[4];
+      out vec3 vCol; out float vBlur;
+      float hash(uint n){ n=(n<<13U)^n; n=n*(n*n*15731U+789221U)+1376312589U; return float(n&0x7fffffffU)/float(0x7fffffff); }
+      vec3 abc(vec3 q){ return vec3(sin(q.z)+.8*cos(q.y), .9*sin(q.x)+cos(q.z), .8*sin(q.y)+.9*cos(q.x)); }   // Arnold–Beltrami–Childress flow
+      vec3 grad(vec3 g[4], float t){ t=clamp(t,0.,1.)*3.; return t<1.?mix(g[0],g[1],t):t<2.?mix(g[1],g[2],t-1.):mix(g[2],g[3],t-2.); }
+      void main(){
+        float h=hash(uint(gl_VertexID)), h2=hash(uint(gl_VertexID)+7919U);
+        float wait=.22*h+.38*clamp(.5+.5*dot(aA.xyz,vec3(.55,.75,.2)),0.,1.);     // the figure lets go from one side
+        float k=clamp(uMorph*1.6-wait,0.,1.); float e=k*k*k*(k*(k*6.-15.)+10.);
+        float air=4.*e*(1.-e);
+        vec3 p=mix(aA.xyz,aB.xyz,e);
+        vec3 f=abc(p*2.1+uTime*.23); f=abc(p*1.4+f*.55+uTime*.11);
+        p+=f*air*(.13+.12*h);
+        float tw=air*(.9-.55*length(p.xz)); float c=cos(tw), s=sin(tw); p.xz=mat2(c,s,-s,c)*p.xz;
+        p+=abc(p*3.+uTime*.35+h*6.)*.0022*uCalm;
+        vec3 q=uRot*p;
+        float z=uFov-q.z;
+        vec2 sc=q.xy*uFov/z;
+        vec2 to=sc/uAspect+uOffset;
+        vec2 d=(to-uPointer.xy)*uAspect; float g=exp(-dot(d,d)*13.);
+        to+=normalize(d+1e-5)*g*uPointer.z*.075/uAspect;
+        gl_Position=vec4(to,0.,1.); if(z<.25) gl_Position=vec4(9.);
+        float coc=uLens*abs(z-uFocus)/z*.026;
+        float px=uUnit*sqrt(1.6e-6*(1.+.9*h2*h2)+coc*coc);
+        float size=clamp(px,1.25,64.);
+        gl_PointSize=size+1.;
+        vBlur=smoothstep(3.,9.,size);
+        vec3 col=mix(grad(uGA,aA.w),grad(uGB,aB.w),e);
+        float spark=h2>.994?5.+4.*sin(uTime*(1.+h*2.)+h*40.)*uCalm:1.;
+        vCol=col*(uEnergy*spark*(1.+.35*air+1.4*g*uPointer.z)/(size*size));
+      }`;
+    const FS = `#version 300 es
+      precision highp float; in vec3 vCol; in float vBlur; out vec4 o;
+      void main(){ vec2 p=gl_PointCoord*2.-1.; float r=dot(p,p); if(r>1.) discard;
+        float dot_=exp(-r*3.2)*1.9; float disc=smoothstep(1.,.82,r)*(.78+.42*r);
+        o=vec4(vCol*mix(dot_,disc,vBlur),1.); }`;
+    const QUAD = `#version 300 es
+      out vec2 uv; void main(){ uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(uv*2.-1.,0.,1.); }`;
+    const DOWN = `#version 300 es
+      precision highp float; in vec2 uv; uniform sampler2D t; uniform vec2 px; out vec4 o;
+      void main(){ vec3 c=texture(t,uv).rgb*4.; c+=texture(t,uv+px*vec2(1,1)).rgb+texture(t,uv+px*vec2(-1,1)).rgb+texture(t,uv+px*vec2(1,-1)).rgb+texture(t,uv-px).rgb; o=vec4(c/8.,1.); }`;
+    const UP = `#version 300 es
+      precision highp float; in vec2 uv; uniform sampler2D t; uniform vec2 px; uniform float k; out vec4 o;
+      void main(){ vec3 c=vec3(0.); c+=(texture(t,uv+px*vec2(1,0)).rgb+texture(t,uv-px*vec2(1,0)).rgb+texture(t,uv+px*vec2(0,1)).rgb+texture(t,uv-px*vec2(0,1)).rgb)*2.;
+        c+=texture(t,uv+px).rgb+texture(t,uv-px).rgb+texture(t,uv+px*vec2(1,-1)).rgb+texture(t,uv+px*vec2(-1,1)).rgb; o=vec4(c/12.*k,1.); }`;
+    // Night: light adds, then film responds. Day: the same grains are ink, and paper answers with Beer–Lambert.
+    const FINAL = `#version 300 es
+      precision highp float; in vec2 uv; uniform sampler2D a, b; uniform float uInk, uTime, uFade; uniform vec2 uCentre, uAsp; out vec4 o;
+      float n(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
+      void main(){
+        vec3 s=texture(a,uv).rgb, g=texture(b,uv).rgb;
+        vec2 d=(uv-uCentre)*uAsp; float v=exp(-dot(d,d)*.55);
+        vec3 L=(s+g*.32)*uFade;
+        vec3 night=vec3(.0007,.0007,.0010)+vec3(.0014,.0015,.0024)*v+L;
+        night=mix(night,vec3(dot(night,vec3(.3,.5,.2))),smoothstep(1.2,9.,max(night.r,max(night.g,night.b)))*.55);
+        night=pow(1.-exp(-night*1.25),vec3(1./2.2));
+        float m=max(s.r,max(s.g,s.b))+1e-5; vec3 hue=s/m; float dens=(1.-exp(-m*.85))*2.1;
+        vec3 paper=vec3(.952,.940,.912)*(.94+.06*v);
+        vec3 day=paper*exp(-(1.12-hue*.92)*dens*uFade)*exp(-g*.05*uFade);
+        vec3 c=mix(night,day,uInk);
+        c+=(n(gl_FragCoord.xy+fract(uTime)*61.)-.5)*mix(.017,.012,uInk);
+        o=vec4(c,1.); }`;
+
+    function program(vs, fs) {
+      const p = gl.createProgram();
+      for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+        const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(sh));
+        gl.attachShader(p, sh);
+      }
+      gl.linkProgram(p);
+      const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0;
+      for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i).name; u[a.replace('[0]', '')] = gl.getUniformLocation(p, a); }
+      return { p, u };
+    }
+
+    let P, targets = [], vao, bufs = {}, hdr = true, empty;
+    const data = {};                                  // figure id → Float32Array (kept for context restore)
+    function build() {
+      hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+      P = { grain: program(VS, FS), down: program(QUAD, DOWN), up: program(QUAD, UP), final: program(QUAD, FINAL) };
+      vao = gl.createVertexArray(); empty = gl.createVertexArray();
+      gl.bindVertexArray(vao); gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.bindVertexArray(null);
+      bufs = {}; targets = [];
+      for (const id in data) upload(id);
+      size();
+    }
+    function upload(id) {
+      const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, data[id], gl.STATIC_DRAW); bufs[id] = b;
+    }
+
+    let VW = 1, VH = 1, quality = 1;
+    function size() {
+      const r = cv.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 2) * quality;
+      VW = Math.max(2, Math.round(r.width * k)); VH = Math.max(2, Math.round(r.height * k));
+      cv.width = VW; cv.height = VH;
+      targets.forEach(t => { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); });
+      targets = [];
+      let w = VW, h = VH;
+      for (let i = 0; i < 8 && Math.min(w, h) > 6; i++) {
+        const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+        if (hdr) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+        else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
+        const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+        targets.push({ tex, fb, w, h });
+        w = Math.max(1, w >> 1); h = Math.max(1, h >> 1);
+      }
+      dirty = true;
+    }
+
+    // --- state -------------------------------------------------------------
+    let from = '_dust', at = 0, morph = 0, hold = 0, clock = 0, last = 0, fade = 0, ink = 0, inkTo = 0;
+    let yaw = -0.5, pitch = -0.2, visible = true, raf = 0, dirty = true, started = false, announced = -1;
+    let look = { lens: 1.4, gain: 0.6 };
+    const ptr = { x: 0, y: 0, tx: 0, ty: 0, f: 0, seen: 0 };
+    const dustGrad = [[.55, .62, .9], [.8, .7, .8], [1, .8, .6], [1, .9, .8]];
+
+    // the grains before they know anything: a cold drifting cloud
+    data._dust = new Float32Array(N * 4);
+    for (let i = 0; i < N; i++) {
+      const u = Math.random() * 2 - 1, a = Math.random() * 6.2832, r = 0.5 + 1.7 * Math.cbrt(Math.random()), q = Math.sqrt(1 - u * u);
+      data._dust.set([r * q * Math.cos(a) * 1.3, r * u * 0.8, r * q * Math.sin(a), Math.random()], i * 4);
+    }
+
+    function receive(id, arr) {
+      data[id] = arr;
+      if (!gl.isContextLost()) upload(id);
+      if (!started && id === FIGURES[0].id) { started = true; announce(); }
+      dirty = true; wake();
+    }
+    function announce() { if (announced !== at) { announced = at; onFigure(FIGURES[at].id, at); } }
+
+    function go(i) {                                  // let go of the present figure, become figure i
+      const n = FIGURES.length, to = ((i % n) + n) % n;
+      if (!started || !data[FIGURES[to].id] || to === at) return false;
+      from = FIGURES[at].id; at = to; hold = 0;
+      morph = calm.matches ? 1 : 0;
+      announce(); dirty = true; wake();
+      return true;
+    }
+
+    const mix = (a, b, k) => a + (b - a) * k;
+    const flat = (g) => new Float32Array(g.flat());
+    function draw(dt) {
+      const F = FIGURES[at], ready = !!bufs[F.id], still = calm.matches;
+      clock += still ? 0 : dt;
+      fade = still ? 1 : Math.min(1, fade + dt / 2.2);
+      ink += (inkTo - ink) * (1 - Math.exp(-dt * 5));
+      if (Math.abs(inkTo - ink) < 0.002) ink = inkTo;
+      if (ready && morph < 1) { morph = Math.min(1, morph + dt / MORPH); if (still) morph = 1; }
+      else if (ready && !still) { hold += dt; if (hold > HOLD) go(at + 1); }
+
+      const ease = 1 - Math.exp(-dt * (still ? 99 : 1.1));
+      if (F.spin && !still) yaw += F.spin * dt;
+      else { const base = F.yaw + 0.2 * Math.sin(clock * 0.21); yaw += (base + Math.round((yaw - base) / (Math.PI * 2)) * Math.PI * 2 - yaw) * ease; }
+      pitch += (F.pitch + (still ? 0 : 0.07 * Math.sin(clock * 0.17)) - pitch) * ease;
+      look.lens += (F.lens - look.lens) * ease; look.gain += (F.gain - look.gain) * ease;
+      ptr.x += (ptr.tx - ptr.x) * (1 - Math.exp(-dt * 7)); ptr.y += (ptr.ty - ptr.y) * (1 - Math.exp(-dt * 7));
+      ptr.f += ((ptr.seen > 0 ? 1 : 0) - ptr.f) * (1 - Math.exp(-dt * 3)); ptr.seen -= dt;
+
+      const wide = VW > VH * 1.15, m = Math.min(VW, VH) * (wide ? 0.93 : 0.98);
+      const off = wide ? [0.32, 0.0] : [0, 0.26];
+      const ya = yaw + ptr.x * 0.16 * ptr.f, pa = pitch - ptr.y * 0.12 * ptr.f;
+      const cy = Math.cos(ya), sy = Math.sin(ya), cp = Math.cos(-pa), sp = Math.sin(-pa);
+      const rot = [cy, sp * sy, -cp * sy, 0, cp, sp, sy, -sp * cy, cp * cy];
+
+      const T = targets[0], g = P.grain;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, T.fb); gl.viewport(0, 0, VW, VH);
+      gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      const A = bufs[from], B = ready ? bufs[F.id] : A;
+      if (A) {
+        gl.useProgram(g.p); gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, A); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, B); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
+        const FOV = 3.1, prev = FIGURES.find(f => f.id === from);
+        gl.uniform1f(g.u.uMorph, ready ? morph : 0); gl.uniform1f(g.u.uTime, clock); gl.uniform1f(g.u.uCalm, still ? 0 : 1);
+        gl.uniform1f(g.u.uFov, FOV); gl.uniform1f(g.u.uFocus, FOV - 0.28 - 0.22 * Math.sin(clock * 0.19));
+        gl.uniform1f(g.u.uLens, look.lens); gl.uniform1f(g.u.uUnit, m);
+        gl.uniform1f(g.u.uEnergy, look.gain * 0.115 * (hdr ? 1 : 0.4) * m * m / N);
+        gl.uniform2f(g.u.uAspect, VW / m, VH / m); gl.uniform2f(g.u.uOffset, off[0], off[1]);
+        gl.uniform3f(g.u.uPointer, ptr.x, ptr.y, ptr.f);
+        gl.uniformMatrix3fv(g.u.uRot, false, rot);
+        gl.uniform3fv(g.u.uGA, flat(prev ? prev.grad : dustGrad)); gl.uniform3fv(g.u.uGB, flat(F.grad));
+        gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+        gl.drawArrays(gl.POINTS, 0, N);
+        gl.disable(gl.BLEND);
+      }
+      gl.bindVertexArray(empty); gl.activeTexture(gl.TEXTURE0);
+      gl.useProgram(P.down.p);
+      for (let i = 1; i < targets.length; i++) {
+        const s = targets[i - 1], d = targets[i];
+        gl.bindFramebuffer(gl.FRAMEBUFFER, d.fb); gl.viewport(0, 0, d.w, d.h); gl.bindTexture(gl.TEXTURE_2D, s.tex);
+        gl.uniform2f(P.down.u.px, 1 / s.w, 1 / s.h); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+      gl.useProgram(P.up.p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+      for (let i = targets.length - 1; i > 1; i--) {
+        const s = targets[i], d = targets[i - 1];
+        gl.bindFramebuffer(gl.FRAMEBUFFER, d.fb); gl.viewport(0, 0, d.w, d.h); gl.bindTexture(gl.TEXTURE_2D, s.tex);
+        gl.uniform2f(P.up.u.px, 1 / s.w, 1 / s.h); gl.uniform1f(P.up.u.k, 0.82); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+      gl.disable(gl.BLEND);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, VW, VH); gl.useProgram(P.final.p);
+      gl.bindTexture(gl.TEXTURE_2D, targets[0].tex); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, targets[1].tex);
+      gl.uniform1i(P.final.u.a, 0); gl.uniform1i(P.final.u.b, 1);
+      gl.uniform1f(P.final.u.uInk, ink); gl.uniform1f(P.final.u.uTime, clock); gl.uniform1f(P.final.u.uFade, fade * fade);
+      gl.uniform2f(P.final.u.uCentre, 0.5 + off[0] / 2, 0.5 + off[1] / 2); gl.uniform2f(P.final.u.uAsp, VW / m, VH / m);
+      gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE0);
+    }
+
+    // --- pace: drop resolution, never grains, on slower machines -----------
+    let slow = 0, frames = 0;
+    function frame(now) {
+      raf = 0;
+      if (!visible || document.hidden || gl.isContextLost()) { last = 0; return; }
+      const raw = last ? (now - last) / 1000 : 0.016, dt = Math.min(0.05, raw);
+      last = now;
+      if (++frames > 30 && raw < 0.4) {
+        slow = slow * 0.95 + raw * 0.05;
+        if (slow > 0.030 && quality > 0.5) { quality = Math.max(0.5, quality - 0.17); slow = 0.016; frames = 0; size(); }
+      }
+      draw(dt); 
+      if (!ready1) { ready1 = true; onReady(); }
+      dirty = false;
+      const settled = calm.matches && morph >= 1 && fade >= 1 && ink === inkTo && ptr.f < 0.01;
+      if (!settled) wake(); else last = 0;
+    }
+    let ready1 = false;
+    function wake() { if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame); }
+
+    try { build(); } catch (err) { console.warn('Overture unavailable:', err); onFail(); return null; }
+
+    cv.addEventListener('webglcontextlost', e => e.preventDefault());
+    cv.addEventListener('webglcontextrestored', () => { try { build(); wake(); } catch (_) { onFail(); } });
+    document.addEventListener('visibilitychange', wake);
+    new ResizeObserver(() => { if (!gl.isContextLost()) { size(); wake(); } }).observe(cv);
+
+    // --- grow the figures away from the main thread ------------------------
+    const grow = () => setTimeout(() => growFigures(N, receive), 60);
+    try {
+      const src = `${growFigures};onmessage=e=>growFigures(e.data,(id,a)=>postMessage([id,a],[a.buffer]))`;
+      const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      const w = new Worker(url);
+      let got = 0;
+      w.onmessage = e => { receive(e.data[0], e.data[1]); if (++got === FIGURES.length) { w.terminate(); URL.revokeObjectURL(url); } };
+      w.onerror = () => { if (!got) grow(); };
+      w.postMessage(N);
+    } catch (_) { grow(); }
+    wake();
+
+    return {
+      go, next: () => go(at + 1),
+      setInk(v, now) { inkTo = v ? 1 : 0; if (now) ink = inkTo; dirty = true; wake(); },
+      setVisible(v) { visible = v; if (v) wake(); },
+      point(x, y) { ptr.tx = x; ptr.ty = y; ptr.seen = 1.6; wake(); }
+    };
+  }
+
+  // =========================================================================
   // Application Controller & Loop
   // =========================================================================
   const exhibits = {
@@ -12442,6 +12838,9 @@
     chladni: chladniExhibit
   };
   const initialized = {};
+  let overtureLight = null;            // the overture's light, once it is lit
+  let roomOnScreen = false;
+  let roomVisited = new URLSearchParams(window.location.search).has('tab');
   const TAB_ORDER = Object.keys(exhibits);
 
   // =========================================================================
@@ -12547,15 +12946,12 @@
     chladni: {"origin": "Ernst Chladni · 1787", "principles": ["harmony", "geometry"], "seed": "흔들리는 만큼 튕겨 나가는 모래", "bloom": "눈으로 보는 소리의 기하학", "epigraph": {"text": "소리의 이론에 관한 발견", "by": "에른스트 클라드니의 책 제목 (1787)"}}
   };
 
-  const labelNumber = document.getElementById('label-number');
   const labelOrigin = document.getElementById('label-origin');
   const labelPrinciples = document.getElementById('label-principles');
   const beautyEpigraph = document.getElementById('beauty-epigraph');
   const ledgerSeed = document.getElementById('ledger-seed');
   const ledgerBloom = document.getElementById('ledger-bloom');
-  const beautyCard = beautyDesc.parentElement;
   const tabStrip = document.querySelector('.tab-strip');
-  const icNumber = document.querySelector('#immersive-caption .ic-number');
   const icTitle = document.querySelector('#immersive-caption .ic-title');
   const icOrigin = document.querySelector('#immersive-caption .ic-origin');
   const icEpigraph = document.querySelector('#immersive-caption .ic-epigraph');
@@ -12586,10 +12982,12 @@
     });
     langButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
     btnPlay.textContent = isPlaying ? _t('일시정지') : _t('재생');
-    btnTheme.textContent = document.documentElement.classList.contains('light') ? _t('다크 모드') : _t('라이트 모드');
-    btnTour.textContent = touring ? _t('■ 투어 정지') : _t('▶ 전시 투어');
-    btnSave.textContent = _t('↓ 작품 저장');
+    syncThemeButtons();
+    btnTour.textContent = touring ? _t('투어 정지') : _t('전시 투어');
+    btnSave.textContent = _t('작품 저장');
     syncBloomUI();
+    hangWall();
+    describeFigure();
   }
 
   function setLanguage(next) {
@@ -12603,18 +13001,19 @@
 
   const exhibitNumber = (name) => String(TAB_ORDER.indexOf(name) + 1).padStart(2, '0');
 
+  // "로렌츠 끌개 (Lorenz Attractor)" → the name, then its other name in italics
+  function titleParts(name) {
+    const m = _t(exhibits[name].title).match(/^(.*?)\s*\((.*)\)$/);
+    return m ? [m[1], m[2]] : [_t(exhibits[name].title), ''];
+  }
+  function titleNodes(name) {
+    const [main, alias] = titleParts(name);
+    return alias ? [main, el('em', { text: alias, lang: 'en' })] : [main];
+  }
+
   function principleTag(p) {
     return el('span', { class: 'p-tag', 'data-principle': p }, [el('span', { class: 'p-dot' }), _t(PRINCIPLE_NAMES[p])]);
   }
-
-  // Principle dots on every tab
-  document.querySelectorAll('.tab-btn').forEach(btn => {
-    const meta = museum[btn.dataset.tab];
-    if (!meta) return;
-    const dots = el('span', { class: 'tab-dots', 'aria-hidden': 'true' },
-      meta.principles.map(p => el('span', { class: 'p-dot', 'data-principle': p })));
-    btn.appendChild(dots);
-  });
 
   // Principle filter (highlights works sharing a principle; tour follows it)
   let activePrinciple = null;
@@ -12626,6 +13025,9 @@
       const meta = museum[btn.dataset.tab];
       const match = !activePrinciple || (meta && meta.principles.includes(activePrinciple));
       btn.classList.toggle('is-dimmed', !match);
+    });
+    document.querySelectorAll('.plates li').forEach(li => {
+      li.classList.toggle('is-dimmed', !!activePrinciple && !museum[li.dataset.work].principles.includes(activePrinciple));
     });
   }
   document.querySelectorAll('.principle-chip').forEach(chip => {
@@ -12657,11 +13059,9 @@
   function updatePlacard(name) {
     const mod = exhibits[name];
     const meta = museum[name];
-    labelNumber.textContent = 'No. ' + exhibitNumber(name);
     labelOrigin.textContent = meta.origin;
     labelPrinciples.replaceChildren(...meta.principles.map(principleTag));
 
-    beautyCard.style.setProperty('--pc', `var(--p-${meta.principles[0]})`);
     if (meta.epigraph) {
       beautyEpigraph.hidden = false;
       beautyEpigraph.querySelector('blockquote').textContent = '“' + _t(meta.epigraph.text) + '”';
@@ -12672,8 +13072,7 @@
     ledgerSeed.textContent = _t(meta.seed);
     ledgerBloom.textContent = _t(meta.bloom);
 
-    icNumber.textContent = 'No. ' + exhibitNumber(name) + ' · ' + meta.principles.map(p => _t(PRINCIPLE_NAMES[p])).join(' · ');
-    icTitle.textContent = _t(mod.title);
+    icTitle.replaceChildren(...titleNodes(name));
     icOrigin.textContent = meta.origin;
     if (meta.epigraph) {
       icEpigraph.replaceChildren('“' + _t(meta.epigraph.text) + '”', el('small', { text: '— ' + _t(meta.epigraph.by) }));
@@ -12708,7 +13107,7 @@
     applyPrincipleFilter();
 
     const mod = exhibits[name];
-    stageTitle.textContent = _t(mod.title);
+    stageTitle.replaceChildren(...titleNodes(name));
     stageSubtitle.textContent = _t(mod.subtitle);
     canvasHint.textContent = _t(mod.hint);
     beautyDesc.textContent = _t(mod.desc);
@@ -12730,7 +13129,7 @@
 
     try {
       const url = new URL(window.location.href);
-      url.searchParams.set('tab', name);
+      if (roomVisited) url.searchParams.set('tab', name); // the bare address always opens on the overture
       if (lang === 'ko') url.searchParams.set('lang', 'ko');
       else url.searchParams.delete('lang');
       history.replaceState(null, '', url);
@@ -12738,7 +13137,7 @@
   }
 
   document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => setActiveTab(btn.dataset.tab));
+    btn.addEventListener('click', () => { roomVisited = true; setActiveTab(btn.dataset.tab); });
   });
 
   function setPlaying(v) {
@@ -12881,7 +13280,7 @@
     touring = on;
     tourElapsed = 0;
     btnTour.setAttribute('aria-pressed', String(on));
-    btnTour.textContent = on ? _t('■ 투어 정지') : _t('▶ 전시 투어');
+    btnTour.textContent = on ? _t('투어 정지') : _t('전시 투어');
     tourProgress.classList.toggle('is-on', on);
     tourBar.style.width = '0%';
     if (on && !isPlaying) setPlaying(true);
@@ -12925,11 +13324,11 @@
     o.textBaseline = 'alphabetic';
     o.globalAlpha = 0.75;
     o.fillStyle = pal.text;
-    o.font = '600 13px "Noto Serif KR", "Nanum Myeongjo", "AppleMyungjo", Georgia, serif';
-    o.fillText(`No. ${exhibitNumber(activeTab)}  ${_t(exhibits[activeTab].title)}`, W - 16, H - 30);
+    o.font = '17px "Old Standard TT", "Gowun Batang", Georgia, serif';
+    o.fillText(titleParts(activeTab)[0], W - 18, H - 34);
     o.fillStyle = pal.muted;
-    o.font = '11px -apple-system, "Segoe UI", "Noto Sans KR", sans-serif';
-    o.fillText(`${meta.origin}  ·  ${tr('알고리즘의 미학 — The Beauty of Algorithms', 'The Beauty of Algorithms — 알고리즘의 미학')}`, W - 16, H - 14);
+    o.font = 'italic 13px "Old Standard TT", "Gowun Batang", Georgia, serif';
+    o.fillText(`${meta.origin}  ·  ${tr('알고리즘의 미학 — The Beauty of Algorithms', 'The Beauty of Algorithms — 알고리즘의 미학')}`, W - 18, H - 16);
     o.restore();
 
     const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15);
@@ -12942,8 +13341,8 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-      btnSave.textContent = _t('✓ 저장됨');
-      setTimeout(() => { btnSave.textContent = _t('↓ 작품 저장'); }, 1600);
+      btnSave.textContent = _t('저장됨');
+      setTimeout(() => { btnSave.textContent = _t('작품 저장'); }, 1600);
     }, 'image/png');
   }
   btnSave.addEventListener('click', saveArtwork);
@@ -12955,17 +13354,19 @@
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const t = e.target;
     const tag = t && t.tagName;
+    const first = atOverture();
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
     switch (e.key) {
-      case 'ArrowRight': goTo(1); break;
-      case 'ArrowLeft': goTo(-1); break;
+      case 'ArrowRight': if (first) { if (overtureLight) overtureLight.go(FIGURES.findIndex(f => f.id === figureId) + 1); } else goTo(1); break;
+      case 'ArrowLeft': if (first) { if (overtureLight) overtureLight.go(FIGURES.findIndex(f => f.id === figureId) - 1); } else goTo(-1); break;
       case ' ':
-        if (tag === 'BUTTON') return;
+        if (tag === 'BUTTON' || tag === 'A' || !roomOnScreen) return; // elsewhere, Space scrolls the page
         setPlaying(!isPlaying);
         break;
       case 'f': case 'F': setImmersive(!immersive); break;
       case 'Escape': if (!immersive) return; setImmersive(false); break;
       case 't': case 'T': setTour(!touring); break;
+      case 'n': case 'N': toggleNotes(); break;
       case 'b': case 'B': toggleBloom(); break;
       case 's': case 'S': saveArtwork(); break;
       case 'r': case 'R': btnReset.click(); break;
@@ -12993,31 +13394,116 @@
     const dt = Math.min(100, now - lastFrame);
     lastFrame = now;
     const mod = exhibits[activeTab];
-    if (mod) {
+    const lit = roomOnScreen || immersive;        // works rest while nobody is in the room
+    if (mod && lit) {
       if (isPlaying && mod.update) mod.update();
       if (mod.render) mod.render();
       renderBloom();
     }
-    advanceTour(dt);
+    if (lit) advanceTour(dt);
     rafId = requestAnimationFrame(loop);
   }
 
-  // Theme toggle button
-  const btnTheme = document.getElementById('btn-theme');
-  if (btnTheme) {
-    btnTheme.addEventListener('click', () => {
-      const light = document.documentElement.classList.toggle('light');
-      btnTheme.textContent = light ? _t('다크 모드') : _t('라이트 모드');
-      window.dispatchEvent(new Event('themechange'));
-    });
+  // Theme — every theme button on the page stays in step
+  function syncThemeButtons() {
+    const light = document.documentElement.classList.contains('light');
+    document.querySelectorAll('.theme-btn').forEach(b => { b.textContent = light ? _t('다크 모드') : _t('라이트 모드'); });
   }
+  document.querySelectorAll('.theme-btn').forEach(b => b.addEventListener('click', () => {
+    const light = document.documentElement.classList.toggle('light');
+    try { localStorage.setItem('boa-theme', light ? 'light' : 'dark'); } catch (_) {}
+    syncThemeButtons();
+    if (overtureLight) overtureLight.setInk(light);
+    window.dispatchEvent(new Event('themechange'));
+  }));
+
+  // Notes — fold them away and the work takes the whole wall
+  const room = document.getElementById('room');
+  const btnNotes = document.getElementById('btn-notes');
+  function toggleNotes() {
+    const closed = room.classList.toggle('notes-closed');
+    btnNotes.setAttribute('aria-pressed', String(!closed));
+  }
+  btnNotes.addEventListener('click', toggleNotes);
+
+  const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  function enterRoom(name) {
+    roomVisited = true;
+    setActiveTab(name || activeTab, { freshStart: !!name && name !== activeTab });
+    room.scrollIntoView({ behavior: calmMotion.matches ? 'auto' : 'smooth', block: 'start' });
+  }
+  new IntersectionObserver((seen) => {
+    const e = seen[seen.length - 1];
+    roomOnScreen = e.isIntersecting;
+    if (e.intersectionRatio > 0.5 && !roomVisited) { roomVisited = true; setActiveTab(activeTab); }
+  }, { threshold: [0, 0.55] }).observe(document.getElementById('stage'));
+
+  // The wall — every work as a plate, in catalogue order
+  function hangWall() {
+    document.querySelector('.plates').replaceChildren(...TAB_ORDER.map(name => {
+      const img = el('img', { src: `plates/${name}.webp`, alt: '', loading: 'lazy', decoding: 'async', width: '1200', height: '750' });
+      const open = el('button', { type: 'button', onClick: () => enterRoom(name) }, [
+        el('span', { class: 'pic' }, [img]),
+        el('b', { text: titleParts(name)[0] }),
+        el('small', { text: museum[name].origin }),
+        el('span', { class: 'rule', text: _t(museum[name].seed) + ' → ' + _t(museum[name].bloom) })
+      ]);
+      return el('li', { 'data-work': name }, [open]);
+    }));
+    applyPrincipleFilter();
+  }
+
+  // The overture — its caption, its steps, its door into the room
+  const overtureEl = document.getElementById('overture');
+  const overtureCanvas = document.getElementById('overture-canvas');
+  const ovNow = overtureEl.querySelector('.ov-now');
+  const ovSteps = overtureEl.querySelector('.ov-steps');
+  let figureId = null, captionDelay = null;
+  function describeFigure() {
+    ovSteps.querySelectorAll('button').forEach(b => {
+      b.setAttribute('aria-label', titleParts(b.dataset.figure)[0]);
+      b.title = titleParts(b.dataset.figure)[0];
+      b.setAttribute('aria-current', String(b.dataset.figure === figureId));
+    });
+    if (!figureId) return;
+    ovNow.querySelector('b').textContent = titleParts(figureId)[0];
+    ovNow.querySelector('span').textContent = museum[figureId].origin;
+  }
+  FIGURES.forEach((f, i) => ovSteps.append(el('button', { type: 'button', 'data-figure': f.id, onClick: () => overtureLight && overtureLight.go(i) })));
+  overtureLight = createOverture(overtureCanvas, {
+    onFigure(id) {
+      figureId = id;
+      ovSteps.querySelectorAll('button').forEach(b => b.setAttribute('aria-current', String(b.dataset.figure === id)));
+      ovNow.classList.add('is-turning');
+      clearTimeout(captionDelay);
+      captionDelay = setTimeout(() => { describeFigure(); ovNow.classList.remove('is-turning'); }, calmMotion.matches ? 0 : 1500);
+    },
+    onReady() {},
+    onFail() { overtureEl.classList.add('no-gl'); }
+  });
+  if (overtureLight) {
+    new IntersectionObserver((e) => overtureLight.setVisible(e[e.length - 1].isIntersecting)).observe(overtureEl);
+    overtureEl.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
+      const r = overtureCanvas.getBoundingClientRect();
+      overtureLight.point((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2);
+    });
+    overtureCanvas.addEventListener('click', () => overtureLight.next());
+  }
+  ovNow.addEventListener('click', () => { if (figureId) enterRoom(figureId); });
+  overtureEl.querySelector('.enter').addEventListener('click', (e) => { e.preventDefault(); enterRoom(); });
+  const atOverture = () => !immersive && overtureEl.getBoundingClientRect().bottom > innerHeight * 0.5;
 
   // Boot (supports ?tab=<id> for direct deep links)
   const urlTab = new URLSearchParams(window.location.search).get('tab');
+  try { if (localStorage.getItem('boa-theme') === 'light') document.documentElement.classList.add('light'); } catch (_) {}
+  lightTheme = isLightTheme();
+  if (overtureLight) overtureLight.setInk(lightTheme, true);
   resizeCanvas();
   resizeBloom();
   applyStaticText();
   setActiveTab(urlTab && exhibits[urlTab] ? urlTab : 'fourier', { boot: true });
+  if (urlTab && exhibits[urlTab]) room.scrollIntoView({ block: 'start' });
   rafId = requestAnimationFrame(loop);
 })();
 </script>
